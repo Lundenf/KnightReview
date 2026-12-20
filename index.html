@@ -3,15 +3,6 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
-  <meta name="theme-color" content="#1f1d1a" />
-  <meta name="apple-mobile-web-app-capable" content="yes" />
-  <meta name="mobile-web-app-capable" content="yes" />
-  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
-  <meta name="apple-mobile-web-app-title" content="KnightReview" />
-  <link rel="manifest" href="./manifest.webmanifest" />
-  <link rel="apple-touch-icon" sizes="180x180" href="./apple-touch-icon.png" />
-  <link rel="icon" type="image/svg+xml" href="./icon.svg" />
-  <link rel="icon" type="image/png" sizes="192x192" href="./icon-192.png" />
   <title>KnightReview — Chess Game Review</title>
   <script src="https://cdn.tailwindcss.com/3.4.17"></script>
   <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
@@ -1174,11 +1165,6 @@
             <div id="savedGamesList" class="flex flex-col gap-1.5 max-h-36 overflow-y-auto custom-scroll"></div>
           </div>
 
-          <!-- Sample Games -->
-          <div class="bg-[#262421] rounded-lg p-3">
-            <div class="text-[11px] font-extrabold uppercase tracking-wider text-[#9e9b97] mb-2">Sample Games to Try</div>
-            <div id="sampleGamesList" class="flex flex-col gap-1.5"></div>
-          </div>
         </div>
 
       </div>
@@ -1822,36 +1808,6 @@
       'c4': "English Opening",
       'Nf3': "Réti Opening",
     };
-
-    const SAMPLE_GAMES = [
-      {
-        id: 'opera',
-        title: "The Opera Game (Morphy, 1858)",
-        subtitle: "Rapid tactical clinic · 17 moves",
-        white: "Paul Morphy", whiteRating: "2400",
-        black: "Duke of Brunswick", blackRating: "1850",
-        result: "1-0", timeClass: "rapid",
-        pgn: `[Event "Paris Opera"]\n[White "Paul Morphy"]\n[Black "Duke of Brunswick"]\n[WhiteElo "2400"]\n[BlackElo "1850"]\n[Result "1-0"]\n\n1. e4 e5 2. Nf3 d6 3. d4 Bg4 4. dxe5 Bxf3 5. Qxf3 dxe5 6. Bc4 Nf6 7. Qb3 Qe7 8. Nc3 c6 9. Bg5 b5 10. Nxb5 cxb5 11. Bxb5+ Nbd7 12. O-O-O Rd8 13. Rxd7 Rxd7 14. Rd1 Qe6 15. Bxd7+ Nxd7 16. Qb8+ Nxb8 17. Rd8# 1-0`
-      },
-      {
-        id: 'scholars_trap',
-        title: "Italian Game Tactical Duel",
-        subtitle: "Club-style blitz with big swings · 16 moves",
-        white: "Alex_Knight", whiteRating: "1320",
-        black: "Sam_Blitz", blackRating: "1345",
-        result: "1-0", timeClass: "blitz",
-        pgn: `[Event "Live Chess"]\n[White "Alex_Knight"]\n[Black "Sam_Blitz"]\n[WhiteElo "1320"]\n[BlackElo "1345"]\n[Result "1-0"]\n\n1. e4 e5 2. Nf3 Nc6 3. Bc4 Bc5 4. c3 Nf6 5. d4 exd4 6. cxd4 Bb4+ 7. Nc3 Nxe4 8. O-O Bxc3 9. bxc3 d5 10. Ba3 dxc4 11. Re1 f5 12. Nd2 Kf7 13. Nxe4 fxe4 14. Qh5+ g6 15. Qd5+ Be6 16. Qxe4 1-0`
-      },
-      {
-        id: 'fried_liver',
-        title: "Fried Liver Attack",
-        subtitle: "Classic sacrifice on f7 · 14 moves",
-        white: "Club_Player", whiteRating: "1480",
-        black: "TwoKnightsFan", blackRating: "1455",
-        result: "1-0", timeClass: "rapid",
-        pgn: `[Event "Live Chess"]\n[White "Club_Player"]\n[Black "TwoKnightsFan"]\n[WhiteElo "1480"]\n[BlackElo "1455"]\n[Result "1-0"]\n\n1. e4 e5 2. Nf3 Nc6 3. Bc4 Nf6 4. Ng5 d5 5. exd5 Nxd5 6. Nxf7 Kxf7 7. Qf3+ Ke6 8. Nc3 Nce7 9. d4 c6 10. O-O Kd7 11. dxe5 Kc7 12. Rd1 Be6 13. Bxd5 cxd5 14. Nb5+ 1-0`
-      }
-    ];
 
     // =========================================================================
     // 3. FAST CLIENT-SIDE CHESS ENGINE (Alpha-Beta + PST)
@@ -3302,8 +3258,10 @@
     function renderCoachPanel() {
       let badgeText = 'Start';
       let badgeColor = '#81b64c';
-      let headline = 'Ready to review';
-      let text = 'Tap Next or pick any move to see engine insights.';
+      let headline = state.moves.length ? 'Ready to review' : 'No game loaded';
+      let text = state.moves.length
+        ? 'Tap Next or pick any move to see engine insights.'
+        : 'Tap Import to load a game from Chess.com, paste a PGN, or move pieces on the board to explore.';
       let evalStr = '0.0';
       let showActions = false;
       let showRetryBtn = true;
@@ -4373,23 +4331,6 @@
       });
     }
 
-    function renderSampleGames() {
-      const container = document.getElementById('sampleGamesList');
-      container.innerHTML = '';
-      SAMPLE_GAMES.forEach(sg => {
-        const btn = document.createElement('button');
-        btn.className = 'w-full flex items-center justify-between gap-2 bg-[#312e2b] hover:bg-[#3f3b37] rounded-lg px-2.5 py-2 text-left transition';
-        btn.innerHTML = `
-          <div class="min-w-0">
-            <div class="text-xs font-bold text-white truncate">${sg.title}</div>
-            <div class="text-[10px] text-[#9e9b97] truncate">${sg.subtitle}</div>
-          </div>
-          <span class="text-[10px] font-bold text-[#96c75d] shrink-0">Review →</span>
-        `;
-        btn.addEventListener('click', () => loadGameFromPgn(sg.pgn, sg));
-        container.appendChild(btn);
-      });
-    }
 
     // =========================================================================
     // 11. EVENT LISTENERS & INIT
@@ -4742,7 +4683,6 @@
     window.addEventListener('load', () => {
       if (window.lucide) lucide.createIcons();
       bindEvents();
-      renderSampleGames();
 
       // Restore last searched Chess.com username if available
       try {
@@ -4790,8 +4730,9 @@
         window.visualViewport.addEventListener('resize', scheduleViewportSync);
       }
 
-      // Start with the Opera Game loaded & ready to review immediately
-      loadGameFromPgn(SAMPLE_GAMES[0].pgn, SAMPLE_GAMES[0]);
+      // Start with a clean starting board ready for Import or free exploration
+      state.fens = [new Chess().fen()];
+      renderAll();
     });
   </script>
   <script>
@@ -5092,15 +5033,6 @@
   const opt = document.querySelector('#engineModeSelect option[value="stockfish"]');
   if (opt) opt.textContent = 'Stockfish (in-browser)';
 })();
-  </script>
-  <script>
-    if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) {
-      window.addEventListener('load', () => {
-        navigator.serviceWorker.register('./sw.js').catch((err) => {
-          console.warn('Service worker registration failed:', err);
-        });
-      });
-    }
   </script>
 </body>
 </html>
