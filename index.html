@@ -311,6 +311,12 @@
     }
     .btn-3d-dark:hover { background: #4a4641; }
     .btn-3d-dark:active { transform: translateY(2px); box-shadow: 0 1px 0 #262421; }
+    [data-action="hint"].hint-on {
+      background: #81b64c !important;
+      color: #fff !important;
+      border-color: #6b9a3d !important;
+      box-shadow: 0 2px 0 #537b2c;
+    }
 
     .toast-msg {
       position: fixed;
@@ -2722,12 +2728,12 @@
         drawArrow(arrowEl, preview.from, preview.to, preview.kind === 'after' ? '#e05344' : '#81b64c', 0.9);
       }
 
-      // Draw engine best-move arrow in Explore mode
-      if (!preview && inExplore && state.explore.bestMove) {
+      // Draw engine best-move arrow in Explore mode (respects toggle!)
+      if (!preview && inExplore && state.showBestArrow && state.explore.bestMove) {
         drawArrow(arrowEl, state.explore.bestMove.from, state.explore.bestMove.to, '#81b64c', 0.85);
       }
 
-      // Draw Engine Best Move Arrow (if enabled and played move wasn't best/book)
+      // Draw Engine Best Move Arrow in Review mode (if enabled and played move wasn't best/book)
       if (!preview && !inExplore && state.showBestArrow && moveInfo && moveInfo.bestMove && !state.retryMode) {
         const played = lastMove;
         const best = moveInfo.bestMove;
@@ -2736,9 +2742,10 @@
           drawArrow(arrowEl, best.from, best.to, '#81b64c', 0.85);
         }
       }
-      if ((state.retryFeedback === 'hint' || state.solvedBestFen) && moveInfo && moveInfo.bestMove) {
+      if (!preview && !inExplore && ((state.retryFeedback === 'hint' && state.showBestArrow) || state.solvedBestFen) && moveInfo && moveInfo.bestMove) {
         drawArrow(arrowEl, moveInfo.bestMove.from, moveInfo.bestMove.to, '#26c2a3', 0.9);
       }
+      if (typeof syncHintButtons === 'function') syncHintButtons();
     }
 
     function drawArrow(svgEl, fromSq, toSq, color, opacity = 0.85) {
@@ -2807,7 +2814,15 @@
     }
 
     function renderPlayerBars() {
-      const fen = state.fens[state.currentPly] || new Chess().fen();
+      const fen = (state.linePreview
+        ? state.linePreview.fen
+        : (state.explore && state.explore.active
+            ? getCurrentExploreFen()
+            : (state.solvedBestFen
+                ? state.solvedBestFen
+                : (state.retryMode && state.currentPly > 0
+                    ? state.fens[state.currentPly - 1]
+                    : state.fens[state.currentPly])))) || new Chess().fen();
       const cap = getCapturedSummary(fen);
       const wAcc = state.whiteAccuracy !== null ? `${state.whiteAccuracy.toFixed(1)}%` : '--%';
       const bAcc = state.blackAccuracy !== null ? `${state.blackAccuracy.toFixed(1)}%` : '--%';
@@ -3029,6 +3044,13 @@
         `[Result "${m.result || '*'}"]`
       ];
       let body = '';
+      if (state.explore && state.explore.active && state.explore.basePly === 0 && state.explore.history.length > 0) {
+        const varStr = state.explore.history.map((s, k) => {
+          const pfx = s.color === 'w' ? `${s.moveNum}. ` : (k === 0 ? `${s.moveNum}... ` : '');
+          return pfx + s.san;
+        }).join(' ');
+        body += `(${varStr}) `;
+      }
       for (let i = 0; i < state.moves.length; i++) {
         const mv = state.moves[i];
         if (i % 2 === 0) body += `${Math.floor(i / 2) + 1}. `;
@@ -3181,8 +3203,23 @@
           loadGameFromPgn(v.pgn, null);
           setTab('review');
           setTimeout(() => {
-            state.currentPly = Math.min(v.ply, state.moves.length);
+            const targetPly = Math.min(v.ply, state.moves.length);
+            if (targetPly > 0 && !state.analysis[targetPly - 1] && v.bestMove) {
+              state.analysis[targetPly - 1] = {
+                ply: targetPly,
+                evalBefore: v.evalBefore || 0,
+                evalAfter: v.evalBefore || 0,
+                cpLoss: 200,
+                wpLoss: 15,
+                bestMove: v.bestMove,
+                classification: v.classification || 'mistake',
+                engine: 'vault',
+                comment: `Find the stronger move instead of ${v.playedSan}.`
+              };
+            }
+            state.currentPly = targetPly;
             startRetryMode();
+            renderPlayerBars();
           }, 120);
         });
         row.children[1].addEventListener('click', () => {
@@ -3430,6 +3467,7 @@
         };
       }
       renderBoard();
+      renderPlayerBars();
       renderEngineLines();
     }
 
@@ -3798,6 +3836,7 @@
     function goToPly(ply) {
       const clamped = Math.max(0, Math.min(state.moves.length, ply));
       if (clamped === state.currentPly && !state.retryMode) return;
+      if (typeof clearDragGhosts === 'function') clearDragGhosts();
       state.retryMode = false;
       state.retrySelectedSq = null;
       state.retryFeedback = null;
@@ -3860,7 +3899,9 @@
       state.solvedBestFen = null;
       state.linePreview = null;
       state.showBestArrow = false;
+      if (typeof clearDragGhosts === 'function') clearDragGhosts();
       renderBoard();
+      renderPlayerBars();
       renderCoachPanel();
       showToast('Tap a piece to find the better move!');
     }
@@ -4027,7 +4068,7 @@
           state.explore.topLines = res.topLines || [];
           state.explore.engineLabel = `Stockfish d${res.depth || 11}`;
           state.explore.analyzing = false;
-          renderEvalBar(); renderBoard(); renderCoachPanel(); renderCharts();
+          renderEvalBar(); renderBoard(); renderPlayerBars(); renderCoachPanel(); renderCharts();
           return;
         } catch (err) {
           console.warn('Live Stockfish explore failed, using local fallback:', err);
@@ -4179,6 +4220,7 @@
           : `${attempt.san} isn't best. Try again!`);
       }
       renderBoard();
+      renderPlayerBars();
       renderCoachPanel();
     }
 
@@ -4397,6 +4439,24 @@
       document.addEventListener('scroll', onCancel, true);
     }
 
+    function syncHintButtons() {
+      document.querySelectorAll('[data-action="hint"]').forEach(btn => {
+        btn.classList.toggle('hint-on', !!state.showBestArrow);
+        btn.setAttribute('aria-pressed', state.showBestArrow ? 'true' : 'false');
+      });
+    }
+
+    function toggleHintArrow() {
+      state.showBestArrow = !state.showBestArrow;
+      if (state.retryMode) {
+        state.retryFeedback = state.showBestArrow ? 'hint' : null;
+        renderCoachPanel();
+      }
+      syncHintButtons();
+      renderBoard();
+      showToast(state.showBestArrow ? 'Best-move arrow ON' : 'Best-move arrow OFF');
+    }
+
     function bindEvents() {
       // Tabs (horizontal & iPhone Duo vertical rail)
       document.querySelectorAll('.tab-btn').forEach(btn => {
@@ -4468,9 +4528,7 @@
             state.flipped = !state.flipped;
             renderBoard(); renderEvalBar(); renderPlayerBars();
           } else if (act === 'hint') {
-            state.showBestArrow = !state.showBestArrow;
-            renderBoard();
-            showToast(state.showBestArrow ? 'Best-move arrow ON' : 'Best-move arrow OFF');
+            toggleHintArrow();
           } else if (act === 'play') {
             toggleAutoPlay();
           }
@@ -4604,9 +4662,7 @@
           state.flipped = !state.flipped;
           renderBoard(); renderEvalBar(); renderPlayerBars();
         } else if (e.key === 'h' || e.key === 'H') {
-          state.showBestArrow = !state.showBestArrow;
-          renderBoard();
-          showToast(state.showBestArrow ? 'Best-move arrow ON' : 'Best-move arrow OFF');
+          toggleHintArrow();
         } else if (e.key === 'm' || e.key === 'M') {
           document.getElementById('btnToggleMute').click();
         } else if (e.key === 'e' || e.key === 'E') {
