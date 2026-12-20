@@ -475,6 +475,8 @@
         border-top: 1px solid #383532;
         padding: 8px max(10px, env(safe-area-inset-right)) calc(8px + env(safe-area-inset-bottom)) max(10px, env(safe-area-inset-left));
         z-index: 40;
+        transform: translate3d(0, 0, 0);
+        -webkit-transform: translate3d(0, 0, 0);
       }
       .duo-desk-only { display: none !important; }
       .duo-mob-only { display: flex !important; }
@@ -1283,6 +1285,15 @@
           <span>Show engine lines in Coach</span>
           <input type="checkbox" id="toggleShowLines" checked class="accent-[#81b64c] w-4 h-4" />
         </label>
+
+        <div class="flex items-center justify-between text-xs font-bold text-[#e5e5e5] bg-[#312e2b] rounded-lg px-3 py-2">
+          <span>Engine lines shown</span>
+          <div class="flex items-center gap-1" id="numLinesButtons">
+            <button type="button" class="km-pill active" data-num-lines="1">1</button>
+            <button type="button" class="km-pill" data-num-lines="2">2</button>
+            <button type="button" class="km-pill" data-num-lines="3">3</button>
+          </div>
+        </div>
 
         <div class="text-[10px] text-[#9e9b97] bg-[#1f1d1a] rounded-lg px-2.5 py-2 leading-snug">
           <strong class="text-[#d4d2cf]">Shortcuts:</strong> ←/→ step • Home/End start/end • F flip • H hint • Space play • M mute • E exit variation
@@ -2125,7 +2136,8 @@
         theme: 'green',
         sfDepth: 12,
         showCoords: true,
-        showLines: true
+        showLines: true,
+        numLines: 1
       },
       playReviewMode: false,
       playReviewQueue: [],
@@ -3250,6 +3262,9 @@
       if (depthVal) depthVal.textContent = `d${s.sfDepth}`;
       if (coords) coords.checked = !!s.showCoords;
       if (showLines) showLines.checked = !!s.showLines;
+      document.querySelectorAll('#numLinesButtons [data-num-lines]').forEach(btn => {
+        btn.classList.toggle('active', parseInt(btn.dataset.numLines, 10) === (s.numLines || 1));
+      });
       document.querySelectorAll('#themeSwatches .theme-swatch').forEach(btn => {
         btn.classList.toggle('active', btn.dataset.theme === s.theme);
       });
@@ -3451,7 +3466,14 @@
     function toggleLinePreview(kind, idx) {
       const info = state.currentPly > 0 ? state.analysis[state.currentPly - 1] : null;
       if (!info) return;
-      const line = kind === 'after' ? info.afterLine : info.bestLine;
+      let line = null;
+      if (kind === 'after') line = info.afterLine;
+      else if (kind && kind.startsWith('top') && Array.isArray(info.topLines)) {
+        const k = parseInt(kind.slice(3), 10);
+        line = info.topLines[k] ? info.topLines[k].line : info.bestLine;
+      } else {
+        line = info.bestLine;
+      }
       if (!line || !line[idx]) return;
       if (state.linePreview && state.linePreview.kind === kind && state.linePreview.index === idx) {
         state.linePreview = null;
@@ -3497,7 +3519,7 @@
           markup += `</div>`;
         }
         const displayLines = topLines.length ? topLines : (pv.length ? [{ cp: ex.evalCp, line: pv }] : []);
-        displayLines.slice(0, 3).forEach((tl, li) => {
+        displayLines.slice(0, state.settings.numLines || 1).forEach((tl, li) => {
           const lineArr = tl.line || [];
           if (!lineArr.length) return;
           const tagTxt = li === 0 ? (ex.engineLabel || 'Top') : `Line ${li + 1}`;
@@ -3558,13 +3580,16 @@
       const bestLine = Array.isArray(info.bestLine) ? info.bestLine : (info.bestMove ? [{ from: info.bestMove.from, to: info.bestMove.to, san: info.bestMove.san, moveNum: Math.ceil(state.currentPly / 2), color: move.color, fenAfter: null }] : []);
 
       const rows = [];
+      const limit = Math.max(1, Math.min(3, parseInt(state.settings.numLines, 10) || 1));
       if (isWeak && afterLine.length > 0) {
         rows.push({ kind: 'after', tag: `After ${move.san}`, evalStr: formatEval(info.evalAfter), line: afterLine });
       }
-      if (bestLine.length > 0) {
-        const tag = isWeak ? 'Best line' : 'Engine line';
-        rows.push({ kind: 'best', tag, evalStr: formatEval(info.evalBefore), line: bestLine });
-      }
+      const reviewTopLines = Array.isArray(info.topLines) && info.topLines.length ? info.topLines : (bestLine.length ? [{ cp: info.evalBefore, line: bestLine }] : []);
+      reviewTopLines.slice(0, limit).forEach((tl, li) => {
+        if (!tl.line || !tl.line.length) return;
+        const tag = li === 0 ? (isWeak ? 'Best line' : 'Engine line') : `Line ${li + 1}`;
+        rows.push({ kind: 'best', lineKey: `top${li}`, tag, evalStr: formatEval(tl.cp !== undefined ? tl.cp : info.evalBefore), line: tl.line });
+      });
 
       if (!rows.length) {
         containers.forEach(c => { c.classList.add('hidden'); c.innerHTML = ''; });
@@ -3583,12 +3608,13 @@
           out += `<div class="engine-line-row">`;
           out += `<span class="engine-line-tag ${row.kind}">${row.tag}</span>`;
           out += `<span class="engine-line-eval">${row.evalStr}</span>`;
+          const key = row.lineKey || row.kind;
           row.line.forEach((step, idx) => {
-            const isActive = state.linePreview && state.linePreview.kind === row.kind && state.linePreview.index === idx;
+            const isActive = state.linePreview && state.linePreview.kind === key && state.linePreview.index === idx;
             const activeCls = isActive ? (row.kind === 'after' ? 'active after-active' : 'active') : '';
             const prefix = step.color === 'w' ? `${step.moveNum}.` : (idx === 0 ? `${step.moveNum}...` : '');
             const disabledAttr = step.fenAfter ? '' : 'disabled style="cursor:default;opacity:0.85;"';
-            out += `<button type="button" class="pv-chip ${activeCls}" data-pv-kind="${row.kind}" data-pv-idx="${idx}" ${disabledAttr}>${prefix}${step.san}</button>`;
+            out += `<button type="button" class="pv-chip ${activeCls}" data-pv-kind="${key}" data-pv-idx="${idx}" ${disabledAttr}>${prefix}${step.san}</button>`;
           });
           out += `</div>`;
         });
@@ -4613,6 +4639,14 @@
         saveJsonLS(LS_SETTINGS_KEY, state.settings);
         applySettings();
       });
+      document.querySelectorAll('#numLinesButtons [data-num-lines]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          state.settings.numLines = parseInt(btn.dataset.numLines, 10) || 1;
+          saveJsonLS(LS_SETTINGS_KEY, state.settings);
+          applySettings();
+          showToast(`Showing up to ${state.settings.numLines} engine line${state.settings.numLines === 1 ? '' : 's'}`);
+        });
+      });
 
       // Key Moments filter pills
       document.querySelectorAll('#keyMomentsFilters .km-pill').forEach(btn => {
@@ -4727,6 +4761,34 @@
       applySettings();
       renderSavedLibrary();
       renderMistakeVault();
+
+      // Force WebKit to recompute position:fixed bars (bottom controls, rail, header) after iPhone Duo fold/unfold transitions
+      let viewportTimer = null;
+      const syncFixedChrome = () => {
+        const bar = document.querySelector('.mobile-controls-bar');
+        const rail = document.querySelector('.duo-rail');
+        const hdr = document.querySelector('.safe-header');
+        [bar, rail, hdr].forEach(el => {
+          if (!el) return;
+          el.style.transform = 'translate3d(0, 0, 0.1px)';
+          void el.offsetHeight;
+          el.style.transform = '';
+        });
+        if (state.charts) {
+          Object.values(state.charts).forEach(ch => { try { ch && ch.resize(); } catch (_) {} });
+        }
+      };
+      const scheduleViewportSync = () => {
+        if (typeof clearDragGhosts === 'function') clearDragGhosts();
+        requestAnimationFrame(syncFixedChrome);
+        clearTimeout(viewportTimer);
+        viewportTimer = setTimeout(syncFixedChrome, 220);
+      };
+      window.addEventListener('resize', scheduleViewportSync);
+      window.addEventListener('orientationchange', scheduleViewportSync);
+      if (window.visualViewport) {
+        window.visualViewport.addEventListener('resize', scheduleViewportSync);
+      }
 
       // Start with the Opera Game loaded & ready to review immediately
       loadGameFromPgn(SAMPLE_GAMES[0].pgn, SAMPLE_GAMES[0]);
@@ -4922,7 +4984,7 @@
       const isBookMove = inBook && !!OPENING_BOOK[sanPrefix.join(' ')];
       if (!isBookMove) inBook = false;
 
-      let bestEval, evalAfter, bestMoveObj, secondEval = null, bestLine = [], afterLine = [];
+      let bestEval, evalAfter, bestMoveObj, secondEval = null, bestLine = [], afterLine = [], topLines = [];
 
       if (useStockfish) {
         try {
@@ -4932,6 +4994,10 @@
           bestMoveObj = before.bestMove; secondEval = before.secondCp;
           bestLine = uciListToLine(fenBefore, before.pv || [], 6);
           afterLine = uciListToLine(fenAfter, after.pv || [], 5);
+          topLines = (before.multiPvLines || []).map(tl => ({
+            cp: tl.cp,
+            line: uciListToLine(fenBefore, tl.pv || [], 6)
+          })).filter(tl => tl.line.length > 0);
         } catch (err) {
           // Never mix engines inside one review: restart the whole thing on the local engine.
           console.warn('Stockfish failed mid-analysis:', err);
@@ -4974,7 +5040,7 @@
 
       const info = {
         ply: i + 1, evalBefore: bestEval, evalAfter, cpLoss: Math.max(0, cpLoss), wpLoss,
-        bestMove: bestMoveObj, bestLine, afterLine, classification, engine: useStockfish ? 'stockfish' : 'local', comment: ''
+        bestMove: bestMoveObj, bestLine, afterLine, topLines, classification, engine: useStockfish ? 'stockfish' : 'local', comment: ''
       };
       info.comment = buildCoachComment(move, info, state.analysis[i - 1]);
       state.analysis[i] = info;
