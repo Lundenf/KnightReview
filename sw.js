@@ -1,4 +1,4 @@
-const CACHE_NAME = 'knightreview-pwa-v7';
+const CACHE_NAME = 'knightreview-pwa-v8';
 const APP_SHELL = [
   './',
   './index.html',
@@ -9,10 +9,12 @@ const APP_SHELL = [
   './icon.svg'
 ];
 
+const CDN = ['https://cdn.tailwindcss.com/3.4.17', 'https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js', 'https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js', 'https://cdnjs.cloudflare.com/ajax/libs/stockfish.js/10.0.2/stockfish.js'];
 self.addEventListener('install', (event) => {
-  event.waitUntil(
-    caches.open(CACHE_NAME).then((cache) => cache.addAll(APP_SHELL)).catch(() => {})
-  );
+  event.waitUntil(caches.open(CACHE_NAME).then((cache) => Promise.allSettled([
+    ...APP_SHELL.map((u) => cache.add(u)),
+    ...CDN.map((u) => fetch(u, { mode: 'no-cors' }).then((r) => cache.put(u, r)))
+  ])));
   self.skipWaiting();
 });
 
@@ -32,7 +34,7 @@ self.addEventListener('fetch', (event) => {
 
   // Network-first for HTML navigation & Chess.com API so updates always show immediately
   const isHtml = req.mode === 'navigate' || url.pathname.endsWith('.html') || url.pathname === '/';
-  if (isHtml || url.hostname.includes('chess.com')) {
+  if (isHtml || url.hostname.includes('chess.com') || url.hostname === 'lichess.org') {
     event.respondWith(
       fetch(req)
         .then((res) => {
@@ -52,7 +54,7 @@ self.addEventListener('fetch', (event) => {
     caches.match(req).then((cached) => {
       const fetchPromise = fetch(req)
         .then((res) => {
-          if (res && res.ok) {
+          if (res && (res.ok || res.type === 'opaque')) {
             const copy = res.clone();
             caches.open(CACHE_NAME).then((cache) => cache.put(req, copy)).catch(() => {});
           }

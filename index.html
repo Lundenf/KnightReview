@@ -2,7 +2,8 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <link rel="manifest" href="./manifest.webmanifest" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
   <title>KnightReview — Chess Game Review</title>
   <script src="https://cdn.tailwindcss.com/3.4.17"></script>
   <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
@@ -1708,6 +1709,9 @@
           this._headers[hm[1]] = hm[2];
         }
 
+        if (this._headers.FEN) this.load(this._headers.FEN);
+        this.badToken = null;
+
         // Strip headers, comments, clocks, NAGs, variations
         let body = pgn.replace(/\[[^\]]*\]/g, ' ');
         body = body.replace(/\{[^}]*\}/g, ' ');
@@ -1723,7 +1727,7 @@
         for (const tok of tokens) {
           const mv = this.move(tok);
           if (mv) played++;
-          else break;
+          else { if (tok !== '*') this.badToken = tok; break; }
         }
         return played > 0;
       }
@@ -2130,6 +2134,7 @@
     // 6. HELPERS & UI UTILITIES
     // =========================================================================
     let toastTimer = null;
+    function clean(v) { return String(v ?? '').replace(/[<>&"]/g, ''); }
     function showToast(msg) {
       const el = document.getElementById('toast');
       el.textContent = msg;
@@ -2259,7 +2264,7 @@
       }
 
       // Build FEN sequence
-      const replay = new Chess();
+      const replay = new Chess(headers.FEN);
       const fens = [replay.fen()];
       let detectedOpening = 'Starting Position';
       const sanPrefix = [];
@@ -2274,6 +2279,11 @@
       }
 
       state.moves = history;
+      state.pgn = pgn; state.drillId = null;
+      const clk = [...pgn.matchAll(/\[%clk (\d+):(\d+):([\d.]+)\]/g)].map(m => m[1] * 3600 + m[2] * 60 + +m[3]);
+      const [base, inc = 0] = String(headers.TimeControl || '').split('+').map(Number);
+      state.spent = clk.map((t, i) => { const prev = i > 1 ? clk[i - 2] : base; return prev ? Math.max(0, Math.round(prev - t + inc)) : null; });
+      if (chess.badToken) setTimeout(() => showToast(`Stopped at unreadable move: ${chess.badToken}`), 2800);
       state.fens = fens;
       state.analysis = new Array(history.length).fill(null);
       state.currentPly = 0;
@@ -2303,6 +2313,8 @@
         opening: detectedOpening
       };
 
+      for (const k in state.gameMeta) state.gameMeta[k] = clean(state.gameMeta[k]);
+
       // Flip board automatically if user imported their own game as Black
       if (metaOverride.flipForBlack) {
         state.flipped = true;
@@ -2317,227 +2329,6 @@
       setTab('review');
       runFullAnalysis();
       return true;
-    }
-
-    // Fetch Stockfish evaluation for a single FEN via chess-api.com (free NNUE REST API)
-    async function queryStockfish(fen, depth = 12) {
-      const controller = new AbortController();
-      const timeoutId = setTimeout(() => controller.abort(), 7000);
-      try {
-        const res = await fetch('https://chess-api.com/v1', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ fen, depth }),
-          signal: controller.signal
-        });
-        if (!res.ok) throw new Error('Stockfish HTTP ' + res.status);
-        const data = await res.json();
-        if (data.error) throw new Error(data.error);
-
-        // Convert eval/mate to centipawns from White's perspective
-        let cp = 0;
-        if (data.mate !== undefined && data.mate !== null && data.mate !== '') {
-          const mateNum = Number(data.mate);
-          cp = mateNum > 0 ? (99000 - Math.min(900, mateNum * 10)) : (-99000 + Math.min(900, Math.abs(mateNum) * 10));
-        } else if (typeof data.centipawns === 'number') {
-          cp = data.centipawns;
-        } else if (typeof data.eval === 'number') {
-          cp = Math.round(data.eval * 100);
-        }
-
-        const bestMove = (data.from && data.to)
-          ? { from: data.from, to: data.to, san: data.san || (data.from + data.to) }
-          : null;
-
-        return {
-          cp,
-          bestMove,
-          depth: data.depth || depth,
-          continuation: Array.isArray(data.continuationArr) ? data.continuationArr : [],
-          winChance: typeof data.winChance === 'number' ? data.winChance : cpToWinPct(cp)
-        };
-      } finally {
-        clearTimeout(timeoutId);
-      }
-    }
-
-    async function runFullAnalysis() {
-      const token = ++state.analysisToken;
-      state.isAnalyzing = true;
-
-      const banner = document.getElementById('analysisBanner');
-      const bar = document.getElementById('analysisProgressBar');
-      const pctEl = document.getElementById('analysisPctText');
-      const statusEl = document.getElementById('analysisStatusText');
-      const engineBadge = document.getElementById('activeEngineBadge');
-
-      const useStockfish = state.engineMode === 'stockfish';
-      let stockfishHits = 0;
-      let stockfishFailed = false;
-
-      banner.classList.remove('hidden');
-      bar.style.width = '0%';
-      pctEl.textContent = '0%';
-      statusEl.textContent = useStockfish
-        ? 'Analyzing with Stockfish (depth 12)...'
-        : 'Analyzing with Local Engine...';
-      if (engineBadge) {
-        engineBadge.textContent = useStockfish ? 'Stockfish' : 'Local d2';
-      }
-
-      const total = state.moves.length;
-      const whiteAccs = [];
-      const blackAccs = [];
-      const sanPrefix = [];
-      let inBook = true;
-
-      // Pre-evaluate positions so each FEN is only queried ONCE (huge speed boost!)
-      const posEvals = new Array(total + 1).fill(null);
-
-      for (let i = 0; i < total; i++) {
-        if (token !== state.analysisToken) return; // cancelled
-
-        const fenBefore = state.fens[i];
-        const fenAfter = state.fens[i + 1];
-        const move = state.moves[i];
-        sanPrefix.push(move.san);
-        const bookKey = sanPrefix.join(' ');
-        const isBookMove = inBook && !!OPENING_BOOK[bookKey];
-        if (!isBookMove) inBook = false;
-
-        let bestEval = 0;
-        let evalAfter = 0;
-        let bestMoveObj = null;
-        let secondEval = null;
-        let usedEngine = 'local';
-
-        // Try Stockfish Cloud API first when enabled and not already tripped offline
-        if (useStockfish && !stockfishFailed) {
-          try {
-            if (!posEvals[i]) {
-              posEvals[i] = await queryStockfish(fenBefore, 12);
-              stockfishHits++;
-            }
-            const afterCheck = new Chess(fenAfter);
-            if (afterCheck.in_checkmate()) {
-              posEvals[i + 1] = { cp: afterCheck.turn() === 'w' ? -99999 : 99999, bestMove: null, depth: 0 };
-            } else if (afterCheck.in_draw() || afterCheck.in_stalemate()) {
-              posEvals[i + 1] = { cp: 0, bestMove: null, depth: 0 };
-            } else if (!posEvals[i + 1]) {
-              posEvals[i + 1] = await queryStockfish(fenAfter, 12);
-              stockfishHits++;
-            }
-            bestEval = posEvals[i].cp;
-            evalAfter = posEvals[i + 1].cp;
-            bestMoveObj = posEvals[i].bestMove;
-            usedEngine = 'stockfish';
-          } catch (err) {
-            // If first call fails (offline/blocked/rate-limited), fall back smoothly for remaining moves
-            if (stockfishHits === 0) {
-              stockfishFailed = true;
-              statusEl.textContent = 'Stockfish unreachable — using Local Engine...';
-              if (engineBadge) engineBadge.textContent = 'Local d2';
-              showToast('Could not reach Stockfish API. Using local engine.');
-            }
-          }
-        }
-
-        // Local JS engine fallback
-        if (usedEngine === 'local') {
-          const pre = findBestMoves(fenBefore, 2);
-          bestEval = pre.bestEval;
-          bestMoveObj = pre.bestMove;
-          secondEval = pre.secondEval;
-          evalAfter = evaluateBoard(new Chess(fenAfter));
-        }
-
-        const isWhite = move.color === 'w';
-        const wpBest = isWhite ? cpToWinPct(bestEval) : (100 - cpToWinPct(bestEval));
-        const wpAfter = isWhite ? cpToWinPct(evalAfter) : (100 - cpToWinPct(evalAfter));
-        const wpLoss = Math.max(0, wpBest - wpAfter);
-
-        const isTopMove = bestMoveObj && bestMoveObj.from === move.from && bestMoveObj.to === move.to;
-        const cpLoss = isWhite ? (bestEval - evalAfter) : (evalAfter - bestEval);
-
-        let classification = 'good';
-        if (isBookMove) {
-          classification = 'book';
-        } else if (move.san.includes('#')) {
-          classification = 'best';
-        } else if (isTopMove || wpLoss <= 0.5) {
-          const prevMaterial = getMaterialDiff(fenBefore);
-          const nextMaterial = getMaterialDiff(fenAfter);
-          const matDrop = isWhite ? (prevMaterial - nextMaterial) : (nextMaterial - prevMaterial);
-          const gap = secondEval !== null ? Math.abs(bestEval - secondEval) : 0;
-          if (matDrop >= 2 && wpAfter >= 55 && i >= 6) {
-            classification = 'brilliant';
-          } else if (gap >= 160 && wpAfter >= 55) {
-            classification = 'great';
-          } else {
-            classification = 'best';
-          }
-        } else if (wpLoss <= 2.5) {
-          classification = 'excellent';
-        } else if (wpLoss <= 5.5) {
-          classification = 'good';
-        } else if (wpLoss <= 11) {
-          classification = 'inaccuracy';
-        } else if (wpLoss <= 20) {
-          if (wpBest >= 65 && wpAfter <= 55) classification = 'miss';
-          else classification = 'mistake';
-        } else {
-          if (wpBest >= 70 && wpAfter <= 55) classification = 'miss';
-          else classification = 'blunder';
-        }
-
-        const moveAcc = isBookMove ? 100 : moveAccuracyFromLoss(wpLoss);
-        if (isWhite) whiteAccs.push(moveAcc);
-        else blackAccs.push(moveAcc);
-
-        const info = {
-          ply: i + 1,
-          evalBefore: bestEval,
-          evalAfter: evalAfter,
-          cpLoss: Math.max(0, cpLoss),
-          wpLoss: wpLoss,
-          bestMove: bestMoveObj,
-          classification,
-          engine: usedEngine,
-          comment: ''
-        };
-        info.comment = buildCoachComment(move, info, state.analysis[i - 1]);
-        state.analysis[i] = info;
-
-        const pct = Math.round(((i + 1) / total) * 100);
-        bar.style.width = pct + '%';
-        pctEl.textContent = pct + '%';
-
-        // Update UI progressively as Stockfish replies
-        if (usedEngine === 'stockfish' || i % 3 === 0 || i === total - 1) {
-          renderEvalBar();
-          if (usedEngine === 'stockfish') {
-            renderCoachPanel();
-            renderMovesTable();
-          }
-          await new Promise(r => setTimeout(r, usedEngine === 'stockfish' ? 40 : 8));
-        }
-      }
-
-      if (token !== state.analysisToken) return;
-
-      const avg = arr => arr.length ? arr.reduce((a, b) => a + b, 0) / arr.length : 0;
-      state.whiteAccuracy = Math.round(avg(whiteAccs) * 10) / 10;
-      state.blackAccuracy = Math.round(avg(blackAccs) * 10) / 10;
-      state.isAnalyzing = false;
-
-      const finalLabel = stockfishHits > 0 ? 'Stockfish d12' : 'Local d2';
-      state.engineLabel = finalLabel;
-      if (engineBadge) engineBadge.textContent = finalLabel;
-
-      statusEl.textContent = `Review Complete (${finalLabel})!`;
-      setTimeout(() => banner.classList.add('hidden'), 1400);
-      renderAll();
-      showToast(`Review complete with ${finalLabel}!`);
     }
 
     function getMaterialDiff(fen) {
@@ -3012,18 +2803,15 @@
         `[Result "${m.result || '*'}"]`
       ];
       let body = '';
-      if (state.explore && state.explore.active && state.explore.basePly === 0 && state.explore.history.length > 0) {
-        const varStr = state.explore.history.map((s, k) => {
-          const pfx = s.color === 'w' ? `${s.moveNum}. ` : (k === 0 ? `${s.moveNum}... ` : '');
-          return pfx + s.san;
-        }).join(' ');
-        body += `(${varStr}) `;
-      }
+      const start = state.fens[0];
+      if (start !== new Chess().fen()) headers.push('[SetUp "1"]', `[FEN "${start}"]`);
       for (let i = 0; i < state.moves.length; i++) {
         const mv = state.moves[i];
         if (i % 2 === 0) body += `${Math.floor(i / 2) + 1}. `;
         body += mv.san;
-        if (state.explore && state.explore.active && state.explore.basePly === i + 1 && state.explore.history.length > 0) {
+        const a = state.analysis[i];
+        if (a) body += ({ brilliant: '!!', great: '!', inaccuracy: '?!', mistake: '?', miss: '?', blunder: '??' }[a.classification] || '') + ` { ${formatEval(a.evalAfter)} }`;
+        if (state.explore && state.explore.active && state.explore.basePly === i && state.explore.history.length > 0) {
           const varStr = state.explore.history.map((s, k) => {
             const pfx = s.color === 'w' ? `${s.moveNum}. ` : (k === 0 ? `${s.moveNum}... ` : '');
             return pfx + s.san;
@@ -3056,7 +2844,7 @@
     function saveCurrentGameToLibrary() {
       if (!state.moves.length || !state.pgn) return;
       const games = loadJsonLS(LS_GAMES_KEY, []);
-      const sig = `${state.gameMeta.white}|${state.gameMeta.black}|${state.moves.length}`;
+      const sig = `${state.gameMeta.white}|${state.gameMeta.black}|${state.moves.map(m => m.san).join('')}`;
       const filtered = games.filter(g => g.sig !== sig);
       filtered.unshift({
         sig,
@@ -3066,9 +2854,9 @@
         whiteAcc: state.whiteAccuracy,
         blackAcc: state.blackAccuracy,
         pgn: state.pgn,
-        savedAt: Date.now()
+        savedAt: Date.now(), opening: state.gameMeta.opening, phases: phaseCounts()
       });
-      saveJsonLS(LS_GAMES_KEY, filtered.slice(0, 15));
+      saveJsonLS(LS_GAMES_KEY, filtered.slice(0, 100));
       renderSavedLibrary();
     }
 
@@ -3094,14 +2882,13 @@
           classification: info.classification,
           bestMove: info.bestMove,
           evalBefore: info.evalBefore,
-          fenBefore,
-          pgn: state.pgn
+          fenBefore, box: 0, due: Date.now()
         });
         existingIds.add(id);
         added++;
       });
       if (added > 0) {
-        saveJsonLS(LS_VAULT_KEY, vault.slice(0, 50));
+        saveJsonLS(LS_VAULT_KEY, vault.slice(0, 500));
         renderMistakeVault();
       }
     }
@@ -3161,34 +2948,14 @@
           <button type="button" class="flex-1 flex items-center gap-2 text-left min-w-0">
             <span class="w-4 h-4 rounded-full flex items-center justify-center text-[9px] font-black text-white shrink-0" style="background:${meta.color}">${meta.symbol}</span>
             <div class="min-w-0">
-              <div class="text-[11px] font-bold text-white truncate">${v.moveNum}${v.color === 'b' ? '...' : '.'}${v.playedSan} · ${meta.label}</div>
-              <div class="text-[9.5px] text-[#9e9b97] truncate">${v.title}</div>
+              <div class="text-[11px] font-bold text-white truncate">${v.moveNum}${v.color === 'b' ? '...' : '.'}${clean(v.playedSan)} · ${meta.label}</div>
+              <div class="text-[9.5px] text-[#9e9b97] truncate">${clean(v.title)}</div>
             </div>
           </button>
           <button type="button" class="text-[#9e9b97] hover:text-white text-xs px-1" title="Remove">&times;</button>
         `;
         row.children[0].addEventListener('click', () => {
-          loadGameFromPgn(v.pgn, null);
-          setTab('review');
-          setTimeout(() => {
-            const targetPly = Math.min(v.ply, state.moves.length);
-            if (targetPly > 0 && !state.analysis[targetPly - 1] && v.bestMove) {
-              state.analysis[targetPly - 1] = {
-                ply: targetPly,
-                evalBefore: v.evalBefore || 0,
-                evalAfter: v.evalBefore || 0,
-                cpLoss: 200,
-                wpLoss: 15,
-                bestMove: v.bestMove,
-                classification: v.classification || 'mistake',
-                engine: 'vault',
-                comment: `Find the stronger move instead of ${v.playedSan}.`
-              };
-            }
-            state.currentPly = targetPly;
-            startRetryMode();
-            renderPlayerBars();
-          }, 120);
+          openVault(v);
         });
         row.children[1].addEventListener('click', () => {
           const all = loadJsonLS(LS_VAULT_KEY, []);
@@ -3633,7 +3400,7 @@
       const meta = info ? CLASS_META[info.classification] : null;
       cell.innerHTML = `
         ${meta ? `<span class="inline-flex items-center justify-center w-4 h-4 rounded-full text-[9px] font-black text-white shrink-0" style="background:${meta.color}">${meta.symbol}</span>` : ''}
-        <span class="truncate">${move.san}</span>
+        <span class="truncate">${move.san}</span>${state.spent && state.spent[idx] != null ? `<small class="opacity-60 ml-1">${state.spent[idx]}s</small>` : ''}
       `;
       cell.addEventListener('click', () => goToPly(idx + 1));
       return cell;
@@ -3960,6 +3727,7 @@
     }
 
     function resetExploreState() {
+      state.vsEngine = null;
       state.explore = {
         active: false,
         basePly: state.currentPly || 0,
@@ -4053,6 +3821,7 @@
           state.explore.engineLabel = `Stockfish d${res.depth || 11}`;
           state.explore.analyzing = false;
           renderEvalBar(); renderBoard(); renderPlayerBars(); renderCoachPanel(); renderCharts();
+          engineReply();
           return;
         } catch (err) {
           console.warn('Live Stockfish explore failed, using local fallback:', err);
@@ -4075,9 +3844,10 @@
       state.explore.engineLabel = 'Local d2';
       state.explore.analyzing = false;
       renderEvalBar(); renderBoard(); renderCoachPanel();
+      engineReply();
     }
 
-    function onSquareClick(sqName) {
+    function onSquareClick(sqName, promo) {
       if (state.linePreview) {
         state.linePreview = null;
         renderBoard();
@@ -4172,7 +3942,11 @@
         return;
       }
 
-      const attempt = chess.move({ from: state.retrySelectedSq, to: sqName, promotion: 'q' });
+      if (!promo && needsPromotion(chess, state.retrySelectedSq, sqName) && chess.moves({ verbose: true }).some(m => m.from === state.retrySelectedSq && m.to === sqName)) {
+        showPromotionPicker(chess.turn(), p => onSquareClick(sqName, p));
+        return;
+      }
+      const attempt = chess.move({ from: state.retrySelectedSq, to: sqName, promotion: promo || 'q' });
       if (!attempt) {
         const p = chess.get(sqName);
         state.retrySelectedSq = (p && p.color === chess.turn()) ? sqName : null;
@@ -4180,7 +3954,10 @@
         return;
       }
 
-      const isBest = info && info.bestMove && attempt.from === info.bestMove.from && attempt.to === info.bestMove.to;
+      const win = cp => gameMove.color === 'w' ? cpToWinPct(cp) : 100 - cpToWinPct(cp);
+      const isBest = !!info && ((info.bestMove && attempt.san === info.bestMove.san) ||
+        (info.topLines || []).some(t => t.line[0].san === attempt.san && win(info.evalBefore) - win(t.cp) <= 2));
+      gradeVault(isBest);
       const isGameMistake = gameMove && attempt.from === gameMove.from && attempt.to === gameMove.to;
 
       if (isBest) {
@@ -4192,7 +3969,7 @@
         if (state.playReviewMode) {
           state.playReviewSolved[state.currentPly] = true;
         }
-        showToast(`Great find! ${attempt.san} is the best move.`);
+        showToast(`Great find! ${attempt.san} is a top move.`);
       } else {
         playSound('error');
         state.retryLastSan = attempt.san;
@@ -4666,18 +4443,6 @@
         loadGameFromPgn(raw);
       });
 
-      // Keyboard arrows
-      document.addEventListener('keydown', e => {
-        if (['INPUT', 'TEXTAREA', 'SELECT'].includes(document.activeElement.tagName)) return;
-        if (e.key === 'ArrowLeft') goToPly(state.currentPly - 1);
-        else if (e.key === 'ArrowRight') goToPly(state.currentPly + 1);
-        else if (e.key === 'ArrowUp') goToPly(0);
-        else if (e.key === 'ArrowDown') goToPly(state.moves.length);
-        else if (e.key === 'f' || e.key === 'F') {
-          state.flipped = !state.flipped;
-          renderBoard(); renderEvalBar(); renderPlayerBars();
-        }
-      });
     }
 
     window.addEventListener('load', () => {
@@ -4742,7 +4507,7 @@
 (function () {
   const SF_URL = 'https://cdnjs.cloudflare.com/ajax/libs/stockfish.js/10.0.2/stockfish.js';
   const SF_DEPTH = 12;      // search depth per position
-  const SF_MAX_MS = 3500;   // soft cap per position (sends "stop", keeps best-so-far)
+  const SF_MAX_MS = 8000;   // soft cap per position (sends "stop", keeps best-so-far)
   const SF_LOAD_MS = 25000; // max time to download/boot the engine
 
   function scoreToCp(l, sign) {            // -> centipawns from White's point of view
@@ -4967,7 +4732,9 @@
           ? getMaterialDiff(fenBefore) - getMaterialDiff(fenAfter)
           : getMaterialDiff(fenAfter) - getMaterialDiff(fenBefore);
         const gap = secondEval !== null ? Math.abs(bestEval - secondEval) : 0;
-        if (matDrop >= 2 && wpAfter >= 55 && i >= 6) classification = 'brilliant';
+        const end = afterLine[Math.min(4, afterLine.length - afterLine.length % 2) - 1];
+        const sac = end ? (getMaterialDiff(fenBefore) - getMaterialDiff(end.fenAfter)) * (isWhite ? 1 : -1) : matDrop;
+        if (sac >= 2 && wpAfter >= 55 && i >= 6) classification = 'brilliant';
         else if (gap >= 160 && wpAfter >= 55) classification = 'great';
         else classification = 'best';
       } else if (wpLoss <= 2.5) classification = 'excellent';
@@ -5034,5 +4801,121 @@
   if (opt) opt.textContent = 'Stockfish (in-browser)';
 })();
   </script>
+<script>
+const DAY = 864e5;
+['e4 e5 Nf3 Nc6 Bb5 a6 Ba4 Nf6 O-O Be7','e4 e5 Nf3 Nc6 Bc4 Bc5 c3 Nf6 d3 d6','e4 c5 Nf3 d6 d4 cxd4 Nxd4 Nf6 Nc3 a6','e4 c5 Nf3 Nc6 d4 cxd4 Nxd4 Nf6 Nc3 e5','e4 e6 d4 d5 Nc3 Nf6 Bg5 Be7','e4 c6 d4 d5 Nc3 dxe4 Nxe4 Bf5','d4 d5 c4 e6 Nc3 Nf6 Bg5 Be7','d4 d5 c4 c6 Nf3 Nf6 Nc3 dxc4','d4 Nf6 c4 g6 Nc3 Bg7 e4 d6 Nf3 O-O','d4 d5 Bf4 Nf6 e3 c5 c3 Nc6'].forEach(line => {
+  let key = '', name = 'Opening';
+  line.split(' ').forEach(san => { key = (key + ' ' + san).trim(); name = OPENING_BOOK[key] || (OPENING_BOOK[key] = name); });
+});
+function phaseCounts() {
+  const me = (localStorage.getItem('kr_last_user') || '').toLowerCase();
+  const mine = state.gameMeta.white.toLowerCase() === me ? 'w' : state.gameMeta.black.toLowerCase() === me ? 'b' : null;
+  const out = { opening: 0, middlegame: 0, endgame: 0 };
+  state.analysis.forEach((a, i) => {
+    if (!a || !['mistake', 'miss', 'blunder'].includes(a.classification) || (mine && state.moves[i].color !== mine)) return;
+    const pieces = state.fens[i].split(' ')[0].replace(/[^qrbn]/gi, '').length;
+    out[pieces <= 6 ? 'endgame' : i < 20 ? 'opening' : 'middlegame']++;
+  });
+  return out;
+}
+function openVault(v) {
+  const c = new Chess(v.fenBefore);
+  const mv = c.move(v.playedSan);
+  if (!mv) return showToast('Could not open that position.');
+  state.analysisToken++; state.isAnalyzing = false;
+  document.getElementById('analysisBanner').classList.add('hidden');
+  Object.assign(state, { moves: [mv], fens: [v.fenBefore, c.fen()], currentPly: 1, spent: [], pgn: '', playReviewMode: false, flipped: mv.color === 'b', drillId: v.id,
+    analysis: [{ evalBefore: v.evalBefore, evalAfter: v.evalBefore, bestMove: v.bestMove, classification: v.classification, comment: 'Find a stronger move.' }] });
+  startRetryMode(); setTab('review'); renderAll();
+}
+function gradeVault(ok) {
+  if (!state.drillId) return;
+  const vault = loadJsonLS(LS_VAULT_KEY, []), v = vault.find(x => x.id === state.drillId);
+  state.drillId = null;
+  if (!v) return;
+  v.box = ok ? Math.min((v.box || 0) + 1, 5) : 0;
+  v.due = Date.now() + [0, 1, 3, 7, 16, 35][v.box] * DAY;
+  saveJsonLS(LS_VAULT_KEY, vault);
+}
+function engineReply() {
+  const e = state.explore;
+  if (!e.active || !e.bestMove || e.idx !== e.history.length - 1) return;
+  const c = new Chess(getCurrentExploreFen()), color = c.turn(), moveNum = +c.fen().split(' ')[5];
+  if (color !== state.vsEngine) return;
+  const m = c.move(e.bestMove.san);
+  if (!m) return;
+  e.history.push({ from: m.from, to: m.to, san: m.san, fenAfter: c.fen(), color, moveNum });
+  e.idx++; playSound('move'); renderBoard(); evaluateExplorePosition();
+}
+function listGames(text) {
+  const box = document.getElementById('extraGames');
+  box.innerHTML = '';
+  text.trim().split(/\r?\n\s*\n(?=\[Event )/).filter(Boolean).forEach(pgn => {
+    const tag = k => (pgn.match(new RegExp(`\\[${k} "([^"]*)"`)) || [])[1] || '?';
+    const b = document.createElement('button');
+    b.className = 'move-cell text-left';
+    b.textContent = `${tag('White')} vs ${tag('Black')} (${tag('Result')})`;
+    b.onclick = () => loadGameFromPgn(pgn);
+    box.appendChild(b);
+  });
+}
+function renderStats() {
+  const total = {}, openings = {};
+  loadJsonLS(LS_GAMES_KEY, []).forEach(g => {
+    let n = 0;
+    for (const k in g.phases || {}) { total[k] = (total[k] || 0) + g.phases[k]; n += g.phases[k]; }
+    if (g.phases) { const o = openings[g.opening] ||= [0, 0]; o[0] += n; o[1]++; }
+  });
+  const worst = Object.entries(openings).sort((a, b) => b[1][0] / b[1][1] - a[1][0] / a[1][1]).slice(0, 3);
+  const due = loadJsonLS(LS_VAULT_KEY, []).filter(v => (v.due || 0) <= Date.now()).length;
+  document.getElementById('extraStats').textContent = `Due for review: ${due}\nMistakes by phase: ${Object.entries(total).map(x => x.join(' ')).join(', ') || 'no data yet'}\n` +
+    worst.map(([name, [n, games]]) => `${name}: ${(n / games).toFixed(1)} per game`).join('\n');
+}
+window.addEventListener('load', () => {
+  const btn = 'class="move-cell" type="button"';
+  document.getElementById('tab-review').insertAdjacentHTML('beforeend', `<button ${btn} id="xPlay">Play this position vs engine</button>`);
+  document.getElementById('tab-import').insertAdjacentHTML('beforeend', `<div class="flex flex-col gap-2 text-xs text-white p-2">
+    <label>Open PGN file <input type="file" id="xFile" accept=".pgn,.txt"></label>
+    <input id="xUser" placeholder="Lichess username" class="bg-[#262421] rounded p-2"><button ${btn} id="xLichess">Get Lichess games</button>
+    <div id="extraGames" class="flex flex-col gap-1"></div>
+    <div id="extraStats" class="whitespace-pre-line"></div><button ${btn} id="xDue">Review next due mistake</button>
+    <button ${btn} id="xBackup">Download backup</button><label>Restore backup <input type="file" id="xRestore" accept=".json"></label></div>`);
+  const on = (id, ev, fn) => document.getElementById(id).addEventListener(ev, fn);
+  on('xPlay', 'click', () => {
+    if (state.retryMode || state.playReviewMode) return showToast('Exit practice first.');
+    const turn = new Chess(getCurrentExploreFen()).turn();
+    state.vsEngine = turn === 'w' ? 'b' : 'w';
+    showToast('Your move. The engine will reply.');
+  });
+  on('xFile', 'change', async e => e.target.files[0] && listGames(await e.target.files[0].text()));
+  on('xLichess', 'click', async () => {
+    try {
+      const r = await fetch(`https://lichess.org/api/games/user/${encodeURIComponent(document.getElementById('xUser').value.trim())}?max=20&clocks=true`);
+      if (!r.ok) throw 0;
+      listGames(await r.text());
+    } catch (_) { showToast('Could not get Lichess games.'); }
+  });
+  on('xDue', 'click', () => {
+    const v = loadJsonLS(LS_VAULT_KEY, []).filter(x => (x.due || 0) <= Date.now()).sort((a, b) => (a.due || 0) - (b.due || 0))[0];
+    v ? openVault(v) : showToast('Nothing due.');
+  });
+  const keys = [LS_GAMES_KEY, LS_VAULT_KEY, LS_SETTINGS_KEY];
+  on('xBackup', 'click', () => {
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(new Blob([JSON.stringify(Object.fromEntries(keys.map(k => [k, loadJsonLS(k, null)])))], { type: 'application/json' }));
+    a.download = 'knightreview-backup.json'; a.click();
+  });
+  on('xRestore', 'change', async e => {
+    try {
+      const data = JSON.parse(await e.target.files[0].text(), (k, v) => typeof v === 'string' && k !== 'pgn' ? clean(v) : v);
+      keys.forEach(k => data[k] && saveJsonLS(k, data[k]));
+      location.reload();
+    } catch (_) { showToast('That backup could not be read.'); }
+  });
+  document.querySelectorAll('[data-tab="import"],[data-rail-tab="import"],#btnOpenImportTop').forEach(b => b.addEventListener('click', renderStats));
+  renderStats();
+  if ('serviceWorker' in navigator) navigator.serviceWorker.register('./sw.js').catch(() => {});
+});
+</script>
 </body>
 </html>
