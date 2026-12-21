@@ -1,7 +1,9 @@
-const CACHE_NAME = 'knightreview-pwa-v9';
+const CACHE_NAME = 'knightreview-pwa-v10';
 const APP_SHELL = [
   './',
-  ...['./styles.css?v=2.1', './chess.js?v=2.1', './app.js?v=2.1', './engine.js?v=2.1', './extras.js?v=2.1'],
+  './stockfish-19-lite-single.js',
+  './stockfish-19-lite-single.wasm',
+  ...['./styles.css?v=2.2', './chess.js?v=2.2', './app.js?v=2.2', './engine.js?v=2.2', './extras.js?v=2.2'],
   './index.html',
   './manifest.webmanifest',
   './icon-192.png',
@@ -14,7 +16,7 @@ const CDN = ['https://cdn.tailwindcss.com/3.4.17', 'https://cdn.jsdelivr.net/npm
 self.addEventListener('install', (event) => {
   event.waitUntil(caches.open(CACHE_NAME).then((cache) => Promise.allSettled([
     ...APP_SHELL.map((u) => cache.add(u)),
-    ...['https://cdn.jsdelivr.net/npm/stockfish@18.0.0/bin/stockfish-18-lite-single.js', 'https://cdn.jsdelivr.net/npm/stockfish@18.0.0/bin/stockfish-18-lite-single.wasm', 'https://cdn.jsdelivr.net/gh/lichess-org/chess-openings@master/a.tsv', 'https://cdn.jsdelivr.net/gh/lichess-org/chess-openings@master/b.tsv', 'https://cdn.jsdelivr.net/gh/lichess-org/chess-openings@master/c.tsv', 'https://cdn.jsdelivr.net/gh/lichess-org/chess-openings@master/d.tsv', 'https://cdn.jsdelivr.net/gh/lichess-org/chess-openings@master/e.tsv'].map((u) => cache.add(u)),
+    ...['https://cdn.jsdelivr.net/gh/lichess-org/chess-openings@master/a.tsv', 'https://cdn.jsdelivr.net/gh/lichess-org/chess-openings@master/b.tsv', 'https://cdn.jsdelivr.net/gh/lichess-org/chess-openings@master/c.tsv', 'https://cdn.jsdelivr.net/gh/lichess-org/chess-openings@master/d.tsv', 'https://cdn.jsdelivr.net/gh/lichess-org/chess-openings@master/e.tsv'].map((u) => cache.add(u)),
     ...CDN.map((u) => fetch(u, { mode: 'no-cors' }).then((r) => cache.put(u, r)))
   ])));
   self.skipWaiting();

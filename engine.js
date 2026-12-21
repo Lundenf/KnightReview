@@ -4,7 +4,7 @@
    ========================================================================= */
 (function () {
   const SF_URL = 'https://cdnjs.cloudflare.com/ajax/libs/stockfish.js/10.0.2/stockfish.js';
-  const SF_ENGINES = [['https://cdn.jsdelivr.net/npm/stockfish@18.0.0/bin/stockfish-18-lite-single.js', 'https://cdn.jsdelivr.net/npm/stockfish@18.0.0/bin/stockfish-18-lite-single.wasm', 'Stockfish 18 lite'], [SF_URL, null, 'Stockfish 10']];
+  const SF_ENGINES = [['stockfish-19-lite-single.js', null, 'Stockfish 19 lite'], [SF_URL, null, 'Stockfish 10']];
   const SF_DEPTH = 12;      // search depth per position
   const SF_MAX_MS = 8000;   // soft cap per position (sends "stop", keeps best-so-far)
   const SF_LOAD_MS = 25000; // max time to download/boot the engine
@@ -54,7 +54,7 @@
     boot([url, wasm, name]) {
       return new Promise((resolve, reject) => {
         const blob = new Blob([`importScripts(${JSON.stringify(url)});`], { type: 'application/javascript' });
-        const w = this.worker = new Worker(URL.createObjectURL(blob) + (wasm ? '#' + encodeURIComponent(wasm) : ''));
+        const w = this.worker = new Worker(url.startsWith('http') ? URL.createObjectURL(blob) : url);
         const timer = setTimeout(() => reject(new Error('load timeout')), SF_LOAD_MS);
         w.onerror = e => { e.preventDefault(); clearTimeout(timer); reject(new Error('worker error')); };
         w.onmessage = e => {
