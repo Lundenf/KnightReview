@@ -53,13 +53,20 @@
 
     boot([url, wasm, name]) {
       return new Promise((resolve, reject) => {
-        const blob = new Blob([`importScripts(${JSON.stringify(url)});`], { type: 'application/javascript' });
-        const w = this.worker = new Worker(url.startsWith('http') ? URL.createObjectURL(blob) : url);
-        const timer = setTimeout(() => reject(new Error('load timeout')), SF_LOAD_MS);
-        w.onerror = e => { e.preventDefault(); clearTimeout(timer); reject(new Error('worker error')); };
+        let blobUrl = null;
+        let workerUrl = url;
+        if (url.startsWith('http')) {
+          const blob = new Blob([`importScripts(${JSON.stringify(url)});`], { type: 'application/javascript' });
+          blobUrl = URL.createObjectURL(blob);
+          workerUrl = blobUrl;
+        }
+        const revoke = () => { if (blobUrl) { URL.revokeObjectURL(blobUrl); blobUrl = null; } };
+        const w = this.worker = new Worker(workerUrl);
+        const timer = setTimeout(() => { revoke(); reject(new Error('load timeout')); }, SF_LOAD_MS);
+        w.onerror = e => { e.preventDefault(); clearTimeout(timer); revoke(); reject(new Error('worker error')); };
         w.onmessage = e => {
           if (e.data === 'uciok') { w.postMessage('setoption name MultiPV value 3'); w.postMessage('isready'); }
-          else if (e.data === 'readyok') { clearTimeout(timer); window.KR_ENGINE = name; resolve(); }
+          else if (e.data === 'readyok') { clearTimeout(timer); revoke(); window.KR_ENGINE = name; resolve(); }
         };
         w.postMessage('uci');
       });
@@ -165,7 +172,8 @@
       if (token !== state.analysisToken) return;
     }
 
-    statusEl.textContent = useStockfish ? `Analyzing with Stockfish (depth ${SF_DEPTH})...` : 'Analyzing with Local Engine...';
+    const activeDepth = window.KR_SF_DEPTH || SF_DEPTH;
+    statusEl.textContent = useStockfish ? `Analyzing with Stockfish (depth ${activeDepth})...` : 'Analyzing with Local Engine...';
     if (engineBadge) engineBadge.textContent = useStockfish ? 'Stockfish' : 'Local d2';
 
     const total = state.moves.length;
@@ -223,8 +231,8 @@
       const isWhite = move.color === 'w';
       const wpBest = isWhite ? cpToWinPct(bestEval) : 100 - cpToWinPct(bestEval);
       const wpAfter = isWhite ? cpToWinPct(evalAfter) : 100 - cpToWinPct(evalAfter);
-      const wpLoss = isTopMove ? 0 : Math.max(0, wpBest - wpAfter);
       const isTopMove = bestMoveObj && bestMoveObj.from === move.from && bestMoveObj.to === move.to && (!move.san.includes('=') || bestMoveObj.san === move.san);
+      const wpLoss = isTopMove ? 0 : Math.max(0, wpBest - wpAfter);
       const cpLoss = isWhite ? bestEval - evalAfter : evalAfter - bestEval;
 
       let classification = 'good';

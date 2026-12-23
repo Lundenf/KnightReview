@@ -1,4 +1,4 @@
-const CACHE_NAME = 'knightreview-pwa-v11';
+const CACHE_NAME = 'knightreview-pwa-v12';
 const APP_SHELL = [
   './',
   './stockfish-19-lite-single.js',
