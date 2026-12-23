@@ -8,7 +8,7 @@
   <script src="https://cdn.tailwindcss.com/3.4.17"></script>
   <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
   <script src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js"></script>
-  <link rel="stylesheet" href="styles.css?v=2.2" />
+  <link rel="stylesheet" href="styles.css?v=2.3" />
 </head>
 <body>
 
@@ -503,7 +503,7 @@
             <span class="text-[10px] font-extrabold uppercase tracking-wider text-[#9e9b97]">Stockfish Depth</span>
             <span class="text-xs font-extrabold text-[#96c75d]" id="sfDepthValue">d12</span>
           </div>
-          <input type="range" id="sfDepthSlider" min="8" max="16" step="1" value="12" class="w-full accent-[#81b64c]" />
+          <input type="range" id="sfDepthSlider" min="8" max="20" step="1" value="16" class="w-full accent-[#81b64c]" />
           <div class="text-[10px] text-[#9e9b97] mt-0.5">Lower = faster on phone battery • Higher = stronger tactics.</div>
         </div>
 
@@ -536,9 +536,9 @@
   <!-- Toast Notification -->
   <div id="toast" class="toast-msg"></div>
 
-  <script src="chess.js?v=2.2"></script>
-<script src="app.js?v=2.2"></script>
-  <script src="engine.js?v=2.2"></script>
-<script src="extras.js?v=2.2"></script>
+  <script src="chess.js?v=2.3"></script>
+<script src="app.js?v=2.3"></script>
+  <script src="engine.js?v=2.3"></script>
+<script src="extras.js?v=2.3"></script>
 </body>
 </html>

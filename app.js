@@ -1,4 +1,4 @@
-const APP_VERSION = '2.2';
+const APP_VERSION = '2.3';
 // =========================================================================
     // 1. INLINE SVG CHESS PIECES (Staunton/Neo-inspired crisp vectors)
     // =========================================================================
@@ -1243,7 +1243,7 @@ const APP_VERSION = '2.2';
       document.body.classList.remove('theme-wood', 'theme-blue', 'theme-emerald');
       if (s.theme && s.theme !== 'green') document.body.classList.add('theme-' + s.theme);
       document.body.classList.toggle('hide-coords', !s.showCoords);
-      window.KR_SF_DEPTH = parseInt(s.sfDepth, 10) || 12;
+      window.KR_SF_DEPTH = parseInt(s.sfDepth, 10) || 16;
 
       const slider = document.getElementById('sfDepthSlider');
       const depthVal = document.getElementById('sfDepthValue');

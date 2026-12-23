@@ -118,8 +118,10 @@ window.addEventListener('load', () => {
 
 function tacticCounts() {
   const out = {};
+  const me = (localStorage.getItem('kr_last_user') || '').toLowerCase();
+  const mine = state.gameMeta.white.toLowerCase() === me ? 'w' : state.gameMeta.black.toLowerCase() === me ? 'b' : null;
   state.analysis.forEach((a, i) => {
-    if (!a || !['mistake', 'miss', 'blunder'].includes(a.classification)) return;
+    if (!a || !['mistake', 'miss', 'blunder'].includes(a.classification) || (mine && state.moves[i].color !== mine)) return;
     const sign = state.moves[i].color === 'w' ? 1 : -1;
     const best = (a.bestMove && a.bestMove.san) || '', reply = (a.afterLine && a.afterLine[0] && a.afterLine[0].san) || '';
     const kind = a.evalAfter * sign <= -90000 ? 'allowed mate' : a.evalBefore * sign >= 90000 ? 'missed mate'

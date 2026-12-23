@@ -5,7 +5,7 @@
 (function () {
   const SF_URL = 'https://cdnjs.cloudflare.com/ajax/libs/stockfish.js/10.0.2/stockfish.js';
   const SF_ENGINES = [['stockfish-19-lite-single.js', null, 'Stockfish 19 lite'], [SF_URL, null, 'Stockfish 10']];
-  const SF_DEPTH = 12;      // search depth per position
+  const SF_DEPTH = 16;      // search depth per position
   const SF_MAX_MS = 8000;   // soft cap per position (sends "stop", keeps best-so-far)
   const SF_LOAD_MS = 25000; // max time to download/boot the engine
 
@@ -97,7 +97,7 @@
         const hardT = setTimeout(() => { this.kill(); done(reject, new Error('Stockfish timeout')); }, maxMs + 6000);
         w.onmessage = e => {
           const line = typeof e.data === 'string' ? e.data : '';
-          if (line.startsWith('info') && line.includes(' score ') && line.includes(' pv ')) {
+          if (line.startsWith('info') && line.includes(' score ') && line.includes(' pv ') && !line.includes('bound ')) {
             const mpv = +((line.match(/ multipv (\d+)/) || [])[1] || 1);
             const d = +((line.match(/ depth (\d+)/) || [])[1] || 0);
             const sc = line.match(/ score (cp|mate) (-?\d+)/);
@@ -223,22 +223,23 @@
       const isWhite = move.color === 'w';
       const wpBest = isWhite ? cpToWinPct(bestEval) : 100 - cpToWinPct(bestEval);
       const wpAfter = isWhite ? cpToWinPct(evalAfter) : 100 - cpToWinPct(evalAfter);
-      const wpLoss = Math.max(0, wpBest - wpAfter);
-      const isTopMove = bestMoveObj && bestMoveObj.from === move.from && bestMoveObj.to === move.to;
+      const wpLoss = isTopMove ? 0 : Math.max(0, wpBest - wpAfter);
+      const isTopMove = bestMoveObj && bestMoveObj.from === move.from && bestMoveObj.to === move.to && (!move.san.includes('=') || bestMoveObj.san === move.san);
       const cpLoss = isWhite ? bestEval - evalAfter : evalAfter - bestEval;
 
       let classification = 'good';
-      if (isBookMove) classification = 'book';
+      const booked = isBookMove && wpLoss <= 5.5;
+      if (booked) classification = 'book';
       else if (move.san.includes('#')) classification = 'best';
       else if (isTopMove || wpLoss <= 0.5) {
         const matDrop = isWhite
           ? getMaterialDiff(fenBefore) - getMaterialDiff(fenAfter)
           : getMaterialDiff(fenAfter) - getMaterialDiff(fenBefore);
-        const gap = secondEval !== null ? Math.abs(bestEval - secondEval) : 0;
+        const gap = secondEval !== null && !move.san.includes('x') ? Math.abs(cpToWinPct(bestEval) - cpToWinPct(secondEval)) : 0;
         const end = afterLine[Math.min(4, afterLine.length - afterLine.length % 2) - 1];
         const sac = end ? (getMaterialDiff(fenBefore) - getMaterialDiff(end.fenAfter)) * (isWhite ? 1 : -1) : matDrop;
         if (sac >= 2 && wpAfter >= 55 && i >= 6) classification = 'brilliant';
-        else if (gap >= 160 && wpAfter >= 55) classification = 'great';
+        else if (gap >= 12 && wpAfter >= 55) classification = 'great';
         else classification = 'best';
       } else if (wpLoss <= 2.5) classification = 'excellent';
       else if (wpLoss <= 5.5) classification = 'good';
@@ -246,7 +247,7 @@
       else if (wpLoss <= 20) classification = (wpBest >= 65 && wpAfter <= 55) ? 'miss' : 'mistake';
       else classification = (wpBest >= 70 && wpAfter <= 55) ? 'miss' : 'blunder';
 
-      const moveAcc = isBookMove ? 100 : moveAccuracyFromLoss(wpLoss);
+      const moveAcc = booked ? 100 : moveAccuracyFromLoss(wpLoss);
       (isWhite ? whiteAccs : blackAccs).push(moveAcc);
 
       const info = {
@@ -267,9 +268,9 @@
 
     if (token !== state.analysisToken) return;
 
-    const avg = a => a.length ? a.reduce((x, y) => x + y, 0) / a.length : 0;
-    state.whiteAccuracy = Math.round(avg(whiteAccs) * 10) / 10;
-    state.blackAccuracy = Math.round(avg(blackAccs) * 10) / 10;
+    const [w, b] = gameAccuracy(state.analysis.slice(0, total), state.moves);
+    state.whiteAccuracy = w;
+    state.blackAccuracy = b;
     state.isAnalyzing = false;
 
     const finalDepth = window.KR_SF_DEPTH || SF_DEPTH;
@@ -304,3 +305,26 @@
   if (opt) opt.textContent = 'Stockfish (in-browser)';
 })();
   
+// Lichess's method: mean of a volatility-weighted average and a harmonic mean
+function gameAccuracy(analysis, moves) {
+  const win = cp => 50 + 50 * (2 / (1 + Math.exp(-0.00368208 * Math.max(-1000, Math.min(1000, cp)))) - 1);
+  if (!analysis.length) return [0, 0];
+  const wp = [win(analysis[0].evalBefore), ...analysis.map(a => win(a.evalAfter))];
+  const size = Math.max(2, Math.min(8, Math.floor(moves.length / 10)));
+  const weights = moves.map((_, i) => {
+    const start = Math.max(0, Math.min(i + 2 - size, wp.length - size));
+    const xs = wp.slice(start, start + size), mean = xs.reduce((a, x) => a + x, 0) / xs.length;
+    return Math.max(0.5, Math.min(12, Math.sqrt(xs.reduce((a, x) => a + (x - mean) ** 2, 0) / xs.length)));
+  });
+  return ['w', 'b'].map(color => {
+    let sum = 0, total = 0, inverse = 0, n = 0;
+    moves.forEach((m, i) => {
+      if (m.color !== color) return;
+      const a = analysis[i], sign = color === 'w' ? 1 : -1;
+      const loss = a.classification === 'book' || a.wpLoss === 0 ? 0 : Math.max(0, sign * (win(a.evalBefore) - win(a.evalAfter)));
+      const acc = loss === 0 ? 100 : Math.max(0, Math.min(100, 103.1668 * Math.exp(-0.04354 * loss) - 2.1669));
+      sum += acc * weights[i]; total += weights[i]; inverse += 1 / Math.max(acc, 1); n++;
+    });
+    return n ? Math.round((sum / total + n / inverse) * 5) / 10 : 0;
+  });
+}
