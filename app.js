@@ -1,4 +1,4 @@
-const APP_VERSION = '2.3';
+const APP_VERSION = '2.4';
 // =========================================================================
     // 1. INLINE SVG CHESS PIECES (Staunton/Neo-inspired crisp vectors)
     // =========================================================================
@@ -625,6 +625,7 @@ const APP_VERSION = '2.3';
     }
 
     function renderBoard() {
+      updateReturnButton();
       const boardEl = document.getElementById('chessBoard');
       const arrowEl = document.getElementById('arrowLayer');
       boardEl.innerHTML = '';
@@ -1456,34 +1457,37 @@ const APP_VERSION = '2.3';
       updatePlayReviewCard();
     }
 
+    // Tapping an engine-line move opens that position in the lab
     function toggleLinePreview(kind, idx) {
-      const info = state.currentPly > 0 ? state.analysis[state.currentPly - 1] : null;
+      const inLab = state.explore.active;
+      const k = kind.startsWith('top') ? parseInt(kind.slice(3), 10) : 0;
+      const info = inLab ? state.explore : state.analysis[state.currentPly - 1];
       if (!info) return;
-      let line = null;
-      if (kind === 'after') line = info.afterLine;
-      else if (kind && kind.startsWith('top') && Array.isArray(info.topLines)) {
-        const k = parseInt(kind.slice(3), 10);
-        line = info.topLines[k] ? info.topLines[k].line : info.bestLine;
-      } else {
-        line = info.bestLine;
+      const top = info.topLines && info.topLines[k];
+      const line = kind === 'after' ? info.afterLine : top ? top.line : (inLab ? info.pvLine : info.bestLine);
+      if (!line || !line[idx] || !line[idx].fenAfter) return;
+      const steps = line.slice(0, idx + 1).map(x => ({ ...x }));
+      const returnPly = inLab ? state.explore.returnPly : state.currentPly;
+      const basePly = inLab ? state.explore.basePly : (kind === 'after' ? state.currentPly : state.currentPly - 1);
+      const history = inLab ? state.explore.history.slice(0, state.explore.idx + 1).concat(steps) : steps;
+      resetExploreState();
+      state.retryMode = false; state.playReviewMode = false; state.solvedBestFen = null;
+      Object.assign(state.explore, { active: true, basePly, returnPly, history, idx: history.length - 1 });
+      playSound('move');
+      renderBoard(); renderPlayerBars(); renderCoachPanel(); renderMovesTable();
+      evaluateExplorePosition();
+    }
+
+    function updateReturnButton() {
+      let b = document.getElementById('xReturn');
+      if (!b) {
+        b = document.createElement('button');
+        b.id = 'xReturn'; b.type = 'button'; b.textContent = '← Return to game';
+        b.style.cssText = 'position:fixed;left:50%;transform:translateX(-50%);bottom:calc(76px + env(safe-area-inset-bottom, 0px));z-index:40;background:#81b64c;color:#fff;font-weight:800;padding:12px 22px;border-radius:999px;box-shadow:0 4px 14px rgba(0,0,0,.45);white-space:nowrap';
+        b.onclick = exitExploreMode;
+        document.body.appendChild(b);
       }
-      if (!line || !line[idx]) return;
-      if (state.linePreview && state.linePreview.kind === kind && state.linePreview.index === idx) {
-        state.linePreview = null;
-      } else {
-        const step = line[idx];
-        state.linePreview = {
-          kind,
-          index: idx,
-          fen: step.fenAfter,
-          from: step.from,
-          to: step.to,
-          san: step.san
-        };
-      }
-      renderBoard();
-      renderPlayerBars();
-      renderEngineLines();
+      b.style.display = state.explore && state.explore.active ? 'block' : 'none';
     }
 
     function renderEngineLines() {
@@ -1591,12 +1595,6 @@ const APP_VERSION = '2.3';
 
       const buildHtml = () => {
         let out = '';
-        if (state.linePreview) {
-          out += `<div class="flex items-center justify-between text-[10px] font-bold text-[#3f6a1c] bg-[#e4f1d7] rounded px-2 py-1 mb-0.5">
-            <span>Previewing <strong>${state.linePreview.san}</strong> (tap board to exit)</span>
-            <button type="button" data-preview-clear="1" class="underline font-extrabold">Back</button>
-          </div>`;
-        }
         rows.forEach(row => {
           out += `<div class="engine-line-row">`;
           out += `<span class="engine-line-tag ${row.kind}">${row.tag}</span>`;
@@ -1996,6 +1994,7 @@ const APP_VERSION = '2.3';
     }
 
     function resetExploreState() {
+      if (state.explore) state.explore.returnPly = undefined;
       state.vsEngine = null;
       state.explore = {
         active: false,
@@ -2020,7 +2019,7 @@ const APP_VERSION = '2.3';
     }
 
     function exitExploreMode() {
-      const targetPly = state.explore && state.explore.active ? state.explore.basePly : state.currentPly;
+      const targetPly = state.explore && state.explore.active ? (state.explore.returnPly ?? state.explore.basePly) : state.currentPly;
       resetExploreState();
       state.currentPly = targetPly;
       renderBoard();

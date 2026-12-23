@@ -3,7 +3,7 @@ const APP_SHELL = [
   './',
   './stockfish-19-lite-single.js',
   './stockfish-19-lite-single.wasm',
-  ...['./styles.css?v=2.3', './chess.js?v=2.3', './app.js?v=2.3', './engine.js?v=2.3', './extras.js?v=2.3'],
+  ...['./styles.css?v=2.4', './chess.js?v=2.4', './app.js?v=2.4', './engine.js?v=2.4', './extras.js?v=2.4'],
   './index.html',
   './manifest.webmanifest',
   './icon-192.png',
