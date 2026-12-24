@@ -1,0 +1,20 @@
+html.retro body { background: #0d0702 linear-gradient(#3a2008 1px, transparent 1px) 0 0 / 22px 22px !important; }
+html.retro body { background-image: linear-gradient(#3a2008 1px, transparent 1px), linear-gradient(90deg, #3a2008 1px, transparent 1px) !important; background-size: 22px 22px !important; }
+html.retro *:not(.move-badge):not(.move-badge *) { font-family: VT323, monospace !important; font-size-adjust: .52; color: #ffa552 !important; border-color: #b86a24 !important; border-radius: 2px !important; text-shadow: none !important; }
+html.retro h1 { font-family: Silkscreen, monospace !important; }
+html.retro :is([class*="bg-["], .bg-white, .move-cell, .speech-bubble, .speech-bubble::before, .btn-3d-dark, .duo-rail, .duo-rail-btn, .duo-rail-tab, .tab-btn, .pv-chip, .coach-avatar, .toast-msg, input, textarea, select) { background: #0d0702 !important; box-shadow: none !important; }
+html.retro :is(.move-cell, .btn-3d-dark, .speech-bubble, .toast-msg) { border: 1px solid #b86a24 !important; }
+html.retro :is([class*="bg-[#81b64c]"], .btn-3d-green, .duo-rail-btn.primary, .tab-btn.active, .duo-rail-tab.active, .move-cell.active, .pv-chip.active, #xReturn) { background: #ffa552 !important; }
+html.retro :is([class*="bg-[#81b64c]"], .btn-3d-green, .duo-rail-btn.primary, .tab-btn.active, .duo-rail-tab.active, .move-cell.active, .pv-chip.active, #xReturn), html.retro :is([class*="bg-[#81b64c]"], .btn-3d-green, .duo-rail-btn.primary, .tab-btn.active, .duo-rail-tab.active, .move-cell.active, .pv-chip.active) * { color: #0d0702 !important; }
+html.retro .board-frame { border: 3px double #ffa552 !important; }
+html.retro .square.light { background: #7c4816 !important; }
+html.retro .square.dark { background: #3b2108 !important; }
+html.retro .square:is(.last-move, .selected) { background: #a8741f !important; }
+html.retro .square.in-check { background: #a3261b !important; }
+html.retro .eval-fill-top { background: #241303 !important; }
+html.retro .eval-fill-bottom { background: #ffa552 !important; }
+html.retro .eval-score-label { mix-blend-mode: difference; }
+html.retro canvas { filter: grayscale(1) sepia(1) saturate(3) hue-rotate(-10deg); }
+html.retro .piece-svg [fill="#fff"] { fill: #ffd9a8; }
+html.retro .piece-svg [fill="#232323"] { fill: #120a02; }
+html.retro .piece-svg :is([stroke="#0f0f0f"]) { stroke: #ffa552; }

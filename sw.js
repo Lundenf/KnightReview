@@ -1,9 +1,10 @@
-const CACHE_NAME = 'knightreview-pwa-v12';
+const CACHE_NAME = 'knightreview-pwa-v13';
 const APP_SHELL = [
   './',
+  './theme.css?v=2.5',
   './stockfish-19-lite-single.js',
   './stockfish-19-lite-single.wasm',
-  ...['./styles.css?v=2.4', './chess.js?v=2.4', './app.js?v=2.4', './engine.js?v=2.4', './extras.js?v=2.4'],
+  ...['./styles.css?v=2.5', './chess.js?v=2.5', './app.js?v=2.5', './engine.js?v=2.5', './extras.js?v=2.5'],
   './index.html',
   './manifest.webmanifest',
   './icon-192.png',
@@ -12,7 +13,7 @@ const APP_SHELL = [
   './icon.svg'
 ];
 
-const CDN = ['https://cdn.tailwindcss.com/3.4.17', 'https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js', 'https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js', 'https://cdnjs.cloudflare.com/ajax/libs/stockfish.js/10.0.2/stockfish.js'];
+const CDN = ['https://fonts.googleapis.com/css2?family=Silkscreen&family=VT323&display=swap', 'https://cdn.tailwindcss.com/3.4.17', 'https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js', 'https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js', 'https://cdnjs.cloudflare.com/ajax/libs/stockfish.js/10.0.2/stockfish.js'];
 self.addEventListener('install', (event) => {
   event.waitUntil(caches.open(CACHE_NAME).then((cache) => Promise.allSettled([
     ...APP_SHELL.map((u) => cache.add(u)),

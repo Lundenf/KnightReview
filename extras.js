@@ -158,3 +158,16 @@ window.addEventListener('load', () => {
     document.getElementById('xVersion').textContent = `Version ${APP_VERSION} · Engine: ${window.KR_ENGINE || 'not loaded yet'} · Openings: ${openingCount}`;
   }
 });
+
+window.addEventListener('load', () => {
+  const b = document.createElement('button');
+  b.type = 'button'; b.className = 'move-cell w-full';
+  const label = () => b.textContent = document.documentElement.classList.contains('retro') ? 'Theme: Retro amber' : 'Theme: Classic';
+  b.onclick = () => {
+    const on = document.documentElement.classList.toggle('retro');
+    try { localStorage.setItem('kr_theme', on ? 'retro' : 'classic'); } catch (_) {}
+    label();
+  };
+  label();
+  document.getElementById('settingsModal').firstElementChild.appendChild(b);
+});
