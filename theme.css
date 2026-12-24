@@ -83,7 +83,7 @@ html.retro.themed :is(.engine-line-tag, .motif-pill) { background: #0d0702 !impo
 html.retro.themed .motif-pill.tactic { color: #ffd966 !important; border-color: #ffd966 !important; }
 html.retro.themed .motif-pill.win { color: #9be564 !important; border-color: #9be564 !important; }
 html.retro.themed .motif-pill.danger { color: #ff8a75 !important; border-color: #ff8a75 !important; }
-html.retro #topCaptured, html.retro #bottomCaptured { font-family: system-ui, sans-serif !important; font-size-adjust: none !important; font-size: 17px !important; line-height: 20px; height: 20px; }
+html.retro #topCaptured, html.retro #bottomCaptured { font-family: system-ui, sans-serif !important; font-size-adjust: none !important; font-size: 16px !important; line-height: 22px; min-height: 22px; height: 22px; gap: 1px; }
 
 /* 2.8: wireframe pieces and a darker grid board */
 html.retro .piece-svg.wire-w { stroke: #ffc266; filter: drop-shadow(0 0 2px #ff9a1f); }
@@ -97,7 +97,10 @@ html.retro .square:is(.last-move, .selected) { background: #5c4310 !important; }
 html.retro .move-dot { background: #4de1ff !important; box-shadow: 0 0 8px #4de1ff; opacity: .9; }
 html.retro.themed .square .capture-ring { border-color: #4de1ff !important; box-shadow: 0 0 8px #4de1ff, inset 0 0 8px #4de1ff; }
 
-/* 3.1: captured pieces as small icons */
-#topCaptured, #bottomCaptured { display: flex; align-items: center; height: 22px; }
-.cap-icon { width: 20px; height: 20px; flex: none; margin-right: -2px; }
+/* 3.1: captured pieces — Classic pieces in Classic, Option B solid silhouettes in Retro */
+#topCaptured, #bottomCaptured { display: flex; align-items: center; min-height: 22px; height: 22px; }
+.cap-icon { display: block; width: 19px; height: 19px; flex: 0 0 auto; margin-right: -2px; }
 .cap-b { filter: drop-shadow(0 0 1px rgba(255,255,255,.75)); }
+html.retro .cap-icon.cap-solid { width: 18px; height: 18px; margin-right: 0; }
+html.retro .cap-icon.cap-solid.cap-w { filter: drop-shadow(0 0 2px rgba(255,154,31,.65)); }
+html.retro .cap-icon.cap-solid.cap-b { filter: drop-shadow(0 0 2px rgba(22,217,87,.65)); }

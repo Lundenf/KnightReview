@@ -1,4 +1,4 @@
-const CACHE_NAME = 'knightreview-pwa-v19';
+const CACHE_NAME = 'knightreview-pwa-v20';
 const APP_SHELL = [
   './',
   './theme.css?v=3.1',

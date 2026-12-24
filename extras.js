@@ -206,6 +206,18 @@ const WIRE_SHAPES = {
   k: ['M22.5 2V13M18 6H27M14 35L8 19L16 13L22.5 17L29 13L37 19L31 35Z', 'M8 19L22.5 23L37 19M22.5 17V35M14 28H31M22.5 23L14 35M22.5 23L31 35']
 };
 const CLASSIC_PIECES = { ...PIECE_SVGS };
+
+// Captured pieces: Option B solid silhouettes in Retro, Classic pieces in Classic
+window.capturedIcon = function capturedIcon(code) {
+  const color = code[0];
+  if (document.documentElement.classList.contains('retro') && WIRE_SHAPES[code[1]]) {
+    const fill = color === 'w' ? '#ffc266' : '#5dff92';
+    return `<svg viewBox="0 0 45 45" class="cap-icon cap-${color} cap-solid" fill="${fill}" stroke="${fill}" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round"><path d="${WIRE_SHAPES[code[1]][0]}M10 39H35L32 35H13Z"/></svg>`;
+  }
+  const base = CLASSIC_PIECES[code] || PIECE_SVGS[code];
+  return base.replace('class="piece-svg"', `class="cap-icon cap-${color}"`);
+};
+
 function usePieces() {
   const wire = document.documentElement.classList.contains('retro');
   for (const color of 'wb') {
@@ -216,6 +228,7 @@ function usePieces() {
     }
   }
   renderBoard();
+  if (typeof renderPlayerBars === 'function') renderPlayerBars();
 }
 window.addEventListener('load', () => {
   usePieces();
