@@ -1,4 +1,4 @@
-const APP_VERSION = '2.9';
+const APP_VERSION = '3.1';
 // =========================================================================
     // 1. INLINE SVG CHESS PIECES (Staunton/Neo-inspired crisp vectors)
     // =========================================================================
@@ -441,6 +441,16 @@ const APP_VERSION = '2.9';
       return { col, row };
     }
 
+    // Retro: solid silhouettes of the board pieces. Classic: the classic pieces.
+    function capturedIcon(code) {
+      const color = code[0];
+      if (document.documentElement.classList.contains('retro') && typeof WIRE_SHAPES !== 'undefined') {
+        const fill = color === 'w' ? '#ffc266' : '#5dff92';
+        return `<svg viewBox="0 0 45 45" class="cap-icon" fill="${fill}" stroke="${fill}" stroke-width="2.6" stroke-linejoin="round"><path d="${WIRE_SHAPES[code[1]][0]}M10 39H35L32 35H13Z"/></svg>`;
+      }
+      return PIECE_SVGS[code].replace('class="piece-svg"', `class="cap-icon cap-${color}"`);
+    }
+
     function getCapturedSummary(fen) {
       const counts = { wp:0, wn:0, wb:0, wr:0, wq:0, bp:0, bn:0, bb:0, br:0, bq:0 };
       const start = { wp:8, wn:2, wb:2, wr:2, wq:1, bp:8, bn:2, bb:2, br:2, bq:1 };
@@ -449,22 +459,21 @@ const APP_VERSION = '2.9';
         if (/[pnbrq]/.test(ch)) counts['b' + ch]++;
         else if (/[PNBRQ]/.test(ch)) counts['w' + ch.toLowerCase()]++;
       }
-      const icons = { p:'♟', n:'♞', b:'♝', r:'♜', q:'♛' };
       const wCap = [], bCap = [];
       let wMat = 0, bMat = 0;
       const vals = { p:1, n:3, b:3, r:5, q:9 };
       ['q','r','b','n','p'].forEach(t => {
         const bLost = Math.max(0, start['b' + t] - counts['b' + t]);
         const wLost = Math.max(0, start['w' + t] - counts['w' + t]);
-        for (let i = 0; i < bLost; i++) wCap.push(icons[t]);
-        for (let i = 0; i < wLost; i++) bCap.push(icons[t]);
+        for (let i = 0; i < bLost; i++) wCap.push(capturedIcon('b' + t));
+        for (let i = 0; i < wLost; i++) bCap.push(capturedIcon('w' + t));
         wMat += counts['w' + t] * vals[t];
         bMat += counts['b' + t] * vals[t];
       });
       const diff = wMat - bMat;
       return {
-        whiteText: wCap.join('') + (diff > 0 ? ` +${diff}` : ''),
-        blackText: bCap.join('') + (diff < 0 ? ` +${Math.abs(diff)}` : '')
+        whiteText: wCap.join('') + (diff > 0 ? `<span class="ml-1">+${diff}</span>` : ''),
+        blackText: bCap.join('') + (diff < 0 ? `<span class="ml-1">+${Math.abs(diff)}</span>` : '')
       };
     }
 
@@ -863,14 +872,14 @@ const APP_VERSION = '2.9';
       document.getElementById('topPlayerName').textContent = top.name;
       document.getElementById('topPlayerRating').textContent = top.rating ? `(${top.rating})` : '';
       document.getElementById('topAccuracyBadge').textContent = top.acc;
-      document.getElementById('topCaptured').textContent = top.cap;
+      document.getElementById('topCaptured').innerHTML = top.cap;
       const ta = document.getElementById('topPlayerAvatar');
       ta.textContent = top.letter; ta.style.background = top.bg; ta.style.color = top.fg;
 
       document.getElementById('bottomPlayerName').textContent = bot.name;
       document.getElementById('bottomPlayerRating').textContent = bot.rating ? `(${bot.rating})` : '';
       document.getElementById('bottomAccuracyBadge').textContent = bot.acc;
-      document.getElementById('bottomCaptured').textContent = bot.cap;
+      document.getElementById('bottomCaptured').innerHTML = bot.cap;
       const ba = document.getElementById('bottomPlayerAvatar');
       ba.textContent = bot.letter; ba.style.background = bot.bg; ba.style.color = bot.fg;
 

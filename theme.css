@@ -92,3 +92,12 @@ html.retro .square { box-shadow: inset 0 0 0 1px #5a3510; }
 html.retro .square.light { background: #2b1a08 !important; }
 html.retro .square.dark { background: #100902 !important; }
 html.retro .square:is(.last-move, .selected) { background: #5c4310 !important; }
+
+/* 3.0: legal-move dots and capture rings */
+html.retro .move-dot { background: #4de1ff !important; box-shadow: 0 0 8px #4de1ff; opacity: .9; }
+html.retro.themed .square .capture-ring { border-color: #4de1ff !important; box-shadow: 0 0 8px #4de1ff, inset 0 0 8px #4de1ff; }
+
+/* 3.1: captured pieces as small icons */
+#topCaptured, #bottomCaptured { display: flex; align-items: center; height: 22px; }
+.cap-icon { width: 20px; height: 20px; flex: none; margin-right: -2px; }
+.cap-b { filter: drop-shadow(0 0 1px rgba(255,255,255,.75)); }
