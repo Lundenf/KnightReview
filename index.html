@@ -9,7 +9,7 @@
     if (navigator.standalone || matchMedia('(display-mode: standalone)').matches) document.documentElement.classList.add('installed');</script>
   <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;800&amp;family=VT323&amp;display=swap" />
-  <link rel="stylesheet" href="styles.css?v=4.2" />
+  <link rel="stylesheet" href="styles.css?v=4.3" />
 </head>
 <body data-tab="review" data-list="moves">
 
@@ -173,6 +173,11 @@
       <!-- STATS -->
       <section class="page" id="tab-stats" aria-label="Stats">
         <h1>Stats</h1>
+        <div class="card" id="winRate">
+          <h2 class="row-between">Win rate <button type="button" class="btn" id="btnWinRate">Get games</button></h2>
+          <div class="dim" id="winRateInfo"></div>
+          <div id="winRateBody"></div>
+        </div>
         <div class="card">
           <h2>This game</h2>
           <div class="tiles">
@@ -264,9 +269,9 @@
 
   <div id="toast" role="status"></div>
 
-  <script src="chess.js?v=4.2"></script>
-  <script src="app.js?v=4.2"></script>
-  <script src="engine.js?v=4.2"></script>
-  <script src="extras.js?v=4.2"></script>
+  <script src="chess.js?v=4.3"></script>
+  <script src="app.js?v=4.3"></script>
+  <script src="engine.js?v=4.3"></script>
+  <script src="extras.js?v=4.3"></script>
 </body>
 </html>

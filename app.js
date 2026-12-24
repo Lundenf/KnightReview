@@ -1,4 +1,4 @@
-const APP_VERSION = '4.2';
+const APP_VERSION = '4.3';
 // =========================================================================
     // 1. INLINE SVG CHESS PIECES (Staunton/Neo-inspired crisp vectors)
     // =========================================================================
@@ -266,6 +266,7 @@ const APP_VERSION = '4.2';
       document.querySelector('.col-side').scrollTop = 0;
       if (tab === 'stats' || tab === 'practice') renderStats();
       if (tab === 'practice') renderMistakeVault();
+      if (tab === 'stats') renderWinRate();
       renderCharts();
       scrollMoveIntoView();
     }
@@ -2073,8 +2074,9 @@ const APP_VERSION = '4.2';
 
         allGames = allGames
           .filter(g => g.pgn)
-          .sort((a, b) => (b.end_time || 0) - (a.end_time || 0))
-          .slice(0, 30);
+          .sort((a, b) => (b.end_time || 0) - (a.end_time || 0));
+        saveWinRate(clean, allGames); // every downloaded game counts; the list below shows the newest 30
+        allGames = allGames.slice(0, 30);
 
         if (allGames.length === 0) {
           throw new Error(`No standard PGN games available for "${clean}".`);
@@ -2113,9 +2115,7 @@ const APP_VERSION = '4.2';
         const me = isWhite ? g.white : g.black;
         const opp = isWhite ? g.black : g.white;
 
-        let resLabel = 'Draw', resCls = 'book';
-        if (me.result === 'win') { resLabel = 'Won'; resCls = 'best'; }
-        else if (['checkmated','resigned','timeout','abandoned','lose'].includes(me.result)) { resLabel = 'Lost'; resCls = 'blunder'; }
+        const [resLabel, resCls] = { w: ['Won', 'best'], d: ['Draw', 'book'], l: ['Lost', 'blunder'] }[gameOutcome(me.result)];
 
         const dateStr = g.end_time ? new Date(g.end_time * 1000).toLocaleDateString(undefined, { month: 'short', day: 'numeric' }) : '';
 

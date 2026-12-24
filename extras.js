@@ -91,6 +91,57 @@ function renderStats() {
   document.getElementById('extraStats').textContent = `Mistake types: ${Object.entries(tactics).map(x => x.join(' ')).join(', ') || 'no data yet'}\n` + `Mistakes by phase: ${Object.entries(total).map(x => x.join(' ')).join(', ') || 'no data yet'}\n` +
     worst.map(([name, [n, games]]) => `${name}: ${(n / games).toFixed(1)} per game`).join('\n');
 }
+// ---- Win rate, overall and by color and opening (from the Chess.com download) ----
+const LS_WINRATE_KEY = 'kr_winrate_v1';
+function gameOutcome(result) {
+  return result === 'win' ? 'w' : ['checkmated', 'resigned', 'timeout', 'abandoned', 'lose'].includes(result) ? 'l' : 'd';
+}
+// Chess.com names every line; group them by main opening so each has enough games to mean something
+function openingFamily(g) {
+  const url = g.eco || (g.pgn.match(/\[ECOUrl "([^"]+)"/) || [])[1] || '';
+  const slug = decodeURIComponent(url.split('/openings/')[1] || '');
+  if (!slug || /^undefined/i.test(slug)) return 'Other';
+  if (/London-System/.test(slug)) return 'London System';
+  const family = (slug.match(/^.*?(Defense|Game|Opening|Gambit|Attack|System)(-Accepted|-Declined)?(?=-|$)/) || [slug.split(/-\d/)[0]])[0];
+  return clean(family.replace(/-/g, ' ').replace('Caro Kann', 'Caro-Kann').replace(/\b(King|Queen|Bishop|Bird|Petrov|Alekhine)s\b/g, "$1's"));
+}
+function saveWinRate(user, games) {
+  const rows = games.filter(g => !g.rules || g.rules === 'chess').map(g => {
+    const side = g.white.username.toLowerCase() === user ? 'white' : 'black';
+    return { side, result: gameOutcome(g[side].result), opening: openingFamily(g), time: g.end_time || 0 };
+  });
+  saveJsonLS(LS_WINRATE_KEY, { user, rows });
+  renderWinRate();
+}
+function renderWinRate() {
+  const { user, rows } = loadJsonLS(LS_WINRATE_KEY, { user: '', rows: [] });
+  const body = document.getElementById('winRateBody'), info = document.getElementById('winRateInfo');
+  document.getElementById('btnWinRate').textContent = rows.length ? 'Update' : 'Get games';
+  if (!rows.length) {
+    info.textContent = 'Get your Chess.com games to see how often you win with each color and opening.';
+    body.innerHTML = '';
+    return;
+  }
+  const day = t => new Date(t * 1000).toLocaleDateString(undefined, { month: 'short', day: 'numeric' });
+  info.textContent = `${clean(user)}, last ${rows.length} Chess.com game${rows.length === 1 ? '' : 's'}, ${day(rows[rows.length - 1].time)} to ${day(rows[0].time)}`;
+  const tally = list => {
+    const n = r => list.filter(x => x.result === r).length;
+    return { games: list.length, pct: list.length ? Math.round(n('w') / list.length * 100) + '%' : '--', record: `${n('w')} won, ${n('l')} lost, ${n('d')} drawn` };
+  };
+  const tile = (name, list) => { const t = tally(list); return `<div><span class="dim">${name}</span><b>${t.pct}</b><span class="dim wrap">${t.record}</span></div>`; };
+  const section = side => {
+    const groups = {};
+    rows.filter(r => r.side === side).forEach(r => (groups[r.opening] ||= []).push(r));
+    const items = Object.entries(groups).sort((a, b) => b[1].length - a[1].length).map(([name, list]) => {
+      const t = tally(list);
+      return `<div class="rate"><span>${name}</span><span class="end">${t.pct}</span><span class="dim">${t.record}</span><span class="end dim">${t.games} game${t.games === 1 ? '' : 's'}</span></div>`;
+    });
+    if (!items.length) return '';
+    const rest = items.slice(5).join('');
+    return `<h2>Openings as ${side === 'white' ? 'White' : 'Black'}</h2>${items.slice(0, 5).join('')}${rest ? `<details><summary>${items.length - 5} more</summary>${rest}</details>` : ''}`;
+  };
+  body.innerHTML = `<div class="tiles">${tile('Overall', rows)}${tile('As White', rows.filter(r => r.side === 'white'))}${tile('As Black', rows.filter(r => r.side === 'black'))}</div>${section('white')}${section('black')}`;
+}
 window.addEventListener('load', () => {
   const on = (id, ev, fn) => document.getElementById(id).addEventListener(ev, fn);
   on('xPlay', 'click', () => {
@@ -114,6 +165,14 @@ window.addEventListener('load', () => {
     v ? openVault(v) : showToast('Nothing due.');
   });
   const keys = [LS_GAMES_KEY, LS_VAULT_KEY, LS_SETTINGS_KEY];
+  on('btnWinRate', 'click', async e => {
+    const user = document.getElementById('chessComUsername').value.trim();
+    if (!user) { setTab('games'); return document.getElementById('chessComUsername').focus(); }
+    e.target.disabled = true;
+    await fetchChessComGames(user);
+    e.target.disabled = false;
+    showToast(document.getElementById('fetchStatusMsg').textContent);
+  });
   on('xBackup', 'click', () => {
     const payload = Object.fromEntries(keys.map(k => [k, loadJsonLS(k, null)]));
     try { payload.kr_theme = localStorage.getItem('kr_theme'); } catch (_) {}
