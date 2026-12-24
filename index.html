@@ -5,12 +5,11 @@
   <link rel="manifest" href="./manifest.webmanifest" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
   <title>KnightReview — Chess Game Review</title>
-  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
   <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
-  <script src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js"></script>
-  <link rel="stylesheet" href="styles.css?v=3.1" />
+  <link rel="stylesheet" href="styles.css?v=3.2" />
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Silkscreen&amp;family=VT323&amp;display=swap" />
-<link rel="stylesheet" href="theme.css?v=3.1" />
+<link rel="stylesheet" href="theme.css?v=3.2" />
+<link rel="stylesheet" href="tailwind.css?v=3.2" />
 <script>try { if (localStorage.getItem('kr_theme') !== 'classic') document.documentElement.classList.add('retro', 'themed'); } catch (_) {}</script>
 </head>
 <body>
@@ -242,12 +241,6 @@
               <div class="flex flex-col items-center">
                 <div class="text-[10px] font-bold text-[#9e9b97] uppercase">Est. Elo</div>
                 <div class="text-xs font-extrabold text-white mt-0.5" id="revEloPair">-- / --</div>
-                <div class="mt-1.5 flex items-center justify-center gap-1">
-                  <select id="engineModeSelect" class="bg-[#312e2b] text-[10px] font-bold text-[#d4d2cf] border border-[#4a4641] rounded px-1 py-0.5 focus:outline-none focus:border-[#81b64c]">
-                    <option value="stockfish">Stockfish</option>
-                    <option value="local">Local Fast</option>
-                  </select>
-                </div>
                 <div class="mt-1 flex items-center justify-center gap-2">
                   <button id="btnReanalyze" class="text-[10px] font-bold text-[#96c75d] hover:underline">Re-analyze</button>
                   <button id="btnOpenSettingsInline" class="text-[10px] font-bold text-[#b3b0ac] hover:text-white hover:underline">Settings</button>
@@ -539,9 +532,9 @@
   <!-- Toast Notification -->
   <div id="toast" class="toast-msg"></div>
 
-  <script src="chess.js?v=3.1"></script>
-<script src="app.js?v=3.1"></script>
-  <script src="engine.js?v=3.1"></script>
-<script src="extras.js?v=3.1"></script>
+  <script src="chess.js?v=3.2"></script>
+<script src="app.js?v=3.2"></script>
+  <script src="engine.js?v=3.2"></script>
+<script src="extras.js?v=3.2"></script>
 </body>
 </html>

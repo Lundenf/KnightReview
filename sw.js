@@ -1,10 +1,15 @@
-const CACHE_NAME = 'knightreview-pwa-v20';
+const CACHE_NAME = 'knightreview-pwa-v21';
 const APP_SHELL = [
   './',
-  './theme.css?v=3.1',
+  './theme.css?v=3.2',
   './stockfish-19-lite-single.js',
   './stockfish-19-lite-single.wasm',
-  ...['./styles.css?v=3.1', './chess.js?v=3.1', './app.js?v=3.1', './engine.js?v=3.1', './extras.js?v=3.1'],
+  './styles.css?v=3.2',
+  './tailwind.css?v=3.2',
+  './chess.js?v=3.2',
+  './app.js?v=3.2',
+  './engine.js?v=3.2',
+  './extras.js?v=3.2',
   './index.html',
   './manifest.webmanifest',
   './icon-192.png',
@@ -13,11 +18,11 @@ const APP_SHELL = [
   './icon.svg'
 ];
 
-const CDN = ['https://fonts.googleapis.com/css2?family=Silkscreen&family=VT323&display=swap', 'https://cdn.tailwindcss.com/3.4.17', 'https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js', 'https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js', 'https://cdnjs.cloudflare.com/ajax/libs/stockfish.js/10.0.2/stockfish.js'];
+const CDN = ['https://fonts.googleapis.com/css2?family=Silkscreen&family=VT323&display=swap', 'https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js'];
 self.addEventListener('install', (event) => {
   event.waitUntil(caches.open(CACHE_NAME).then((cache) => Promise.allSettled([
     ...APP_SHELL.map((u) => cache.add(u)),
-    ...['https://cdn.jsdelivr.net/gh/lichess-org/chess-openings@master/a.tsv', 'https://cdn.jsdelivr.net/gh/lichess-org/chess-openings@master/b.tsv', 'https://cdn.jsdelivr.net/gh/lichess-org/chess-openings@master/c.tsv', 'https://cdn.jsdelivr.net/gh/lichess-org/chess-openings@master/d.tsv', 'https://cdn.jsdelivr.net/gh/lichess-org/chess-openings@master/e.tsv'].map((u) => cache.add(u)),
+    ...[...'abcde'].map((f) => cache.add(`https://cdn.jsdelivr.net/gh/lichess-org/chess-openings@master/${f}.tsv`)),
     ...CDN.map((u) => fetch(u, { mode: 'no-cors' }).then((r) => cache.put(u, r)))
   ])));
   self.skipWaiting();
@@ -54,7 +59,7 @@ self.addEventListener('fetch', (event) => {
     return;
   }
 
-  // Stale-while-revalidate for CDN libs (incl. Stockfish) & icons
+  // Stale-while-revalidate for CDN libraries, fonts & openings
   event.respondWith(
     caches.match(req).then((cached) => {
       const fetchPromise = fetch(req)

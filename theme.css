@@ -46,9 +46,6 @@ html.retro :is([class*="bg-[#81b64c]"], .btn-3d-green, .duo-rail-btn.primary, .t
 }
 
 html.retro .board-frame { border: 3px double #ffa552 !important; }
-html.retro .square.light { background: #7c4816 !important; }
-html.retro .square.dark { background: #3b2108 !important; }
-html.retro .square:is(.last-move, .selected) { background: #a8741f !important; }
 html.retro .square.in-check { background: radial-gradient(circle, #ff4b3a 0%, #a3261b 65%, #4a0e09 100%) !important; }
 
 html.retro .eval-fill-top { background: #241303 !important; }

@@ -1,4 +1,4 @@
-const APP_VERSION = '3.1';
+const APP_VERSION = '3.2';
 // =========================================================================
     // 1. INLINE SVG CHESS PIECES (Staunton/Neo-inspired crisp vectors)
     // =========================================================================
@@ -80,173 +80,46 @@ const APP_VERSION = '3.1';
     };
 
     // =========================================================================
-    // 3. FAST CLIENT-SIDE CHESS ENGINE (Alpha-Beta + PST)
+    // 3. ICONS (Lucide 0.460, ISC License, lucide.dev) & EVAL HELPERS
     // =========================================================================
-    const PIECE_VALUES = { p: 100, n: 320, b: 330, r: 500, q: 900, k: 20000 };
-
-    const PST = {
-      p: [
-        0,  0,  0,  0,  0,  0,  0,  0,
-        50, 50, 50, 50, 50, 50, 50, 50,
-        10, 10, 20, 30, 30, 20, 10, 10,
-        5,  5, 10, 27, 27, 10,  5,  5,
-        0,  0,  0, 24, 24,  0,  0,  0,
-        5, -5,-10,  0,  0,-10, -5,  5,
-        5, 10, 10,-20,-20, 10, 10,  5,
-        0,  0,  0,  0,  0,  0,  0,  0
-      ],
-      n: [
-        -50,-40,-30,-30,-30,-30,-40,-50,
-        -40,-20,  0,  0,  0,  0,-20,-40,
-        -30,  0, 10, 15, 15, 10,  0,-30,
-        -30,  5, 15, 20, 20, 15,  5,-30,
-        -30,  0, 15, 20, 20, 15,  0,-30,
-        -30,  5, 10, 15, 15, 10,  5,-30,
-        -40,-20,  0,  5,  5,  0,-20,-40,
-        -50,-40,-30,-30,-30,-30,-40,-50
-      ],
-      b: [
-        -20,-10,-10,-10,-10,-10,-10,-20,
-        -10,  0,  0,  0,  0,  0,  0,-10,
-        -10,  0,  5, 10, 10,  5,  0,-10,
-        -10,  5,  5, 10, 10,  5,  5,-10,
-        -10,  0, 10, 10, 10, 10,  0,-10,
-        -10, 10, 10, 10, 10, 10, 10,-10,
-        -10,  5,  0,  0,  0,  0,  5,-10,
-        -20,-10,-10,-10,-10,-10,-10,-20
-      ],
-      r: [
-        0,  0,  0,  0,  0,  0,  0,  0,
-        5, 10, 10, 10, 10, 10, 10,  5,
-       -5,  0,  0,  0,  0,  0,  0, -5,
-       -5,  0,  0,  0,  0,  0,  0, -5,
-       -5,  0,  0,  0,  0,  0,  0, -5,
-       -5,  0,  0,  0,  0,  0,  0, -5,
-       -5,  0,  0,  0,  0,  0,  0, -5,
-        0,  0,  0,  5,  5,  0,  0,  0
-      ],
-      q: [
-        -20,-10,-10, -5, -5,-10,-10,-20,
-        -10,  0,  0,  0,  0,  0,  0,-10,
-        -10,  0,  5,  5,  5,  5,  0,-10,
-         -5,  0,  5,  5,  5,  5,  0, -5,
-          0,  0,  5,  5,  5,  5,  0, -5,
-        -10,  5,  5,  5,  5,  5,  0,-10,
-        -10,  0,  5,  0,  0,  0,  0,-10,
-        -20,-10,-10, -5, -5,-10,-10,-20
-      ],
-      k: [
-        -30,-40,-40,-50,-50,-40,-40,-30,
-        -30,-40,-40,-50,-50,-40,-40,-30,
-        -30,-40,-40,-50,-50,-40,-40,-30,
-        -30,-40,-40,-50,-50,-40,-40,-30,
-        -20,-30,-30,-40,-40,-30,-30,-20,
-        -10,-20,-20,-20,-20,-20,-20,-10,
-         20, 20,  0,  0,  0,  0, 20, 20,
-         20, 30, 10,  0,  0, 10, 30, 20
-      ]
+    const ICONS = {
+      'bar-chart-3': '<path d="M3 3v16a2 2 0 0 0 2 2h16"/><path d="M18 17V9"/><path d="M13 17V5"/><path d="M8 17v-3"/>',
+      'chevron-left': '<path d="m15 18-6-6 6-6"/>',
+      'chevron-right': '<path d="m9 18 6-6-6-6"/>',
+      'chevrons-left': '<path d="m11 17-5-5 5-5"/><path d="m18 17-5-5 5-5"/>',
+      'chevrons-right': '<path d="m6 17 5-5-5-5"/><path d="m13 17 5-5-5-5"/>',
+      'copy': '<rect width="14" height="14" x="8" y="8" rx="2" ry="2"/><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"/>',
+      'download': '<path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" x2="12" y1="15" y2="3"/>',
+      'lightbulb': '<path d="M15 14c.2-1 .7-1.7 1.5-2.5 1-.9 1.5-2.2 1.5-3.5A6 6 0 0 0 6 8c0 1 .2 2.2 1.5 3.5.7.7 1.3 1.5 1.5 2.5"/><path d="M9 18h6"/><path d="M10 22h4"/>',
+      'list': '<path d="M3 12h.01"/><path d="M3 18h.01"/><path d="M3 6h.01"/><path d="M8 12h13"/><path d="M8 18h13"/><path d="M8 6h13"/>',
+      'pause': '<rect x="14" y="4" width="4" height="16" rx="1"/><rect x="6" y="4" width="4" height="16" rx="1"/>',
+      'play': '<polygon points="6 3 20 12 6 21 6 3"/>',
+      'repeat': '<path d="m17 2 4 4-4 4"/><path d="M3 11v-1a4 4 0 0 1 4-4h14"/><path d="m7 22-4-4 4-4"/><path d="M21 13v1a4 4 0 0 1-4 4H3"/>',
+      'settings': '<path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z"/><circle cx="12" cy="12" r="3"/>',
+      'share': '<path d="M4 12v8a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8"/><polyline points="16 6 12 2 8 6"/><line x1="12" x2="12" y1="2" y2="15"/>',
+      'sparkles': '<path d="M9.937 15.5A2 2 0 0 0 8.5 14.063l-6.135-1.582a.5.5 0 0 1 0-.962L8.5 9.936A2 2 0 0 0 9.937 8.5l1.582-6.135a.5.5 0 0 1 .963 0L14.063 8.5A2 2 0 0 0 15.5 9.937l6.135 1.581a.5.5 0 0 1 0 .964L15.5 14.063a2 2 0 0 0-1.437 1.437l-1.582 6.135a.5.5 0 0 1-.963 0z"/><path d="M20 3v4"/><path d="M22 5h-4"/><path d="M4 17v2"/><path d="M5 18H3"/>',
+      'target': '<circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="6"/><circle cx="12" cy="12" r="2"/>',
+      'user-plus': '<path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><line x1="19" x2="19" y1="8" y2="14"/><line x1="22" x2="16" y1="11" y2="11"/>',
+      'volume-2': '<path d="M11 4.702a.705.705 0 0 0-1.203-.498L6.413 7.587A1.4 1.4 0 0 1 5.416 8H3a1 1 0 0 0-1 1v6a1 1 0 0 0 1 1h2.416a1.4 1.4 0 0 1 .997.413l3.383 3.384A.705.705 0 0 0 11 19.298z"/><path d="M16 9a5 5 0 0 1 0 6"/><path d="M19.364 18.364a9 9 0 0 0 0-12.728"/>',
+      'volume-x': '<path d="M11 4.702a.705.705 0 0 0-1.203-.498L6.413 7.587A1.4 1.4 0 0 1 5.416 8H3a1 1 0 0 0-1 1v6a1 1 0 0 0 1 1h2.416a1.4 1.4 0 0 1 .997.413l3.383 3.384A.705.705 0 0 0 11 19.298z"/><line x1="22" x2="16" y1="9" y2="15"/><line x1="16" x2="22" y1="9" y2="15"/>'
     };
 
-    function evaluateBoard(chess) {
-      if (chess.in_checkmate()) {
-        return chess.turn() === 'w' ? -99999 : 99999;
-      }
-      if (chess.in_draw() || chess.in_stalemate() || chess.in_threefold_repetition()) {
-        return 0;
-      }
-      const board = chess.board();
-      let score = 0;
-      for (let r = 0; r < 8; r++) {
-        for (let c = 0; c < 8; c++) {
-          const p = board[r][c];
-          if (!p) continue;
-          const val = PIECE_VALUES[p.type];
-          const idx = p.color === 'w' ? (r * 8 + c) : ((7 - r) * 8 + c);
-          const posBonus = PST[p.type][idx] || 0;
-          score += p.color === 'w' ? (val + posBonus) : -(val + posBonus);
-        }
-      }
-      return score;
-    }
-
-    function orderMoves(moves) {
-      return moves.sort((a, b) => {
-        const scoreA = (a.captured ? PIECE_VALUES[a.captured] * 10 - PIECE_VALUES[a.piece] : 0)
-          + (a.promotion ? 800 : 0)
-          + (a.san.includes('+') ? 40 : 0)
-          + (a.flags.includes('k') || a.flags.includes('q') ? 35 : 0);
-        const scoreB = (b.captured ? PIECE_VALUES[b.captured] * 10 - PIECE_VALUES[b.piece] : 0)
-          + (b.promotion ? 800 : 0)
-          + (b.san.includes('+') ? 40 : 0)
-          + (b.flags.includes('k') || b.flags.includes('q') ? 35 : 0);
-        return scoreB - scoreA;
+    // Swap every <i data-lucide="name"> for its inline SVG
+    function renderIcons() {
+      document.querySelectorAll('[data-lucide]').forEach(el => {
+        const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+        const base = { width: 24, height: 24, viewBox: '0 0 24 24', fill: 'none', stroke: 'currentColor', 'stroke-width': 2, 'stroke-linecap': 'round', 'stroke-linejoin': 'round' };
+        for (const k in base) svg.setAttribute(k, base[k]);
+        for (const a of el.attributes) svg.setAttribute(a.name, a.value);
+        svg.innerHTML = ICONS[el.dataset.lucide];
+        el.replaceWith(svg);
       });
-    }
-
-    function alphaBeta(chess, depth, alpha, beta, maximizing) {
-      if (depth === 0 || chess.game_over()) {
-        return evaluateBoard(chess);
-      }
-      const moves = orderMoves(chess.moves({ verbose: true }));
-      if (maximizing) {
-        let maxEval = -Infinity;
-        for (let i = 0; i < moves.length; i++) {
-          chess.move(moves[i]);
-          const ev = alphaBeta(chess, depth - 1, alpha, beta, false);
-          chess.undo();
-          if (ev > maxEval) maxEval = ev;
-          if (ev > alpha) alpha = ev;
-          if (beta <= alpha) break;
-        }
-        return maxEval;
-      } else {
-        let minEval = Infinity;
-        for (let i = 0; i < moves.length; i++) {
-          chess.move(moves[i]);
-          const ev = alphaBeta(chess, depth - 1, alpha, beta, true);
-          chess.undo();
-          if (ev < minEval) minEval = ev;
-          if (ev < beta) beta = ev;
-          if (beta <= alpha) break;
-        }
-        return minEval;
-      }
-    }
-
-    function findBestMoves(fen, depth = 2) {
-      const chess = new Chess(fen);
-      if (chess.game_over()) {
-        return { bestMove: null, bestEval: evaluateBoard(chess), secondEval: null };
-      }
-      const maximizing = chess.turn() === 'w';
-      const moves = orderMoves(chess.moves({ verbose: true }));
-      const scored = [];
-
-      for (let i = 0; i < moves.length; i++) {
-        const m = moves[i];
-        chess.move(m);
-        const ev = alphaBeta(chess, depth - 1, -Infinity, Infinity, !maximizing);
-        chess.undo();
-        scored.push({ move: m, eval: ev });
-      }
-      scored.sort((a, b) => maximizing ? b.eval - a.eval : a.eval - b.eval);
-      return {
-        bestMove: scored[0] ? scored[0].move : null,
-        bestEval: scored[0] ? scored[0].eval : 0,
-        secondEval: scored[1] ? scored[1].eval : null,
-        allScored: scored
-      };
     }
 
     function cpToWinPct(cp) {
       // Standard Chess.com / Lichess logistic curve (from White's perspective)
       const clamped = Math.max(-1500, Math.min(1500, cp));
       return 50 + 50 * (2 / (1 + Math.exp(-0.00368208 * clamped)) - 1);
-    }
-
-    function moveAccuracyFromLoss(wpLoss) {
-      const loss = Math.max(0, wpLoss);
-      return Math.max(0, Math.min(100, 103.1668 * Math.exp(-0.04354 * loss) - 3.1669));
     }
 
     function formatEval(cp) {
@@ -354,10 +227,7 @@ const APP_VERSION = '3.1';
       retryFeedback: null,
       retryLastSan: null,
       solvedBestFen: null,
-      linePreview: null,
       keyMomentFilter: 'all',
-      pendingPromo: null,
-      vaultDrill: null,
       settings: {
         theme: 'green',
         sfDepth: 12,
@@ -371,30 +241,15 @@ const APP_VERSION = '3.1';
       playReviewSolved: {},
       playReviewAttempts: 0,
       playReviewDone: false,
-      explore: {
-        active: false,
-        basePly: 0,
-        history: [],
-        idx: -1,
-        selectedSq: null,
-        evalCp: null,
-        bestMove: null,
-        pvLine: [],
-        topLines: [],
-        engineLabel: '',
-        analyzing: false,
-        token: 0
-      },
       autoPlayTimer: null,
       isAnalyzing: false,
       analysisToken: 0,
       fetchedGames: [],
       whiteAccuracy: null,
       blackAccuracy: null,
-      engineMode: 'stockfish',
-      engineLabel: 'Stockfish',
       charts: { mini: null, full: null },
     };
+    resetExploreState();
 
     // =========================================================================
     // 6. HELPERS & UI UTILITIES
@@ -439,16 +294,6 @@ const APP_VERSION = '3.1';
       const col = flipped ? 7 - file : file;
       const row = flipped ? rank : 7 - rank;
       return { col, row };
-    }
-
-    // Retro: solid silhouettes of the board pieces. Classic: the classic pieces.
-    function capturedIcon(code) {
-      const color = code[0];
-      if (document.documentElement.classList.contains('retro') && typeof WIRE_SHAPES !== 'undefined') {
-        const fill = color === 'w' ? '#ffc266' : '#5dff92';
-        return `<svg viewBox="0 0 45 45" class="cap-icon" fill="${fill}" stroke="${fill}" stroke-width="2.6" stroke-linejoin="round"><path d="${WIRE_SHAPES[code[1]][0]}M10 39H35L32 35H13Z"/></svg>`;
-      }
-      return PIECE_SVGS[code].replace('class="piece-svg"', `class="cap-icon cap-${color}"`);
     }
 
     function getCapturedSummary(fen) {
@@ -524,10 +369,24 @@ const APP_VERSION = '3.1';
     // =========================================================================
     // 7. PGN LOADER & ASYNC ANALYZER
     // =========================================================================
+    // One string per game. A new game starts at the first header line after some moves.
+    function splitPgn(text) {
+      const games = [[]];
+      let inMoves = false;
+      for (const line of (text || '').split(/\r?\n/)) {
+        const isHeader = /^\s*\[\w+\s+"/.test(line);
+        if (isHeader && inMoves) { games.push([]); inMoves = false; }
+        else if (!isHeader && line.trim()) inMoves = true;
+        games[games.length - 1].push(line);
+      }
+      return games.map(g => g.join('\n').trim()).filter(Boolean);
+    }
+
     function loadGameFromPgn(pgn, metaOverride = {}) {
       stopAutoPlay();
+      pgn = splitPgn(pgn)[0] || '';
       const chess = new Chess();
-      const ok = chess.load_pgn(pgn, { sloppy: true });
+      const ok = chess.load_pgn(pgn);
       if (!ok) {
         showToast('Could not parse that PGN. Please check the format.');
         return false;
@@ -564,11 +423,7 @@ const APP_VERSION = '3.1';
       state.analysis = new Array(history.length).fill(null);
       state.currentPly = 0;
       state.retryMode = false;
-      state.retrySelectedSq = null;
-      state.retryFeedback = null;
-      state.retryLastSan = null;
-      state.solvedBestFen = null;
-      state.linePreview = null;
+      clearRetry();
       state.playReviewMode = false;
       state.playReviewQueue = [];
       state.playReviewIdx = 0;
@@ -633,6 +488,14 @@ const APP_VERSION = '3.1';
       renderCharts();
     }
 
+    // The position on screen: variation, solved puzzle, puzzle start, or the game itself
+    function getDisplayFen() {
+      if (state.explore.active) return getCurrentExploreFen();
+      return state.solvedBestFen
+        || state.fens[state.retryMode && state.currentPly > 0 ? state.currentPly - 1 : state.currentPly]
+        || new Chess().fen();
+    }
+
     function renderBoard() {
       updateReturnButton();
       const boardEl = document.getElementById('chessBoard');
@@ -640,26 +503,17 @@ const APP_VERSION = '3.1';
       boardEl.innerHTML = '';
       arrowEl.innerHTML = '';
 
-      const preview = state.linePreview;
-      const inExplore = !preview && state.explore && state.explore.active;
+      const inExplore = state.explore.active;
       const exploreStep = inExplore && state.explore.idx >= 0 ? state.explore.history[state.explore.idx] : null;
-      const usePreMoveFen = !preview && !inExplore && state.retryMode && state.currentPly > 0;
-      const fen = (preview
-        ? preview.fen
-        : (inExplore
-            ? (exploreStep ? exploreStep.fenAfter : (state.fens[state.explore.basePly] || new Chess().fen()))
-            : (state.solvedBestFen ? state.solvedBestFen : (usePreMoveFen ? state.fens[state.currentPly - 1] : state.fens[state.currentPly])))) || new Chess().fen();
+      const usePreMoveFen = !inExplore && state.retryMode && state.currentPly > 0;
+      const fen = getDisplayFen();
       const chess = new Chess(fen);
       const boardState = chess.board();
-      const lastMove = preview
-        ? { from: preview.from, to: preview.to }
-        : (inExplore
-            ? (exploreStep ? { from: exploreStep.from, to: exploreStep.to } : (state.explore.basePly > 0 ? state.moves[state.explore.basePly - 1] : null))
-            : (state.solvedBestFen
-                ? null
-                : (usePreMoveFen
-                    ? (state.currentPly > 1 ? state.moves[state.currentPly - 2] : null)
-                    : (state.currentPly > 0 ? state.moves[state.currentPly - 1] : null))));
+      const lastMove = inExplore
+        ? (exploreStep || (state.explore.basePly > 0 ? state.moves[state.explore.basePly - 1] : null))
+        : state.solvedBestFen
+          ? null
+          : (state.moves[state.currentPly - (usePreMoveFen ? 2 : 1)] || null);
       const moveInfo = state.currentPly > 0 ? state.analysis[state.currentPly - 1] : null;
 
       // Find king square if in check
@@ -678,8 +532,8 @@ const APP_VERSION = '3.1';
 
       // Legal move targets in retry mode OR free exploration mode
       let legalTargets = [];
-      const activeSelectedSq = state.retryMode ? state.retrySelectedSq : (state.explore && state.explore.selectedSq);
-      if (!preview && activeSelectedSq) {
+      const activeSelectedSq = state.retryMode ? state.retrySelectedSq : state.explore.selectedSq;
+      if (activeSelectedSq) {
         const targetFen = state.retryMode
           ? state.fens[state.currentPly - 1]
           : getCurrentExploreFen();
@@ -702,7 +556,7 @@ const APP_VERSION = '3.1';
           if (lastMove && (sqName === lastMove.from || sqName === lastMove.to)) {
             sqEl.classList.add('last-move');
           }
-          if (!preview && activeSelectedSq === sqName) {
+          if (activeSelectedSq === sqName) {
             sqEl.classList.add('selected');
           }
           if (checkSq === sqName) {
@@ -741,7 +595,7 @@ const APP_VERSION = '3.1';
           }
 
           // Floating classification badge on destination square (hidden pre-move in Retry / Play Review)
-          if (!preview && !inExplore && !usePreMoveFen && !state.solvedBestFen && lastMove && moveInfo && sqName === lastMove.to) {
+          if (!inExplore && !usePreMoveFen && !state.solvedBestFen && lastMove && moveInfo && sqName === lastMove.to) {
             const meta = CLASS_META[moveInfo.classification];
             if (meta) {
               const badge = document.createElement('div');
@@ -759,18 +613,13 @@ const APP_VERSION = '3.1';
         }
       }
 
-      // Preview arrow when stepping through an engine PV line
-      if (preview && preview.from && preview.to) {
-        drawArrow(arrowEl, preview.from, preview.to, preview.kind === 'after' ? '#e05344' : '#81b64c', 0.9);
-      }
-
       // Draw engine best-move arrow in Explore mode (respects toggle!)
-      if (!preview && inExplore && state.showBestArrow && state.explore.bestMove) {
+      if (inExplore && state.showBestArrow && state.explore.bestMove) {
         drawArrow(arrowEl, state.explore.bestMove.from, state.explore.bestMove.to, '#81b64c', 0.85);
       }
 
       // Draw Engine Best Move Arrow in Review mode (if enabled and played move wasn't best/book)
-      if (!preview && !inExplore && state.showBestArrow && moveInfo && moveInfo.bestMove && !state.retryMode) {
+      if (!inExplore && state.showBestArrow && moveInfo && moveInfo.bestMove && !state.retryMode) {
         const played = lastMove;
         const best = moveInfo.bestMove;
         const isDifferent = !played || (best.from !== played.from || best.to !== played.to);
@@ -778,10 +627,10 @@ const APP_VERSION = '3.1';
           drawArrow(arrowEl, best.from, best.to, '#81b64c', 0.85);
         }
       }
-      if (!preview && !inExplore && ((state.retryFeedback === 'hint' && state.showBestArrow) || state.solvedBestFen) && moveInfo && moveInfo.bestMove) {
+      if (!inExplore && ((state.retryFeedback === 'hint' && state.showBestArrow) || state.solvedBestFen) && moveInfo && moveInfo.bestMove) {
         drawArrow(arrowEl, moveInfo.bestMove.from, moveInfo.bestMove.to, '#26c2a3', 0.9);
       }
-      if (typeof syncHintButtons === 'function') syncHintButtons();
+      syncHintButtons();
     }
 
     function drawArrow(svgEl, fromSq, toSq, color, opacity = 0.85) {
@@ -817,12 +666,12 @@ const APP_VERSION = '3.1';
 
     function renderEvalBar() {
       let cp = 0;
-      if (state.explore && state.explore.active && state.explore.evalCp !== null) {
+      if (state.explore.active && state.explore.evalCp !== null) {
         cp = state.explore.evalCp;
       } else if (state.currentPly > 0 && state.analysis[state.currentPly - 1]) {
         cp = state.analysis[state.currentPly - 1].evalAfter;
       } else if (state.fens[state.currentPly]) {
-        cp = evaluateBoard(new Chess(state.fens[state.currentPly]));
+        cp = getMaterialDiff(state.fens[state.currentPly]) * 100; // placeholder until Stockfish scores it
       }
 
       const wp = cpToWinPct(cp);
@@ -850,15 +699,7 @@ const APP_VERSION = '3.1';
     }
 
     function renderPlayerBars() {
-      const fen = (state.linePreview
-        ? state.linePreview.fen
-        : (state.explore && state.explore.active
-            ? getCurrentExploreFen()
-            : (state.solvedBestFen
-                ? state.solvedBestFen
-                : (state.retryMode && state.currentPly > 0
-                    ? state.fens[state.currentPly - 1]
-                    : state.fens[state.currentPly])))) || new Chess().fen();
+      const fen = getDisplayFen();
       const cap = getCapturedSummary(fen);
       const wAcc = state.whiteAccuracy !== null ? `${state.whiteAccuracy.toFixed(1)}%` : '--%';
       const bAcc = state.blackAccuracy !== null ? `${state.blackAccuracy.toFixed(1)}%` : '--%';
@@ -896,11 +737,25 @@ const APP_VERSION = '3.1';
           : '-- / --';
     }
 
+    // Which side the user played ('w' or 'b'), or null if neither name is theirs
+    function mySide() {
+      let mine = [];
+      try { mine = ['kr_last_user', 'kr_lichess_user'].map(k => localStorage.getItem(k)).filter(Boolean).map(n => n.toLowerCase()); } catch (_) {}
+      if (mine.includes(state.gameMeta.white.toLowerCase())) return 'w';
+      if (mine.includes(state.gameMeta.black.toLowerCase())) return 'b';
+      return null;
+    }
+    // Skips the opponent's moves. If we can't tell who the user is, both sides count.
+    function isMyMove(i) {
+      const side = mySide();
+      return !side || state.moves[i].color === side;
+    }
+
     function getMistakePlies() {
       const list = [];
       for (let i = 0; i < state.analysis.length; i++) {
         const info = state.analysis[i];
-        if (info && info.bestMove && ['inaccuracy', 'mistake', 'miss', 'blunder'].includes(info.classification)) {
+        if (info && info.bestMove && ['inaccuracy', 'mistake', 'miss', 'blunder'].includes(info.classification) && isMyMove(i)) {
           list.push(i + 1);
         }
       }
@@ -1089,7 +944,7 @@ const APP_VERSION = '3.1';
         body += mv.san;
         const a = state.analysis[i];
         if (a) body += ({ brilliant: '!!', great: '!', inaccuracy: '?!', mistake: '?', miss: '?', blunder: '??' }[a.classification] || '') + ` { ${formatEval(a.evalAfter)} }`;
-        if (state.explore && state.explore.active && state.explore.basePly === i && state.explore.history.length > 0) {
+        if (state.explore.active && state.explore.basePly === i && state.explore.history.length > 0) {
           const varStr = state.explore.history.map((s, k) => {
             const pfx = s.color === 'w' ? `${s.moveNum}. ` : (k === 0 ? `${s.moveNum}... ` : '');
             return pfx + s.san;
@@ -1145,7 +1000,7 @@ const APP_VERSION = '3.1';
       let added = 0;
       state.analysis.forEach((info, idx) => {
         if (!info || !info.bestMove) return;
-        if (!['mistake', 'blunder', 'miss'].includes(info.classification)) return;
+        if (!['mistake', 'blunder', 'miss'].includes(info.classification) || !isMyMove(idx)) return;
         const fenBefore = state.fens[idx];
         const mv = state.moves[idx];
         const id = `${fenBefore.split(' ').slice(0, 2).join('_')}_${mv.from}${mv.to}`;
@@ -1253,7 +1108,7 @@ const APP_VERSION = '3.1';
       document.body.classList.remove('theme-wood', 'theme-blue', 'theme-emerald');
       if (s.theme && s.theme !== 'green') document.body.classList.add('theme-' + s.theme);
       document.body.classList.toggle('hide-coords', !s.showCoords);
-      window.KR_SF_DEPTH = parseInt(s.sfDepth, 10) || 16;
+      s.sfDepth = parseInt(s.sfDepth, 10) || 12;
 
       const slider = document.getElementById('sfDepthSlider');
       const depthVal = document.getElementById('sfDepthValue');
@@ -1315,13 +1170,13 @@ const APP_VERSION = '3.1';
       let showExitBtn = false;
       let nextBtnLabel = 'Next Mistake';
 
-      if (state.explore && state.explore.active) {
+      if (state.explore.active) {
         const step = state.explore.idx >= 0 ? state.explore.history[state.explore.idx] : null;
         badgeText = 'LAB';
         badgeColor = '#26a69a';
         headline = step ? `Exploring ${step.san}` : 'Analysis Board';
         if (state.explore.analyzing) {
-          text = 'Analyzing your variation with ' + (state.engineMode === 'stockfish' ? 'Stockfish...' : 'Local Engine...');
+          text = 'Analyzing your variation with Stockfish...';
           evalStr = '...';
         } else if (state.explore.evalCp !== null) {
           const baseInfo = state.explore.basePly > 0 ? state.analysis[state.explore.basePly - 1] : null;
@@ -1444,13 +1299,13 @@ const APP_VERSION = '3.1';
         }
         if (exitBtn) {
           exitBtn.classList.toggle('hidden', !showExitBtn);
-          exitBtn.textContent = (state.explore && state.explore.active) ? 'Undo' : 'Exit';
+          exitBtn.textContent = state.explore.active ? 'Undo' : 'Exit';
         }
       });
 
       // Render plain-English tactical motif tags (hidden during pre-move retry)
       const motifContainers = [document.getElementById('coachMotifs'), document.getElementById('coachMotifsDesk')].filter(Boolean);
-      if (state.currentPly > 0 && !state.retryMode && !(state.explore && state.explore.active) && state.analysis[state.currentPly - 1]) {
+      if (state.currentPly > 0 && !state.retryMode && !state.explore.active && state.analysis[state.currentPly - 1]) {
         const motifs = detectTacticalMotifs(state.fens[state.currentPly - 1], state.moves[state.currentPly - 1], state.analysis[state.currentPly - 1]);
         const motifHtml = motifs.map(m => `<span class="motif-pill ${m.kind}">${m.label}</span>`).join('');
         motifContainers.forEach(c => {
@@ -1496,7 +1351,7 @@ const APP_VERSION = '3.1';
         b.onclick = exitExploreMode;
         document.body.appendChild(b);
       }
-      b.style.display = state.explore && state.explore.active ? 'block' : 'none';
+      b.style.display = state.explore.active ? 'block' : 'none';
     }
 
     function renderEngineLines() {
@@ -1505,7 +1360,7 @@ const APP_VERSION = '3.1';
 
       const info = state.currentPly > 0 ? state.analysis[state.currentPly - 1] : null;
       const move = state.currentPly > 0 ? state.moves[state.currentPly - 1] : null;
-      if (state.explore && state.explore.active) {
+      if (state.explore.active) {
         const ex = state.explore;
         const pv = Array.isArray(ex.pvLine) ? ex.pvLine : [];
         const topLines = Array.isArray(ex.topLines) ? ex.topLines : [];
@@ -1610,11 +1465,9 @@ const APP_VERSION = '3.1';
           out += `<span class="engine-line-eval">${row.evalStr}</span>`;
           const key = row.lineKey || row.kind;
           row.line.forEach((step, idx) => {
-            const isActive = state.linePreview && state.linePreview.kind === key && state.linePreview.index === idx;
-            const activeCls = isActive ? (row.kind === 'after' ? 'active after-active' : 'active') : '';
             const prefix = step.color === 'w' ? `${step.moveNum}.` : (idx === 0 ? `${step.moveNum}...` : '');
             const disabledAttr = step.fenAfter ? '' : 'disabled style="cursor:default;opacity:0.85;"';
-            out += `<button type="button" class="pv-chip ${activeCls}" data-pv-kind="${key}" data-pv-idx="${idx}" ${disabledAttr}>${prefix}${step.san}</button>`;
+            out += `<button type="button" class="pv-chip" data-pv-kind="${key}" data-pv-idx="${idx}" ${disabledAttr}>${prefix}${step.san}</button>`;
           });
           out += `</div>`;
         });
@@ -1630,14 +1483,6 @@ const APP_VERSION = '3.1';
             toggleLinePreview(btn.dataset.pvKind, parseInt(btn.dataset.pvIdx, 10));
           });
         });
-        const clr = c.querySelector('[data-preview-clear]');
-        if (clr) {
-          clr.addEventListener('click', () => {
-            state.linePreview = null;
-            renderBoard();
-            renderEngineLines();
-          });
-        }
       });
     }
 
@@ -1775,7 +1620,7 @@ const APP_VERSION = '3.1';
 
       // Build live variation overlay dataset when exploring
       const exploreOverlay = new Array(labels.length).fill(null);
-      if (state.explore && state.explore.active && state.explore.evalCp !== null) {
+      if (state.explore.active && state.explore.evalCp !== null) {
         const baseIdx = Math.max(0, Math.min(labels.length - 1, state.explore.basePly));
         const varIdx = Math.max(0, Math.min(labels.length - 1, baseIdx + Math.max(0, state.explore.idx + 1)));
         exploreOverlay[baseIdx] = data[baseIdx];
@@ -1864,13 +1709,9 @@ const APP_VERSION = '3.1';
       if (state.arrowPref !== undefined) { state.showBestArrow = state.arrowPref; state.arrowPref = undefined; }
       const clamped = Math.max(0, Math.min(state.moves.length, ply));
       if (clamped === state.currentPly && !state.retryMode) return;
-      if (typeof clearDragGhosts === 'function') clearDragGhosts();
+      clearDragGhosts();
       state.retryMode = false;
-      state.retrySelectedSq = null;
-      state.retryFeedback = null;
-      state.retryLastSan = null;
-      state.solvedBestFen = null;
-      state.linePreview = null;
+      clearRetry();
       resetExploreState();
       state.currentPly = clamped;
 
@@ -1890,13 +1731,28 @@ const APP_VERSION = '3.1';
       renderMovesTable();
     }
 
+    function stepBack() {
+      if (state.explore.active) undoExploreMove();
+      else goToPly(state.currentPly - 1);
+    }
+
+    function stepForward() {
+      if (state.explore.active) stepExploreForward();
+      else goToPly(state.currentPly + 1);
+    }
+
+    function flipBoard() {
+      state.flipped = !state.flipped;
+      renderBoard(); renderEvalBar(); renderPlayerBars();
+    }
+
     function stopAutoPlay() {
       if (state.autoPlayTimer) {
         clearInterval(state.autoPlayTimer);
         state.autoPlayTimer = null;
         const btn = document.getElementById('btnAutoPlayDesktop');
         if (btn) btn.innerHTML = `<i data-lucide="play" class="w-4 h-4"></i>`;
-        if (window.lucide) lucide.createIcons();
+        renderIcons();
       }
     }
 
@@ -1907,7 +1763,7 @@ const APP_VERSION = '3.1';
       }
       const btn = document.getElementById('btnAutoPlayDesktop');
       if (btn) btn.innerHTML = `<i data-lucide="pause" class="w-4 h-4"></i>`;
-      if (window.lucide) lucide.createIcons();
+      renderIcons();
       state.autoPlayTimer = setInterval(() => {
         if (state.currentPly < state.moves.length) {
           goToPly(state.currentPly + 1);
@@ -1917,17 +1773,17 @@ const APP_VERSION = '3.1';
       }, 950);
     }
 
+    function clearRetry() {
+      state.retrySelectedSq = state.retryFeedback = state.retryLastSan = state.solvedBestFen = null;
+    }
+
     function startRetryMode() {
       if (state.currentPly === 0) return;
       resetExploreState();
       state.retryMode = true;
-      state.retrySelectedSq = null;
-      state.retryFeedback = null;
-      state.retryLastSan = null;
-      state.solvedBestFen = null;
-      state.linePreview = null;
+      clearRetry();
       state.arrowPref ??= state.showBestArrow; state.showBestArrow = false;
-      if (typeof clearDragGhosts === 'function') clearDragGhosts();
+      clearDragGhosts();
       renderBoard();
       renderPlayerBars();
       renderCoachPanel();
@@ -1953,10 +1809,7 @@ const APP_VERSION = '3.1';
       state.playReviewMode = false;
       state.playReviewDone = false;
       state.retryMode = false;
-      state.retrySelectedSq = null;
-      state.retryFeedback = null;
-      state.retryLastSan = null;
-      state.solvedBestFen = null;
+      clearRetry();
       renderBoard();
       renderEvalBar();
       renderCoachPanel();
@@ -1981,11 +1834,7 @@ const APP_VERSION = '3.1';
       const ply = state.playReviewQueue[idx];
       state.currentPly = ply;
       state.retryMode = true;
-      state.retrySelectedSq = null;
-      state.retryFeedback = null;
-      state.retryLastSan = null;
-      state.solvedBestFen = null;
-      state.linePreview = null;
+      clearRetry();
       state.arrowPref ??= state.showBestArrow; state.showBestArrow = false;
       renderBoard();
       renderEvalBar();
@@ -2004,7 +1853,6 @@ const APP_VERSION = '3.1';
     }
 
     function resetExploreState() {
-      if (state.explore) state.explore.returnPly = undefined;
       state.vsEngine = null;
       state.explore = {
         active: false,
@@ -2015,6 +1863,7 @@ const APP_VERSION = '3.1';
         evalCp: null,
         bestMove: null,
         pvLine: [],
+        topLines: [],
         engineLabel: '',
         analyzing: false,
         token: (state.explore ? state.explore.token + 1 : 1)
@@ -2022,14 +1871,14 @@ const APP_VERSION = '3.1';
     }
 
     function getCurrentExploreFen() {
-      if (state.explore && state.explore.active && state.explore.idx >= 0 && state.explore.history[state.explore.idx]) {
+      if (state.explore.active && state.explore.idx >= 0 && state.explore.history[state.explore.idx]) {
         return state.explore.history[state.explore.idx].fenAfter;
       }
-      return state.fens[state.explore && state.explore.active ? state.explore.basePly : state.currentPly] || new Chess().fen();
+      return state.fens[state.explore.active ? state.explore.basePly : state.currentPly] || new Chess().fen();
     }
 
     function exitExploreMode() {
-      const targetPly = state.explore && state.explore.active ? (state.explore.returnPly ?? state.explore.basePly) : state.currentPly;
+      const targetPly = state.explore.active ? (state.explore.returnPly ?? state.explore.basePly) : state.currentPly;
       resetExploreState();
       state.currentPly = targetPly;
       renderBoard();
@@ -2039,7 +1888,7 @@ const APP_VERSION = '3.1';
     }
 
     function undoExploreMove() {
-      if (!state.explore || !state.explore.active) return;
+      if (!state.explore.active) return;
       if (state.explore.idx > 0) {
         state.explore.idx -= 1;
         state.explore.selectedSq = null;
@@ -2051,7 +1900,7 @@ const APP_VERSION = '3.1';
     }
 
     function stepExploreForward() {
-      if (!state.explore || !state.explore.active) return;
+      if (!state.explore.active) return;
       if (state.explore.idx + 1 < state.explore.history.length) {
         state.explore.idx += 1;
         state.explore.selectedSq = null;
@@ -2062,7 +1911,7 @@ const APP_VERSION = '3.1';
     }
 
     async function evaluateExplorePosition() {
-      if (!state.explore || !state.explore.active) return;
+      if (!state.explore.active) return;
       const token = ++state.explore.token;
       const fen = getCurrentExploreFen();
       const c = new Chess(fen);
@@ -2088,51 +1937,28 @@ const APP_VERSION = '3.1';
       state.explore.analyzing = true;
       renderCoachPanel();
 
-      if (typeof window.evaluateCustomPosition === 'function' && state.engineMode === 'stockfish') {
-        try {
-          const res = await window.evaluateCustomPosition(fen);
-          if (token !== state.explore.token || !state.explore.active) return;
-          state.explore.evalCp = res.cp;
-          state.explore.bestMove = res.bestMove;
-          state.explore.pvLine = res.pvLine || [];
-          state.explore.topLines = res.topLines || [];
-          state.explore.engineLabel = `Stockfish d${res.depth || 11}`;
-          state.explore.analyzing = false;
-          renderEvalBar(); renderBoard(); renderPlayerBars(); renderCoachPanel(); renderCharts();
-          engineReply();
-          return;
-        } catch (err) {
-          console.warn('Live Stockfish explore failed, using local fallback:', err);
-        }
-      }
-
-      // Local fallback
+      let res;
+      try { res = await window.evaluateCustomPosition(fen); }
+      catch (err) { console.warn('Could not analyze this position:', err); }
       if (token !== state.explore.token || !state.explore.active) return;
-      const local = findBestMoves(fen, 2);
-      state.explore.evalCp = local.bestEval;
-      state.explore.bestMove = local.bestMove;
-      state.explore.pvLine = local.bestMove ? [{
-        from: local.bestMove.from,
-        to: local.bestMove.to,
-        san: local.bestMove.san,
-        fenAfter: (() => { const tmp = new Chess(fen); tmp.move({ from: local.bestMove.from, to: local.bestMove.to, promotion: 'q' }); return tmp.fen(); })(),
-        moveNum: parseInt(fen.split(' ')[5], 10) || 1,
-        color: fen.split(' ')[1]
-      }] : [];
-      state.explore.engineLabel = 'Local d2';
       state.explore.analyzing = false;
-      renderEvalBar(); renderBoard(); renderCoachPanel();
+      if (!res) {
+        state.explore.evalCp = state.explore.bestMove = null;
+        state.explore.pvLine = state.explore.topLines = [];
+        renderEvalBar(); renderBoard(); renderCoachPanel();
+        showToast('Stockfish is not available right now.');
+        return;
+      }
+      state.explore.evalCp = res.cp;
+      state.explore.bestMove = res.bestMove;
+      state.explore.pvLine = res.pvLine;
+      state.explore.topLines = res.topLines;
+      state.explore.engineLabel = `Stockfish d${res.depth}`;
+      renderEvalBar(); renderBoard(); renderPlayerBars(); renderCoachPanel(); renderCharts();
       engineReply();
     }
 
     function onSquareClick(sqName, promo) {
-      if (state.linePreview) {
-        state.linePreview = null;
-        renderBoard();
-        renderCoachPanel();
-        return;
-      }
-
       // Free Explore / Analysis Board mode whenever NOT in Retry / Play the Review
       if (!state.retryMode) {
         const curFen = getCurrentExploreFen();
@@ -2400,7 +2226,6 @@ const APP_VERSION = '3.1';
     function startPieceDrag(ev, fromSq, piece, turnColor) {
       if (ev.button && ev.button !== 0) return;
       if (!piece || piece.color !== turnColor) return;
-      if (state.linePreview) return;
       // Clean up any leftover ghost before starting a new gesture
       clearDragGhosts();
       const pointerId = ev.pointerId;
@@ -2526,7 +2351,7 @@ const APP_VERSION = '3.1';
           const icon = document.getElementById(id);
           if (icon) icon.setAttribute('data-lucide', isMuted ? 'volume-x' : 'volume-2');
         });
-        if (window.lucide) lucide.createIcons();
+        renderIcons();
         showToast(isMuted ? 'Sound muted' : 'Sound on');
       };
       document.getElementById('btnToggleMute').addEventListener('click', toggleMute);
@@ -2538,22 +2363,12 @@ const APP_VERSION = '3.1';
         btn.addEventListener('click', () => {
           const act = btn.dataset.action;
           if (act === 'first') goToPly(0);
-          else if (act === 'prev') {
-            if (state.explore && state.explore.active) undoExploreMove();
-            else goToPly(state.currentPly - 1);
-          } else if (act === 'next') {
-            if (state.explore && state.explore.active) stepExploreForward();
-            else goToPly(state.currentPly + 1);
-          }
+          else if (act === 'prev') stepBack();
+          else if (act === 'next') stepForward();
           else if (act === 'last') goToPly(state.moves.length);
-          else if (act === 'flip') {
-            state.flipped = !state.flipped;
-            renderBoard(); renderEvalBar(); renderPlayerBars();
-          } else if (act === 'hint') {
-            toggleHintArrow();
-          } else if (act === 'play') {
-            toggleAutoPlay();
-          }
+          else if (act === 'flip') flipBoard();
+          else if (act === 'hint') toggleHintArrow();
+          else if (act === 'play') toggleAutoPlay();
         });
       });
 
@@ -2568,14 +2383,14 @@ const APP_VERSION = '3.1';
       ['btnNextMistake', 'btnNextMistakeDesk'].forEach(id => {
         const el = document.getElementById(id);
         if (el) el.addEventListener('click', () => {
-          if (state.explore && state.explore.active) exitExploreMode();
+          if (state.explore.active) exitExploreMode();
           else advancePlayReview();
         });
       });
       ['btnExitPlayReview', 'btnExitPlayReviewDesk'].forEach(id => {
         const el = document.getElementById(id);
         if (el) el.addEventListener('click', () => {
-          if (state.explore && state.explore.active) undoExploreMove();
+          if (state.explore.active) undoExploreMove();
           else stopPlayReview();
         });
       });
@@ -2596,11 +2411,6 @@ const APP_VERSION = '3.1';
         });
       });
 
-      document.getElementById('engineModeSelect').addEventListener('change', e => {
-        state.engineMode = e.target.value;
-        try { localStorage.setItem('kr_engine_mode', state.engineMode); } catch (_) {}
-        runFullAnalysis();
-      });
       document.getElementById('btnReanalyze').addEventListener('click', () => runFullAnalysis());
 
       // Settings modal & persistence
@@ -2655,7 +2465,7 @@ const APP_VERSION = '3.1';
 
       // Copy FEN & Export PGN
       document.getElementById('btnCopyFen').addEventListener('click', () => {
-        const fen = (state.explore && state.explore.active) ? getCurrentExploreFen() : (state.fens[state.currentPly] || new Chess().fen());
+        const fen = state.explore.active ? getCurrentExploreFen() : (state.fens[state.currentPly] || new Chess().fen());
         copyTextSafe(fen, 'FEN copied to clipboard!');
       });
       document.getElementById('btnExportPgn').addEventListener('click', () => {
@@ -2666,6 +2476,8 @@ const APP_VERSION = '3.1';
       const clearVaultBtn = document.getElementById('btnClearVault');
       if (clearVaultBtn) {
         clearVaultBtn.addEventListener('click', () => {
+          const n = loadJsonLS(LS_VAULT_KEY, []).length;
+          if (!n || !confirm(`Delete all ${n} saved mistake${n === 1 ? '' : 's'}? This can't be undone.`)) return;
           saveJsonLS(LS_VAULT_KEY, []);
           renderMistakeVault();
           showToast('Mistake Vault cleared');
@@ -2677,26 +2489,21 @@ const APP_VERSION = '3.1';
         const tag = (e.target && e.target.tagName) ? e.target.tagName.toLowerCase() : '';
         if (['input', 'textarea', 'select'].includes(tag)) return;
         if (e.key === 'ArrowLeft') {
-          e.preventDefault();
-          if (state.explore && state.explore.active) undoExploreMove();
-          else goToPly(state.currentPly - 1);
+          e.preventDefault(); stepBack();
         } else if (e.key === 'ArrowRight') {
-          e.preventDefault();
-          if (state.explore && state.explore.active) stepExploreForward();
-          else goToPly(state.currentPly + 1);
+          e.preventDefault(); stepForward();
         } else if (e.key === 'Home') {
           e.preventDefault(); goToPly(0);
         } else if (e.key === 'End') {
           e.preventDefault(); goToPly(state.moves.length);
         } else if (e.key === 'f' || e.key === 'F') {
-          state.flipped = !state.flipped;
-          renderBoard(); renderEvalBar(); renderPlayerBars();
+          flipBoard();
         } else if (e.key === 'h' || e.key === 'H') {
           toggleHintArrow();
         } else if (e.key === 'm' || e.key === 'M') {
           document.getElementById('btnToggleMute').click();
         } else if (e.key === 'e' || e.key === 'E') {
-          if (state.explore && state.explore.active) exitExploreMode();
+          if (state.explore.active) exitExploreMode();
           else if (state.playReviewMode) stopPlayReview();
         } else if (e.key === ' ') {
           e.preventDefault();
@@ -2718,24 +2525,23 @@ const APP_VERSION = '3.1';
           showToast('Paste a PGN first.');
           return;
         }
-        loadGameFromPgn(raw);
+        const games = splitPgn(raw);
+        if (games.length > 1) {
+          listGames(games);
+          showToast(`Found ${games.length} games. Pick one to review.`);
+        } else loadGameFromPgn(raw);
       });
 
     }
 
     window.addEventListener('load', () => {
-      if (window.lucide) lucide.createIcons();
+      renderIcons();
       bindEvents();
 
       // Restore last searched Chess.com username if available
       try {
         const saved = localStorage.getItem('kr_last_user');
         if (saved) document.getElementById('chessComUsername').value = saved;
-        const savedEngine = localStorage.getItem('kr_engine_mode');
-        if (savedEngine === 'local' || savedEngine === 'stockfish') {
-          state.engineMode = savedEngine;
-          document.getElementById('engineModeSelect').value = savedEngine;
-        }
       } catch (_) {}
 
       // Restore saved settings, game library & mistake vault
@@ -2762,7 +2568,7 @@ const APP_VERSION = '3.1';
         }
       };
       const scheduleViewportSync = () => {
-        if (typeof clearDragGhosts === 'function') clearDragGhosts();
+        clearDragGhosts();
         requestAnimationFrame(syncFixedChrome);
         clearTimeout(viewportTimer);
         viewportTimer = setTimeout(syncFixedChrome, 220);

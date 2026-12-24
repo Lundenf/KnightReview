@@ -1,11 +1,12 @@
-
 /* =========================================================================
-   KnightReview — Stockfish Web Worker Override (local in-browser engine)
+   KnightReview — Stockfish (in a web worker) and game analysis
    ========================================================================= */
 (function () {
-  const SF_URL = 'https://cdnjs.cloudflare.com/ajax/libs/stockfish.js/10.0.2/stockfish.js';
-  const SF_ENGINES = [['stockfish-19-lite-single.js', null, 'Stockfish 19 lite'], [SF_URL, null, 'Stockfish 10']];
-  const SF_DEPTH = 16;      // search depth per position
+  const SF_ENGINES = [
+    ['stockfish-19-lite-single.js', 'Stockfish 19 lite'],
+    // Backup, only downloaded if the bundled engine cannot start on this device
+    ['https://cdnjs.cloudflare.com/ajax/libs/stockfish.js/10.0.2/stockfish.js', 'Stockfish 10']
+  ];
   const SF_MAX_MS = 8000;   // soft cap per position (sends "stop", keeps best-so-far)
   const SF_LOAD_MS = 25000; // max time to download/boot the engine
 
@@ -42,16 +43,22 @@
     return out;
   }
 
-  class StockfishEngine {
-    constructor() { this.worker = null; this.readyPromise = null; this.chain = Promise.resolve(); this.dead = false; }
+  function toTopLines(fen, res, maxPlies) {
+    return (res.multiPvLines || [])
+      .map(tl => ({ cp: tl.cp, line: uciListToLine(fen, tl.pv, maxPlies) }))
+      .filter(tl => tl.line.length > 0);
+  }
 
-    kill() {
-      this.dead = true;
-      try { this.worker && this.worker.terminate(); } catch (_) {}
-      this.worker = null;
+  class StockfishEngine {
+    constructor() { this.worker = null; this.readyPromise = null; this.chain = Promise.resolve(); }
+
+    // Drop the worker; the next init() starts a fresh one
+    reset() {
+      if (this.worker) this.worker.terminate();
+      this.worker = this.readyPromise = null;
     }
 
-    boot([url, wasm, name]) {
+    boot([url, name]) {
       return new Promise((resolve, reject) => {
         let blobUrl = null;
         let workerUrl = url;
@@ -73,35 +80,40 @@
     }
 
     init() {
-      if (this.dead) return Promise.reject(new Error('Stockfish unavailable'));
-      if (!this.readyPromise) {
-        this.readyPromise = (async () => {
-          for (const engine of SF_ENGINES) {
-            try { return await this.boot(engine); }
-            catch (_) { this.worker && this.worker.terminate(); this.worker = null; }
-          }
-          this.dead = true;
-          throw new Error('Stockfish unavailable');
-        })();
-        this.readyPromise.catch(() => {});
-      }
+      this.readyPromise ||= (async () => {
+        for (const engine of SF_ENGINES) {
+          try { return await this.boot(engine); }
+          catch (_) { if (this.worker) this.worker.terminate(); this.worker = null; }
+        }
+        this.readyPromise = null;
+        throw new Error('Stockfish could not load');
+      })();
       return this.readyPromise;
     }
 
     // Positions are evaluated strictly one at a time (queued).
-    evaluate(fen, depth = SF_DEPTH, maxMs = SF_MAX_MS) {
-      const run = () => new Promise((resolve, reject) => {
+    // If the engine stalls or crashes, it is restarted and the position is tried once more.
+    evaluate(fen, depth, maxMs = SF_MAX_MS) {
+      const search = () => this.init().then(() => this.search(fen, depth, maxMs));
+      const p = this.chain.then(() => this.init()).then(() => search().catch(search));
+      this.chain = p.catch(() => {});
+      return p;
+    }
+
+    search(fen, depth, maxMs) {
+      return new Promise((resolve, reject) => {
         const w = this.worker;
-        if (!w) return reject(new Error('Stockfish not ready'));
         const sign = fen.split(' ')[1] === 'b' ? -1 : 1;
         const lines = {};
         let finished = false;
         const done = (fn, val) => {
           if (finished) return; finished = true;
-          clearTimeout(softT); clearTimeout(hardT); w.onmessage = null; fn(val);
+          clearTimeout(softT); clearTimeout(hardT); w.onmessage = w.onerror = null; fn(val);
         };
         const softT = setTimeout(() => w.postMessage('stop'), maxMs);
-        const hardT = setTimeout(() => { this.kill(); done(reject, new Error('Stockfish timeout')); }, maxMs + 6000);
+        const crash = msg => { this.reset(); done(reject, new Error(msg)); };
+        const hardT = setTimeout(() => crash('Stockfish timeout'), maxMs + 6000);
+        w.onerror = e => { e.preventDefault(); crash('Stockfish crashed'); };
         w.onmessage = e => {
           const line = typeof e.data === 'string' ? e.data : '';
           if (line.startsWith('info') && line.includes(' score ') && line.includes(' pv ') && !line.includes('bound ')) {
@@ -136,16 +148,12 @@
         w.postMessage('position fen ' + fen);
         w.postMessage('go depth ' + depth);
       });
-      const p = this.chain.then(() => this.init()).then(run);
-      this.chain = p.catch(() => {});
-      return p;
     }
   }
 
   const sfEngine = new StockfishEngine();
 
-  // ---- Replaces the original runFullAnalysis (function declarations are overwritten) ----
-  window.runFullAnalysis = async function runFullAnalysis(forceLocal = false) {
+  window.runFullAnalysis = async function runFullAnalysis() {
     const token = ++state.analysisToken;
     state.isAnalyzing = true;
 
@@ -155,29 +163,31 @@
     const statusEl = document.getElementById('analysisStatusText');
     const engineBadge = document.getElementById('activeEngineBadge');
 
-    let useStockfish = state.engineMode === 'stockfish' && !forceLocal;
+    const depth = state.settings.sfDepth;
+
+    const fail = (err, msg) => {
+      console.warn(msg, err);
+      if (token !== state.analysisToken) return;
+      state.isAnalyzing = false;
+      banner.classList.add('hidden');
+      renderAll();
+      showToast(msg);
+    };
 
     banner.classList.remove('hidden');
     bar.style.width = '0%';
     pctEl.textContent = '0%';
 
-    if (useStockfish) {
-      statusEl.textContent = 'Loading Stockfish...';
-      try { await sfEngine.init(); }
-      catch (err) {
-        console.warn('Stockfish failed to load:', err);
-        useStockfish = false;
-        showToast('Stockfish could not load. Using Local Engine.');
-      }
-      if (token !== state.analysisToken) return;
-    }
+    statusEl.textContent = 'Loading Stockfish...';
+    try { await sfEngine.init(); }
+    catch (err) { return fail(err, 'Stockfish could not load. Check your connection, then tap Re-analyze.'); }
+    if (token !== state.analysisToken) return;
 
-    const activeDepth = window.KR_SF_DEPTH || SF_DEPTH;
-    statusEl.textContent = useStockfish ? `Analyzing with Stockfish (depth ${activeDepth})...` : 'Analyzing with Local Engine...';
-    if (engineBadge) engineBadge.textContent = useStockfish ? 'Stockfish' : 'Local d2';
+    statusEl.textContent = `Analyzing with Stockfish (depth ${depth})...`;
+    if (engineBadge) engineBadge.textContent = 'Stockfish';
 
     const total = state.moves.length;
-    const whiteAccs = [], blackAccs = [], sanPrefix = [];
+    const sanPrefix = [];
     let inBook = true;
     const posEvals = new Array(total + 1).fill(null);
 
@@ -187,7 +197,7 @@
       const c = new Chess(fen);
       if (c.in_checkmate()) posEvals[idx] = { cp: c.turn() === 'w' ? -99999 : 99999, bestMove: null, secondCp: null };
       else if (c.in_draw() || c.in_stalemate()) posEvals[idx] = { cp: 0, bestMove: null, secondCp: null };
-      else posEvals[idx] = await sfEngine.evaluate(fen, window.KR_SF_DEPTH || SF_DEPTH);
+      else posEvals[idx] = await sfEngine.evaluate(fen, depth);
       return posEvals[idx];
     };
 
@@ -201,32 +211,21 @@
       const isBookMove = inBook && !!OPENING_BOOK[sanPrefix.join(' ')];
       if (!isBookMove) inBook = false;
 
-      let bestEval, evalAfter, bestMoveObj, secondEval = null, bestLine = [], afterLine = [], topLines = [];
-
-      if (useStockfish) {
-        try {
-          const before = await getEval(i);
-          const after = await getEval(i + 1);
-          bestEval = before.cp; evalAfter = after.cp;
-          bestMoveObj = before.bestMove; secondEval = before.secondCp;
-          bestLine = uciListToLine(fenBefore, before.pv || [], 6);
-          afterLine = uciListToLine(fenAfter, after.pv || [], 5);
-          topLines = (before.multiPvLines || []).map(tl => ({
-            cp: tl.cp,
-            line: uciListToLine(fenBefore, tl.pv || [], 6)
-          })).filter(tl => tl.line.length > 0);
-        } catch (err) {
-          // Never mix engines inside one review: restart the whole thing on the local engine.
-          console.warn('Stockfish failed mid-analysis:', err);
-          if (token !== state.analysisToken) return;
-          showToast('Stockfish stopped responding. Re-running with Local Engine.');
-          return window.runFullAnalysis(true);
-        }
-      } else {
-        const pre = findBestMoves(fenBefore, 2);
-        bestEval = pre.bestEval; bestMoveObj = pre.bestMove; secondEval = pre.secondEval;
-        evalAfter = evaluateBoard(new Chess(fenAfter));
+      let before, after;
+      try {
+        before = await getEval(i);
+        after = await getEval(i + 1);
+      } catch (err) {
+        return fail(err, 'Stockfish stopped responding. Tap Re-analyze to try again.');
       }
+      // Another game may have been opened while the engine was thinking
+      if (token !== state.analysisToken) return;
+
+      const bestEval = before.cp, evalAfter = after.cp;
+      const bestMoveObj = before.bestMove, secondEval = before.secondCp;
+      const bestLine = uciListToLine(fenBefore, before.pv, 6);
+      const afterLine = uciListToLine(fenAfter, after.pv, 5);
+      const topLines = toTopLines(fenBefore, before, 6);
 
       const isWhite = move.color === 'w';
       const wpBest = isWhite ? cpToWinPct(bestEval) : 100 - cpToWinPct(bestEval);
@@ -255,12 +254,9 @@
       else if (wpLoss <= 20) classification = (wpBest >= 65 && wpAfter <= 55) ? 'miss' : 'mistake';
       else classification = (wpBest >= 70 && wpAfter <= 55) ? 'miss' : 'blunder';
 
-      const moveAcc = booked ? 100 : moveAccuracyFromLoss(wpLoss);
-      (isWhite ? whiteAccs : blackAccs).push(moveAcc);
-
       const info = {
         ply: i + 1, evalBefore: bestEval, evalAfter, cpLoss: Math.max(0, cpLoss), wpLoss,
-        bestMove: bestMoveObj, bestLine, afterLine, topLines, classification, engine: useStockfish ? 'stockfish' : 'local', comment: ''
+        bestMove: bestMoveObj, bestLine, afterLine, topLines, classification, comment: ''
       };
       info.comment = buildCoachComment(move, info, state.analysis[i - 1]);
       state.analysis[i] = info;
@@ -270,7 +266,8 @@
       pctEl.textContent = pct + '%';
 
       renderEvalBar();
-      if (useStockfish) { renderCoachPanel(); renderMovesTable(); }
+      renderCoachPanel();
+      renderMovesTable();
       await new Promise(r => setTimeout(r, 0)); // keep the UI responsive
     }
 
@@ -281,10 +278,8 @@
     state.blackAccuracy = b;
     state.isAnalyzing = false;
 
-    const finalDepth = window.KR_SF_DEPTH || SF_DEPTH;
-    const finalLabel = useStockfish ? `Stockfish d${finalDepth}` : 'Local d2';
+    const finalLabel = `Stockfish d${depth}`;
     try { saveCurrentGameToLibrary(); saveMistakesToVault(); } catch (_) {}
-    state.engineLabel = finalLabel;
     if (engineBadge) engineBadge.textContent = finalLabel;
     statusEl.textContent = `Review Complete (${finalLabel})!`;
     setTimeout(() => banner.classList.add('hidden'), 1400);
@@ -294,23 +289,16 @@
 
   // Expose live single-position evaluation for Analysis / Explore variations
   window.evaluateCustomPosition = async function evaluateCustomPosition(fen) {
-    const d = Math.min(14, Math.max(8, (window.KR_SF_DEPTH || SF_DEPTH) - 1));
+    const d = Math.min(14, Math.max(8, state.settings.sfDepth - 1));
     const res = await sfEngine.evaluate(fen, d, 2800);
-    const topLines = (res.multiPvLines || []).map(tl => ({
-      cp: tl.cp,
-      line: uciListToLine(fen, tl.pv || [], 5)
-    })).filter(tl => tl.line.length > 0);
     return {
       cp: res.cp,
       bestMove: res.bestMove,
-      pvLine: uciListToLine(fen, res.pv || [], 6),
-      topLines,
+      pvLine: uciListToLine(fen, res.pv, 6),
+      topLines: toTopLines(fen, res, 5),
       depth: res.depth || d
     };
   };
-
-  const opt = document.querySelector('#engineModeSelect option[value="stockfish"]');
-  if (opt) opt.textContent = 'Stockfish (in-browser)';
 })();
   
 // Lichess's method: mean of a volatility-weighted average and a harmonic mean

@@ -391,17 +391,13 @@
         return { ...match };
       }
 
-      undo() { return this._undoRaw(); }
-
       history(opts = {}) {
         return opts.verbose ? this._history.map(s => ({ ...s.move })) : this._history.map(s => s.move.san);
       }
 
       in_checkmate() { return this.in_check() && this._genAllLegalRaw().length === 0; }
       in_stalemate() { return !this.in_check() && this._genAllLegalRaw().length === 0; }
-      in_threefold_repetition() { return false; }
       in_draw() { return this.in_stalemate() || this._halfmove >= 100; }
-      game_over() { return this._genAllLegalRaw().length === 0 || this._halfmove >= 100; }
 
       load_pgn(pgn) {
         this._headers = {};
@@ -426,14 +422,13 @@
         while (/\([^()]*\)/.test(body)) body = body.replace(/\([^()]*\)/g, ' ');
         body = body.replace(/\$\d+/g, ' ');
         body = body.replace(/\d+\.(\.\.)?/g, ' ');
-        body = body.replace(/\b(1-0|0-1|1\/2-1\/2|\*)\b/g, ' ');
 
         const tokens = body.trim().split(/\s+/).filter(Boolean);
         let played = 0;
         for (const tok of tokens) {
-          const mv = this.move(tok);
-          if (mv) played++;
-          else { if (tok !== '*') this.badToken = tok; break; }
+          if (/^(1-0|0-1|1\/2-1\/2|\*)$/.test(tok)) break; // result: the game ends here
+          if (!this.move(tok)) { this.badToken = tok; break; }
+          played++;
         }
         return played > 0;
       }

@@ -1,19 +1,30 @@
-
 const DAY = 864e5;
 ['e4 e5 Nf3 Nc6 Bb5 a6 Ba4 Nf6 O-O Be7','e4 e5 Nf3 Nc6 Bc4 Bc5 c3 Nf6 d3 d6','e4 c5 Nf3 d6 d4 cxd4 Nxd4 Nf6 Nc3 a6','e4 c5 Nf3 Nc6 d4 cxd4 Nxd4 Nf6 Nc3 e5','e4 e6 d4 d5 Nc3 Nf6 Bg5 Be7','e4 c6 d4 d5 Nc3 dxe4 Nxe4 Bf5','d4 d5 c4 e6 Nc3 Nf6 Bg5 Be7','d4 d5 c4 c6 Nf3 Nf6 Nc3 dxc4','d4 Nf6 c4 g6 Nc3 Bg7 e4 d6 Nf3 O-O','d4 d5 Bf4 Nf6 e3 c5 c3 Nc6'].forEach(line => {
   let key = '', name = 'Opening';
   line.split(' ').forEach(san => { key = (key + ' ' + san).trim(); name = OPENING_BOOK[key] || (OPENING_BOOK[key] = name); });
 });
 function phaseCounts() {
-  const me = (localStorage.getItem('kr_last_user') || '').toLowerCase();
-  const mine = state.gameMeta.white.toLowerCase() === me ? 'w' : state.gameMeta.black.toLowerCase() === me ? 'b' : null;
   const out = { opening: 0, middlegame: 0, endgame: 0 };
-  state.analysis.forEach((a, i) => {
-    if (!a || !['mistake', 'miss', 'blunder'].includes(a.classification) || (mine && state.moves[i].color !== mine)) return;
+  myErrors().forEach(({ i }) => {
     const pieces = state.fens[i].split(' ')[0].replace(/[^qrbn]/gi, '').length;
     out[pieces <= 6 ? 'endgame' : i < 20 ? 'opening' : 'middlegame']++;
   });
   return out;
+}
+function tacticCounts() {
+  const out = {};
+  myErrors().forEach(({ a, i }) => {
+    const sign = state.moves[i].color === 'w' ? 1 : -1;
+    const best = (a.bestMove && a.bestMove.san) || '', reply = (a.afterLine && a.afterLine[0] && a.afterLine[0].san) || '';
+    const kind = a.evalAfter * sign <= -90000 ? 'allowed mate' : a.evalBefore * sign >= 90000 ? 'missed mate'
+      : reply.includes('x') ? 'allowed a capture' : best.includes('x') ? 'missed a capture' : best.includes('+') ? 'missed a check' : 'positional';
+    out[kind] = (out[kind] || 0) + 1;
+  });
+  return out;
+}
+function myErrors() {
+  return state.analysis.map((a, i) => ({ a, i }))
+    .filter(({ a, i }) => a && ['mistake', 'miss', 'blunder'].includes(a.classification) && isMyMove(i));
 }
 function openVault(v) {
   const c = new Chess(v.fenBefore);
@@ -23,6 +34,11 @@ function openVault(v) {
   document.getElementById('analysisBanner').classList.add('hidden');
   Object.assign(state, { moves: [mv], fens: [v.fenBefore, c.fen()], currentPly: 1, spent: [], pgn: '', playReviewMode: false, flipped: mv.color === 'b', drillId: v.id,
     analysis: [{ evalBefore: v.evalBefore, evalAfter: v.evalBefore, bestMove: v.bestMove, classification: v.classification, comment: 'Find a stronger move.' }] });
+  // Show the players from the game this puzzle came from
+  const [white, black] = v.title.split(' vs ');
+  Object.assign(state.gameMeta, { white: white || 'White', black: black || 'Black', whiteRating: '', blackRating: '' });
+  state.whiteAccuracy = state.blackAccuracy = null;
+  document.getElementById('headerSubtitle').textContent = v.title;
   startRetryMode(); setTab('review'); renderAll();
 }
 function gradeVault(ok) {
@@ -44,10 +60,10 @@ function engineReply() {
   e.history.push({ from: m.from, to: m.to, san: m.san, fenAfter: c.fen(), color, moveNum });
   e.idx++; playSound('move'); renderBoard(); evaluateExplorePosition();
 }
-function listGames(text) {
+function listGames(games) {
   const box = document.getElementById('extraGames');
   box.innerHTML = '';
-  text.trim().split(/\r?\n\s*\n(?=\[Event )/).filter(Boolean).forEach(pgn => {
+  games.forEach(pgn => {
     const tag = k => (pgn.match(new RegExp(`\\[${k} "([^"]*)"`)) || [])[1] || '?';
     const b = document.createElement('button');
     b.className = 'move-cell text-left';
@@ -55,6 +71,7 @@ function listGames(text) {
     b.onclick = () => loadGameFromPgn(pgn);
     box.appendChild(b);
   });
+  box.scrollIntoView({ behavior: 'smooth', block: 'center' });
 }
 function renderStats() {
   const total = {}, openings = {};
@@ -86,12 +103,14 @@ window.addEventListener('load', () => {
     state.vsEngine = turn === 'w' ? 'b' : 'w';
     showToast('Your move. The engine will reply.');
   });
-  on('xFile', 'change', async e => e.target.files[0] && listGames(await e.target.files[0].text()));
+  on('xFile', 'change', async e => e.target.files[0] && listGames(splitPgn(await e.target.files[0].text())));
   on('xLichess', 'click', async () => {
+    const user = document.getElementById('xUser').value.trim();
     try {
-      const r = await fetch(`https://lichess.org/api/games/user/${encodeURIComponent(document.getElementById('xUser').value.trim())}?max=20&clocks=true`);
+      const r = await fetch(`https://lichess.org/api/games/user/${encodeURIComponent(user)}?max=20&clocks=true`);
       if (!r.ok) throw 0;
-      listGames(await r.text());
+      try { localStorage.setItem('kr_lichess_user', user); } catch (_) {}
+      listGames(splitPgn(await r.text()));
     } catch (_) { showToast('Could not get Lichess games.'); }
   });
   on('xDue', 'click', () => {
@@ -122,34 +141,9 @@ window.addEventListener('load', () => {
   document.querySelectorAll('[data-tab="import"],[data-rail-tab="import"],#btnOpenImportTop,#btnOpenImportRail').forEach(b => b.addEventListener('click', renderStats));
   renderStats();
 
-  // Keep Stockfish depth slider, label, and runtime value in sync on initial load
-  const dSlider = document.getElementById('sfDepthSlider');
-  const dVal = document.getElementById('sfDepthValue');
-  if (dSlider && dVal) {
-    const savedDepth = state && state.settings && parseInt(state.settings.sfDepth, 10);
-    const depth = savedDepth || parseInt(dSlider.value, 10) || 16;
-    dSlider.value = String(depth);
-    dVal.textContent = `d${depth}`;
-    window.KR_SF_DEPTH = depth;
-  }
-
   if ('serviceWorker' in navigator) navigator.serviceWorker.register('./sw.js').catch(() => {});
 });
 
-function tacticCounts() {
-  const out = {};
-  const me = (localStorage.getItem('kr_last_user') || '').toLowerCase();
-  const mine = state.gameMeta.white.toLowerCase() === me ? 'w' : state.gameMeta.black.toLowerCase() === me ? 'b' : null;
-  state.analysis.forEach((a, i) => {
-    if (!a || !['mistake', 'miss', 'blunder'].includes(a.classification) || (mine && state.moves[i].color !== mine)) return;
-    const sign = state.moves[i].color === 'w' ? 1 : -1;
-    const best = (a.bestMove && a.bestMove.san) || '', reply = (a.afterLine && a.afterLine[0] && a.afterLine[0].san) || '';
-    const kind = a.evalAfter * sign <= -90000 ? 'allowed mate' : a.evalBefore * sign >= 90000 ? 'missed mate'
-      : reply.includes('x') ? 'allowed a capture' : best.includes('x') ? 'missed a capture' : best.includes('+') ? 'missed a check' : 'positional';
-    out[kind] = (out[kind] || 0) + 1;
-  });
-  return out;
-}
 let openingCount = Object.keys(OPENING_BOOK).length;
 async function loadOpenings() {
   for (const f of 'abcde') {
@@ -208,15 +202,14 @@ const WIRE_SHAPES = {
 const CLASSIC_PIECES = { ...PIECE_SVGS };
 
 // Captured pieces: Option B solid silhouettes in Retro, Classic pieces in Classic
-window.capturedIcon = function capturedIcon(code) {
+function capturedIcon(code) {
   const color = code[0];
   if (document.documentElement.classList.contains('retro') && WIRE_SHAPES[code[1]]) {
     const fill = color === 'w' ? '#ffc266' : '#5dff92';
     return `<svg viewBox="0 0 45 45" class="cap-icon cap-${color} cap-solid" fill="${fill}" stroke="${fill}" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round"><path d="${WIRE_SHAPES[code[1]][0]}M10 39H35L32 35H13Z"/></svg>`;
   }
-  const base = CLASSIC_PIECES[code] || PIECE_SVGS[code];
-  return base.replace('class="piece-svg"', `class="cap-icon cap-${color}"`);
-};
+  return CLASSIC_PIECES[code].replace('class="piece-svg"', `class="cap-icon cap-${color}"`);
+}
 
 function usePieces() {
   const wire = document.documentElement.classList.contains('retro');
@@ -228,7 +221,7 @@ function usePieces() {
     }
   }
   renderBoard();
-  if (typeof renderPlayerBars === 'function') renderPlayerBars();
+  renderPlayerBars();
 }
 window.addEventListener('load', () => {
   usePieces();
