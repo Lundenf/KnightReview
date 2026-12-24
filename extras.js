@@ -165,6 +165,7 @@ window.addEventListener('load', () => {
   const label = () => b.textContent = document.documentElement.classList.contains('retro') ? 'Theme: Retro amber' : 'Theme: Classic';
   b.onclick = () => {
     const on = document.documentElement.classList.toggle('retro');
+    document.documentElement.classList.toggle('themed', on);
     try { localStorage.setItem('kr_theme', on ? 'retro' : 'classic'); } catch (_) {}
     label();
   };

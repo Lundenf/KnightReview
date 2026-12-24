@@ -26,3 +26,12 @@ html.retro [data-action="hint"][data-action].hint-on * { color: #0d0702 !importa
 html.retro .arrow-layer line { stroke: #4de1ff; opacity: .95; }
 html.retro .arrow-layer marker path { fill: #4de1ff; }
 .move-badge { font-family: system-ui, sans-serif !important; font-size-adjust: none !important; font-size: clamp(11px, 3.4vw, 18px) !important; font-weight: 900 !important; line-height: 1; color: #fff !important; }
+
+/* 2.7: "themed" is set for any app-wide theme, "retro" is this one */
+html.themed div:has(> #themeSwatches) { display: none; }
+html.retro input { accent-color: #ffa552; }
+html.retro.themed .km-pill.active { background: #ffa552 !important; color: #0d0702 !important; }
+html.retro.themed [style*="background:#"] { color: #0d0702 !important; }
+html.retro.themed :is(.engine-line-tag, .motif-pill) { background: #0d0702 !important; color: #ffe0b8 !important; border: 1px solid #ffa552 !important; font-size: 12px; }
+html.retro.themed .motif-pill.danger { color: #ff8a75 !important; border-color: #ff8a75 !important; }
+#topCaptured, #bottomCaptured { font-family: system-ui, sans-serif !important; font-size-adjust: none !important; font-size: 17px !important; line-height: 20px; height: 20px; }
