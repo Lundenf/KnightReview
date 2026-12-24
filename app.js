@@ -1,4 +1,4 @@
-const APP_VERSION = '3.2';
+const APP_VERSION = '4.0';
 // =========================================================================
     // 1. INLINE SVG CHESS PIECES (Staunton/Neo-inspired crisp vectors)
     // =========================================================================
@@ -84,24 +84,15 @@ const APP_VERSION = '3.2';
     // =========================================================================
     const ICONS = {
       'bar-chart-3': '<path d="M3 3v16a2 2 0 0 0 2 2h16"/><path d="M18 17V9"/><path d="M13 17V5"/><path d="M8 17v-3"/>',
-      'chevron-left': '<path d="m15 18-6-6 6-6"/>',
-      'chevron-right': '<path d="m9 18 6-6-6-6"/>',
-      'chevrons-left': '<path d="m11 17-5-5 5-5"/><path d="m18 17-5-5 5-5"/>',
-      'chevrons-right': '<path d="m6 17 5-5-5-5"/><path d="m13 17 5-5-5-5"/>',
-      'copy': '<rect width="14" height="14" x="8" y="8" rx="2" ry="2"/><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"/>',
-      'download': '<path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" x2="12" y1="15" y2="3"/>',
       'lightbulb': '<path d="M15 14c.2-1 .7-1.7 1.5-2.5 1-.9 1.5-2.2 1.5-3.5A6 6 0 0 0 6 8c0 1 .2 2.2 1.5 3.5.7.7 1.3 1.5 1.5 2.5"/><path d="M9 18h6"/><path d="M10 22h4"/>',
       'list': '<path d="M3 12h.01"/><path d="M3 18h.01"/><path d="M3 6h.01"/><path d="M8 12h13"/><path d="M8 18h13"/><path d="M8 6h13"/>',
       'pause': '<rect x="14" y="4" width="4" height="16" rx="1"/><rect x="6" y="4" width="4" height="16" rx="1"/>',
-      'play': '<polygon points="6 3 20 12 6 21 6 3"/>',
       'repeat': '<path d="m17 2 4 4-4 4"/><path d="M3 11v-1a4 4 0 0 1 4-4h14"/><path d="m7 22-4-4 4-4"/><path d="M21 13v1a4 4 0 0 1-4 4H3"/>',
-      'settings': '<path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z"/><circle cx="12" cy="12" r="3"/>',
-      'share': '<path d="M4 12v8a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8"/><polyline points="16 6 12 2 8 6"/><line x1="12" x2="12" y1="2" y2="15"/>',
       'sparkles': '<path d="M9.937 15.5A2 2 0 0 0 8.5 14.063l-6.135-1.582a.5.5 0 0 1 0-.962L8.5 9.936A2 2 0 0 0 9.937 8.5l1.582-6.135a.5.5 0 0 1 .963 0L14.063 8.5A2 2 0 0 0 15.5 9.937l6.135 1.581a.5.5 0 0 1 0 .964L15.5 14.063a2 2 0 0 0-1.437 1.437l-1.582 6.135a.5.5 0 0 1-.963 0z"/><path d="M20 3v4"/><path d="M22 5h-4"/><path d="M4 17v2"/><path d="M5 18H3"/>',
       'target': '<circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="6"/><circle cx="12" cy="12" r="2"/>',
-      'user-plus': '<path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><line x1="19" x2="19" y1="8" y2="14"/><line x1="22" x2="16" y1="11" y2="11"/>',
-      'volume-2': '<path d="M11 4.702a.705.705 0 0 0-1.203-.498L6.413 7.587A1.4 1.4 0 0 1 5.416 8H3a1 1 0 0 0-1 1v6a1 1 0 0 0 1 1h2.416a1.4 1.4 0 0 1 .997.413l3.383 3.384A.705.705 0 0 0 11 19.298z"/><path d="M16 9a5 5 0 0 1 0 6"/><path d="M19.364 18.364a9 9 0 0 0 0-12.728"/>',
-      'volume-x': '<path d="M11 4.702a.705.705 0 0 0-1.203-.498L6.413 7.587A1.4 1.4 0 0 1 5.416 8H3a1 1 0 0 0-1 1v6a1 1 0 0 0 1 1h2.416a1.4 1.4 0 0 1 .997.413l3.383 3.384A.705.705 0 0 0 11 19.298z"/><line x1="22" x2="16" y1="9" y2="15"/><line x1="16" x2="22" y1="9" y2="15"/>'
+      'arrow-left': '<path d="m12 19-7-7 7-7"/><path d="M19 12H5"/>',
+      'arrow-right': '<path d="M5 12h14"/><path d="m12 5 7 7-7 7"/>',
+      'ellipsis': '<circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/><circle cx="5" cy="12" r="1"/>'
     };
 
     // Swap every <i data-lucide="name"> for its inline SVG
@@ -265,27 +256,23 @@ const APP_VERSION = '3.2';
       toastTimer = setTimeout(() => el.classList.remove('show'), 2600);
     }
 
-    function setTab(tabName) {
-      document.querySelectorAll('.tab-btn').forEach(btn => {
-        btn.classList.toggle('active', btn.dataset.tab === tabName);
+    function setTab(tab) {
+      document.body.dataset.tab = tab;
+      document.querySelectorAll('.tabs [data-tab]').forEach(btn => {
+        if (btn.dataset.tab === tab) btn.setAttribute('aria-current', 'page');
+        else btn.removeAttribute('aria-current');
       });
-      document.querySelectorAll('.duo-rail-tab').forEach(btn => {
-        btn.classList.toggle('active', btn.dataset.railTab === tabName);
-      });
-      ['review', 'moves', 'summary', 'import'].forEach(t => {
-        const el = document.getElementById('tab-' + t);
-        if (!el) return;
-        if (t === tabName) {
-          el.classList.remove('hidden');
-          el.classList.add('flex');
-        } else {
-          el.classList.add('hidden');
-          el.classList.remove('flex');
-        }
-      });
-      if (tabName === 'summary') {
-        setTimeout(() => renderCharts(), 50);
-      }
+      document.getElementById('main').scrollTop = 0;
+      document.querySelector('.col-side').scrollTop = 0;
+      if (tab === 'stats' || tab === 'practice') renderStats();
+      if (tab === 'practice') renderMistakeVault();
+      renderCharts();
+      scrollMoveIntoView();
+    }
+
+    function setListView(view) {
+      document.body.dataset.list = view;
+      document.querySelectorAll('[data-list-view]').forEach(b => b.classList.toggle('active', b.dataset.listView === view));
     }
 
     function squareToCoords(sq, flipped) {
@@ -317,8 +304,8 @@ const APP_VERSION = '3.2';
       });
       const diff = wMat - bMat;
       return {
-        whiteText: wCap.join('') + (diff > 0 ? `<span class="ml-1">+${diff}</span>` : ''),
-        blackText: bCap.join('') + (diff < 0 ? `<span class="ml-1">+${Math.abs(diff)}</span>` : '')
+        whiteText: wCap.join('') + (diff > 0 ? `<span class="dim">+${diff}</span>` : ''),
+        blackText: bCap.join('') + (diff < 0 ? `<span class="dim">+${Math.abs(diff)}</span>` : '')
       };
     }
 
@@ -453,9 +440,6 @@ const APP_VERSION = '3.2';
         state.flipped = false;
       }
 
-      document.getElementById('headerSubtitle').textContent =
-        `${state.gameMeta.white} vs ${state.gameMeta.black}`;
-
       renderAll();
       setTab('review');
       runFullAnalysis();
@@ -497,7 +481,6 @@ const APP_VERSION = '3.2';
     }
 
     function renderBoard() {
-      updateReturnButton();
       const boardEl = document.getElementById('chessBoard');
       const arrowEl = document.getElementById('arrowLayer');
       boardEl.innerHTML = '';
@@ -581,7 +564,7 @@ const APP_VERSION = '3.2';
           const piece = boardState[r][c];
           if (piece) {
             const wrap = document.createElement('div');
-            wrap.className = 'w-full h-full flex items-center justify-center';
+            wrap.className = 'piece';
             wrap.innerHTML = PIECE_SVGS[piece.color + piece.type];
             sqEl.appendChild(wrap);
           }
@@ -680,8 +663,9 @@ const APP_VERSION = '3.2';
       const fillTop = document.getElementById('evalFillTop');
       const fillBot = document.getElementById('evalFillBottom');
       fillTop.style.height = `${Math.max(4, Math.min(96, topPct))}%`;
-      fillTop.style.background = state.flipped ? '#f0f0f0' : '#2b2926';
-      fillBot.style.background = state.flipped ? '#2b2926' : '#f0f0f0';
+      const white = 'var(--eval-white)', black = 'var(--eval-black)';
+      fillTop.style.background = state.flipped ? white : black;
+      fillBot.style.background = state.flipped ? black : white;
 
       const scoreText = formatEval(cp);
       const topEl = document.getElementById('evalScoreTop');
@@ -694,8 +678,8 @@ const APP_VERSION = '3.2';
         topEl.textContent = state.flipped ? '' : scoreText;
         botEl.textContent = state.flipped ? scoreText : '';
       }
-      botEl.style.color = state.flipped ? '#f5f5f5' : '#262421';
-      topEl.style.color = state.flipped ? '#262421' : '#f5f5f5';
+      botEl.style.color = state.flipped ? white : black;
+      topEl.style.color = state.flipped ? black : white;
     }
 
     function renderPlayerBars() {
@@ -704,28 +688,19 @@ const APP_VERSION = '3.2';
       const wAcc = state.whiteAccuracy !== null ? `${state.whiteAccuracy.toFixed(1)}%` : '--%';
       const bAcc = state.blackAccuracy !== null ? `${state.blackAccuracy.toFixed(1)}%` : '--%';
 
-      const whiteInfo = { name: state.gameMeta.white, rating: state.gameMeta.whiteRating, acc: wAcc, cap: cap.whiteText, letter: 'W', bg: '#f0f0f0', fg: '#262421' };
-      const blackInfo = { name: state.gameMeta.black, rating: state.gameMeta.blackRating, acc: bAcc, cap: cap.blackText, letter: 'B', bg: '#3b3733', fg: '#d4d2cf' };
+      const whiteInfo = { side: 'w', name: state.gameMeta.white, rating: state.gameMeta.whiteRating, acc: wAcc, cap: cap.whiteText };
+      const blackInfo = { side: 'b', name: state.gameMeta.black, rating: state.gameMeta.blackRating, acc: bAcc, cap: cap.blackText };
 
-      const top = state.flipped ? whiteInfo : blackInfo;
-      const bot = state.flipped ? blackInfo : whiteInfo;
-
-      document.getElementById('topPlayerName').textContent = top.name;
-      document.getElementById('topPlayerRating').textContent = top.rating ? `(${top.rating})` : '';
-      document.getElementById('topAccuracyBadge').textContent = top.acc;
-      document.getElementById('topCaptured').innerHTML = top.cap;
-      const ta = document.getElementById('topPlayerAvatar');
-      ta.textContent = top.letter; ta.style.background = top.bg; ta.style.color = top.fg;
-
-      document.getElementById('bottomPlayerName').textContent = bot.name;
-      document.getElementById('bottomPlayerRating').textContent = bot.rating ? `(${bot.rating})` : '';
-      document.getElementById('bottomAccuracyBadge').textContent = bot.acc;
-      document.getElementById('bottomCaptured').innerHTML = bot.cap;
-      const ba = document.getElementById('bottomPlayerAvatar');
-      ba.textContent = bot.letter; ba.style.background = bot.bg; ba.style.color = bot.fg;
+      [['top', state.flipped ? whiteInfo : blackInfo], ['bottom', state.flipped ? blackInfo : whiteInfo]].forEach(([pos, p]) => {
+        document.getElementById(pos + 'PlayerBar').dataset.side = p.side;
+        document.getElementById(pos + 'PlayerName').textContent = p.name;
+        document.getElementById(pos + 'PlayerRating').textContent = p.rating;
+        document.getElementById(pos + 'AccuracyBadge').textContent = p.acc;
+        document.getElementById(pos + 'Captured').innerHTML = p.cap;
+      });
 
       document.getElementById('openingNameLabel').textContent = state.gameMeta.opening;
-      document.getElementById('gameResultBadge').textContent = state.gameMeta.result;
+      document.getElementById('gameResultBadge').textContent = state.gameMeta.result === '*' ? '' : state.gameMeta.result;
 
       document.getElementById('revWhiteAcc').textContent = state.whiteAccuracy !== null ? state.whiteAccuracy.toFixed(1) : '--';
       document.getElementById('revBlackAcc').textContent = state.blackAccuracy !== null ? state.blackAccuracy.toFixed(1) : '--';
@@ -1033,20 +1008,20 @@ const APP_VERSION = '3.2';
       const games = loadJsonLS(LS_GAMES_KEY, []);
       if (count) count.textContent = `${games.length} saved`;
       if (!games.length) {
-        list.innerHTML = '<div class="text-[11px] text-[#9e9b97] text-center py-2">Reviewed games appear here automatically.</div>';
+        list.innerHTML = '<div class="empty">Games you review are saved here.</div>';
         return;
       }
       list.innerHTML = '';
       games.forEach((g, idx) => {
         const row = document.createElement('div');
-        row.className = 'flex items-center justify-between gap-2 bg-[#312e2b] rounded-lg px-2.5 py-1.5';
+        row.className = 'item';
         const accTxt = (g.whiteAcc !== null && g.blackAcc !== null) ? `${g.whiteAcc.toFixed(0)}% / ${g.blackAcc.toFixed(0)}%` : g.result;
         row.innerHTML = `
-          <button type="button" class="flex-1 text-left min-w-0">
-            <div class="text-xs font-bold text-white truncate">${g.white} vs ${g.black}</div>
-            <div class="text-[10px] text-[#9e9b97]">${accTxt} • ${g.result}</div>
+          <button type="button">
+            <span>${g.white} vs ${g.black}</span><span class="end">${g.result === '*' ? '' : g.result}</span>
+            <span class="dim">${g.opening || ''}</span><span class="end dim">${accTxt}</span>
           </button>
-          <button type="button" class="text-[#9e9b97] hover:text-white text-xs px-1" title="Remove">&times;</button>
+          <button type="button" class="remove" aria-label="Remove ${g.white} vs ${g.black}">&times;</button>
         `;
         row.children[0].addEventListener('click', () => {
           loadGameFromPgn(g.pgn, { white: g.white, black: g.black, result: g.result });
@@ -1062,6 +1037,11 @@ const APP_VERSION = '3.2';
       });
     }
 
+    function dueLabel(due) {
+      const days = Math.ceil(((due || 0) - Date.now()) / 864e5);
+      return days <= 0 ? 'Due now' : days === 1 ? 'Due tomorrow' : `Due in ${days} days`;
+    }
+
     function renderMistakeVault() {
       const list = document.getElementById('mistakeVaultList');
       const count = document.getElementById('vaultCountLabel');
@@ -1069,23 +1049,20 @@ const APP_VERSION = '3.2';
       const vault = loadJsonLS(LS_VAULT_KEY, []);
       if (count) count.textContent = `${vault.length} saved`;
       if (!vault.length) {
-        list.innerHTML = '<div class="text-[11px] text-[#9e9b97] text-center py-2">Mistakes &amp; blunders are saved here for re-drilling.</div>';
+        list.innerHTML = '<div class="empty">Your mistakes from reviewed games are saved here.</div>';
         return;
       }
       list.innerHTML = '';
       vault.forEach((v, idx) => {
         const meta = CLASS_META[v.classification] || CLASS_META.mistake;
         const row = document.createElement('div');
-        row.className = 'flex items-center justify-between gap-2 bg-[#312e2b] rounded-lg px-2.5 py-1.5';
+        row.className = 'item';
         row.innerHTML = `
-          <button type="button" class="flex-1 flex items-center gap-2 text-left min-w-0">
-            <span class="w-4 h-4 rounded-full flex items-center justify-center text-[9px] font-black text-white shrink-0" style="background:${meta.color}">${meta.symbol}</span>
-            <div class="min-w-0">
-              <div class="text-[11px] font-bold text-white truncate">${v.moveNum}${v.color === 'b' ? '...' : '.'}${clean(v.playedSan)} · ${meta.label}</div>
-              <div class="text-[9.5px] text-[#9e9b97] truncate">${clean(v.title)}</div>
-            </div>
+          <button type="button">
+            <span>${v.moveNum}${v.color === 'b' ? '...' : '.'} ${clean(v.playedSan)}</span><span class="end q" data-cls="${v.classification}">${meta.label}</span>
+            <span class="dim">${clean(v.title)}</span><span class="end dim">${dueLabel(v.due)}</span>
           </button>
-          <button type="button" class="text-[#9e9b97] hover:text-white text-xs px-1" title="Remove">&times;</button>
+          <button type="button" class="remove" aria-label="Remove this mistake">&times;</button>
         `;
         row.children[0].addEventListener('click', () => {
           openVault(v);
@@ -1121,7 +1098,7 @@ const APP_VERSION = '3.2';
       document.querySelectorAll('#numLinesButtons [data-num-lines]').forEach(btn => {
         btn.classList.toggle('active', parseInt(btn.dataset.numLines, 10) === (s.numLines || 1));
       });
-      document.querySelectorAll('#themeSwatches .theme-swatch').forEach(btn => {
+      document.querySelectorAll('#themeSwatches .btn').forEach(btn => {
         btn.classList.toggle('active', btn.dataset.theme === s.theme);
       });
       renderEngineLines();
@@ -1134,10 +1111,7 @@ const APP_VERSION = '3.2';
       const overlay = document.getElementById('promoOverlay');
       if (!overlay) { onPick('q'); return; }
       const pieces = ['q', 'r', 'b', 'n'];
-      overlay.innerHTML = `<div class="promo-card">
-        <div class="text-[11px] font-extrabold text-white mb-2">Choose Promotion</div>
-        <div class="flex gap-1.5">${pieces.map(p => `<button type="button" class="promo-btn" data-promo="${p}">${PIECE_SVGS[color + p]}</button>`).join('')}</div>
-      </div>`;
+      overlay.innerHTML = `<div class="promo-card">${pieces.map(p => `<button type="button" class="promo-btn" data-promo="${p}" aria-label="Promote to ${PIECE_NAMES[p]}">${PIECE_SVGS[color + p]}</button>`).join('')}</div>`;
       overlay.classList.remove('hidden');
       overlay.querySelectorAll('[data-promo]').forEach(btn => {
         btn.addEventListener('click', e => {
@@ -1156,24 +1130,21 @@ const APP_VERSION = '3.2';
     }
 
     function renderCoachPanel() {
-      let badgeText = 'Start';
-      let badgeColor = '#81b64c';
+      let quality = '';
       let headline = state.moves.length ? 'Ready to review' : 'No game loaded';
       let text = state.moves.length
         ? 'Tap Next or pick any move to see engine insights.'
-        : 'Tap Import to load a game from Chess.com, paste a PGN, or move pieces on the board to explore.';
+        : 'Open Games to load one, or move the pieces to explore.';
       let evalStr = '0.0';
       let showActions = false;
       let showRetryBtn = true;
       let showHintBtn = true;
       let showNextBtn = false;
       let showExitBtn = false;
-      let nextBtnLabel = 'Next Mistake';
+      let nextBtnLabel = 'Next mistake';
 
       if (state.explore.active) {
         const step = state.explore.idx >= 0 ? state.explore.history[state.explore.idx] : null;
-        badgeText = 'LAB';
-        badgeColor = '#26a69a';
         headline = step ? `Exploring ${step.san}` : 'Analysis Board';
         if (state.explore.analyzing) {
           text = 'Analyzing your variation with Stockfish...';
@@ -1194,13 +1165,11 @@ const APP_VERSION = '3.2';
         showRetryBtn = false;
         showHintBtn = false;
         showNextBtn = true;
-        nextBtnLabel = 'Back to Game';
+        nextBtnLabel = 'Back to game';
         showExitBtn = state.explore.idx >= 0;
       } else if (state.playReviewMode && state.playReviewDone) {
         const total = state.playReviewQueue.length;
         const solved = state.playReviewQueue.filter(p => state.playReviewSolved[p]).length;
-        badgeText = '★';
-        badgeColor = '#81b64c';
         headline = `Practice Complete (${solved}/${total})`;
         text = solved === total && total > 0
           ? 'Perfect run! You found every stronger move in this game.'
@@ -1218,28 +1187,24 @@ const APP_VERSION = '3.2';
         if (info) {
           const meta = CLASS_META[info.classification] || CLASS_META.good;
           const sideToMove = move.color === 'w' ? 'White' : 'Black';
-          badgeText = meta.symbol;
-          badgeColor = meta.color;
           if (state.playReviewMode) {
             const total = state.playReviewQueue.length;
             const posLabel = `${state.playReviewIdx + 1}/${total}`;
             if (state.retryFeedback === 'correct') {
-              badgeText = '✓';
-              badgeColor = '#81b64c';
               headline = `Found it! (${posLabel})`;
               text = `${info.bestMove ? info.bestMove.san : 'That'} is the engine's top move instead of ${move.san}.`;
               showRetryBtn = false;
               showHintBtn = false;
-              nextBtnLabel = state.playReviewIdx + 1 < total ? 'Next Mistake' : 'Finish';
+              nextBtnLabel = state.playReviewIdx + 1 < total ? 'Next' : 'Finish';
             } else {
               headline = `Play ${sideToMove} (${posLabel})`;
               if (state.retryFeedback === 'game_mistake') {
                 text = `That's the ${meta.label.toLowerCase()} played in the game (${move.san}). Try finding a stronger move!`;
               } else if (state.retryFeedback === 'wrong') {
-                const hintNudge = state.playReviewAttempts >= 2 ? ' Need a nudge? Tap Show Best.' : '';
+                const hintNudge = state.playReviewAttempts >= 2 ? ' Need a nudge? Show the best move.' : '';
                 text = `${state.retryLastSan || 'That move'} isn't the best move. Try again!${hintNudge}`;
               } else if (state.retryFeedback === 'hint') {
-                text = `Hint shown with the green arrow. Tap the piece to play the best move!`;
+                text = 'The arrow shows the best move. Play it on the board!';
               } else {
                 text = `Move ${Math.ceil(state.currentPly / 2)} was a ${meta.label.toLowerCase()} (${move.san}). Tap a piece on the board to find the better move!`;
               }
@@ -1252,7 +1217,8 @@ const APP_VERSION = '3.2';
             showNextBtn = true;
             showExitBtn = true;
           } else {
-            headline = `${move.san} is ${meta.label}`;
+            headline = `${moveNo(state.currentPly - 1)}${move.color === 'b' ? '...' : '.'} ${move.san}`;
+            quality = info.classification;
             if (state.retryFeedback === 'correct') {
               text = `Awesome! ${info.bestMove ? info.bestMove.san : 'That move'} beats ${move.san} here!`;
             } else if (state.retryMode) {
@@ -1264,7 +1230,7 @@ const APP_VERSION = '3.2';
             } else {
               text = info.comment;
             }
-            evalStr = formatEval(info.evalAfter);
+            evalStr = `${meta.label}, ${formatEval(info.evalAfter)}`;
             showActions = ['inaccuracy', 'mistake', 'miss', 'blunder'].includes(info.classification);
           }
         } else {
@@ -1273,48 +1239,26 @@ const APP_VERSION = '3.2';
         }
       }
 
-      // Sync both mobile inline bubble and desktop card
-      ['', 'Desk'].forEach(suffix => {
-        const pill = document.getElementById('coachBadgePill' + suffix);
-        const head = document.getElementById('coachHeadline' + suffix);
-        const body = document.getElementById('coachText' + suffix);
-        const ev = document.getElementById('coachEvalChip' + suffix);
-        const row = document.getElementById('coachActionRow' + suffix);
-        const retryBtn = document.getElementById((suffix ? 'btnRetryMoveDesk' : 'btnRetryMove'));
-        const hintBtn = document.getElementById((suffix ? 'btnShowBestLineDesk' : 'btnShowBestLine'));
-        const nextBtn = document.getElementById((suffix ? 'btnNextMistakeDesk' : 'btnNextMistake'));
-        const exitBtn = document.getElementById((suffix ? 'btnExitPlayReviewDesk' : 'btnExitPlayReview'));
-        if (!pill) return;
-        pill.textContent = badgeText;
-        pill.style.backgroundColor = badgeColor;
-        head.textContent = headline;
-        body.textContent = text;
-        ev.textContent = evalStr;
-        row.classList.toggle('hidden', !showActions);
-        if (retryBtn) retryBtn.classList.toggle('hidden', !showRetryBtn);
-        if (hintBtn) hintBtn.classList.toggle('hidden', !showHintBtn);
-        if (nextBtn) {
-          nextBtn.classList.toggle('hidden', !showNextBtn);
-          nextBtn.textContent = nextBtnLabel;
-        }
-        if (exitBtn) {
-          exitBtn.classList.toggle('hidden', !showExitBtn);
-          exitBtn.textContent = state.explore.active ? 'Undo' : 'Exit';
-        }
-      });
+      const show = (id, on) => document.getElementById(id).classList.toggle('hidden', !on);
+      document.getElementById('coachHeadline').textContent = headline;
+      document.getElementById('coachText').textContent = text;
+      const chip = document.getElementById('coachEvalChip');
+      chip.textContent = evalStr;
+      chip.dataset.cls = quality;
+      document.getElementById('coachActionRow').inert = !showActions;
+      show('coachActionRow', showActions);
+      show('btnRetryMove', showRetryBtn);
+      show('btnShowBestLine', showHintBtn);
+      show('btnNextMistake', showNextBtn);
+      show('btnExitPlayReview', showExitBtn);
+      document.getElementById('btnNextMistake').textContent = nextBtnLabel;
+      document.getElementById('btnExitPlayReview').textContent = state.explore.active ? 'Undo' : 'Exit';
 
-      // Render plain-English tactical motif tags (hidden during pre-move retry)
-      const motifContainers = [document.getElementById('coachMotifs'), document.getElementById('coachMotifsDesk')].filter(Boolean);
-      if (state.currentPly > 0 && !state.retryMode && !state.explore.active && state.analysis[state.currentPly - 1]) {
-        const motifs = detectTacticalMotifs(state.fens[state.currentPly - 1], state.moves[state.currentPly - 1], state.analysis[state.currentPly - 1]);
-        const motifHtml = motifs.map(m => `<span class="motif-pill ${m.kind}">${m.label}</span>`).join('');
-        motifContainers.forEach(c => {
-          c.innerHTML = motifHtml;
-          c.classList.toggle('hidden', motifs.length === 0);
-        });
-      } else {
-        motifContainers.forEach(c => { c.innerHTML = ''; c.classList.add('hidden'); });
-      }
+      // Plain-English tactical motif tags (hidden during pre-move retry)
+      const motifs = state.currentPly > 0 && !state.retryMode && !state.explore.active && state.analysis[state.currentPly - 1]
+        ? detectTacticalMotifs(state.fens[state.currentPly - 1], state.moves[state.currentPly - 1], state.analysis[state.currentPly - 1]) : [];
+      document.getElementById('coachMotifs').innerHTML = motifs.map(m => `<span class="motif ${m.kind}">${m.label}</span>`).join('');
+      show('coachMotifs', motifs.length > 0);
 
       // Render interactive engine PV lines (hidden during pre-move retry so we don't spoil puzzles)
       renderEngineLines();
@@ -1342,21 +1286,8 @@ const APP_VERSION = '3.2';
       evaluateExplorePosition();
     }
 
-    function updateReturnButton() {
-      let b = document.getElementById('xReturn');
-      if (!b) {
-        b = document.createElement('button');
-        b.id = 'xReturn'; b.type = 'button'; b.textContent = '← Return to game';
-        b.style.cssText = 'position:fixed;left:50%;transform:translateX(-50%);bottom:calc(76px + env(safe-area-inset-bottom, 0px));z-index:40;background:#81b64c;color:#fff;font-weight:800;padding:12px 22px;border-radius:999px;box-shadow:0 4px 14px rgba(0,0,0,.45);white-space:nowrap';
-        b.onclick = exitExploreMode;
-        document.body.appendChild(b);
-      }
-      b.style.display = state.explore.active ? 'block' : 'none';
-    }
-
     function renderEngineLines() {
-      const containers = [document.getElementById('coachLines'), document.getElementById('coachLinesDesk')].filter(Boolean);
-      if (!containers.length) return;
+      const box = document.getElementById('coachLines');
 
       const info = state.currentPly > 0 ? state.analysis[state.currentPly - 1] : null;
       const move = state.currentPly > 0 ? state.moves[state.currentPly - 1] : null;
@@ -1366,64 +1297,60 @@ const APP_VERSION = '3.2';
         const topLines = Array.isArray(ex.topLines) ? ex.topLines : [];
         const hasHistory = ex.history && ex.history.length > 0;
         if (!state.settings.showLines || (!hasHistory && !pv.length && !topLines.length)) {
-          containers.forEach(c => { c.classList.add('hidden'); c.innerHTML = ''; });
+          box.classList.add('hidden');
           return;
         }
         let markup = '';
         if (hasHistory) {
-          markup += `<div class="engine-line-row"><span class="engine-line-tag best">Your line</span>`;
+          markup += `<div class="line"><span class="line-tag">Your line</span><div>`;
           ex.history.forEach((step, idx) => {
             const activeCls = idx === ex.idx ? 'active' : '';
             const prefix = step.color === 'w' ? `${step.moveNum}.` : (idx === 0 ? `${step.moveNum}...` : '');
-            markup += `<button type="button" class="pv-chip ${activeCls}" data-ex-idx="${idx}">${prefix}${step.san}</button>`;
+            markup += `<button type="button" class="${activeCls}" data-ex-idx="${idx}">${prefix}${step.san}</button>`;
           });
-          markup += `</div>`;
+          markup += `</div></div>`;
         }
         const displayLines = topLines.length ? topLines : (pv.length ? [{ cp: ex.evalCp, line: pv }] : []);
         displayLines.slice(0, state.settings.numLines || 1).forEach((tl, li) => {
           const lineArr = tl.line || [];
           if (!lineArr.length) return;
-          const tagTxt = li === 0 ? (ex.engineLabel || 'Top') : `Line ${li + 1}`;
-          const tagStyle = li === 0 ? 'background:#e4f1d7;color:#3f6a1c;' : 'background:#e6e3dd;color:#4a4641;';
-          markup += `<div class="engine-line-row"><span class="engine-line-tag" style="${tagStyle}">${tagTxt}</span>`;
-          markup += `<span class="engine-line-eval">${tl.cp !== null && tl.cp !== undefined ? formatEval(tl.cp) : '...'}</span>`;
+          const tagTxt = `Line ${li + 1}`;
+          markup += `<div class="line"><span class="line-tag">${li === 0 ? 'Best' : tagTxt} ${tl.cp != null ? formatEval(tl.cp) : ''}</span><div>`;
           lineArr.slice(0, 5).forEach((step, idx) => {
             const prefix = step.color === 'w' ? `${step.moveNum}.` : (idx === 0 ? `${step.moveNum}...` : '');
-            markup += `<button type="button" class="pv-chip" data-ex-line="${li}" data-ex-play="${idx}" title="Play this move in your line">${prefix}${step.san}</button>`;
+            markup += `<button type="button" data-ex-line="${li}" data-ex-play="${idx}" title="Play this move in your line">${prefix}${step.san}</button>`;
           });
-          markup += `</div>`;
+          markup += `</div></div>`;
         });
-        containers.forEach(c => {
-          c.innerHTML = markup;
-          c.classList.remove('hidden');
-          c.querySelectorAll('[data-ex-idx]').forEach(btn => {
-            btn.addEventListener('click', () => {
-              const targetIdx = parseInt(btn.dataset.exIdx, 10);
-              state.explore.idx = targetIdx;
-              state.explore.selectedSq = null;
-              renderBoard();
-              evaluateExplorePosition();
-            });
+        box.innerHTML = markup;
+        box.classList.remove('hidden');
+        box.querySelectorAll('[data-ex-idx]').forEach(btn => {
+          btn.addEventListener('click', () => {
+            const targetIdx = parseInt(btn.dataset.exIdx, 10);
+            state.explore.idx = targetIdx;
+            state.explore.selectedSq = null;
+            renderBoard();
+            evaluateExplorePosition();
           });
-          c.querySelectorAll('[data-ex-play]').forEach(btn => {
-            btn.addEventListener('click', () => {
-              const lineIdx = parseInt(btn.dataset.exLine || '0', 10);
-              const pvIdx = parseInt(btn.dataset.exPlay, 10);
-              const sourceLine = (state.explore.topLines && state.explore.topLines[lineIdx] && state.explore.topLines[lineIdx].line)
-                ? state.explore.topLines[lineIdx].line
-                : (state.explore.pvLine || []);
-              const slice = sourceLine.slice(0, pvIdx + 1);
-              if (!slice.length) return;
-              state.explore.history = state.explore.history.slice(0, state.explore.idx + 1);
-              slice.forEach(s => {
-                state.explore.history.push(s);
-              });
-              state.explore.idx = state.explore.history.length - 1;
-              state.explore.selectedSq = null;
-              playSound('move');
-              renderBoard();
-              evaluateExplorePosition();
+        });
+        box.querySelectorAll('[data-ex-play]').forEach(btn => {
+          btn.addEventListener('click', () => {
+            const lineIdx = parseInt(btn.dataset.exLine || '0', 10);
+            const pvIdx = parseInt(btn.dataset.exPlay, 10);
+            const sourceLine = (state.explore.topLines && state.explore.topLines[lineIdx] && state.explore.topLines[lineIdx].line)
+              ? state.explore.topLines[lineIdx].line
+              : (state.explore.pvLine || []);
+            const slice = sourceLine.slice(0, pvIdx + 1);
+            if (!slice.length) return;
+            state.explore.history = state.explore.history.slice(0, state.explore.idx + 1);
+            slice.forEach(s => {
+              state.explore.history.push(s);
             });
+            state.explore.idx = state.explore.history.length - 1;
+            state.explore.selectedSq = null;
+            playSound('move');
+            renderBoard();
+            evaluateExplorePosition();
           });
         });
         return;
@@ -1432,7 +1359,7 @@ const APP_VERSION = '3.2';
       const hideLines = !state.settings.showLines || !info || !move || state.retryMode || (state.playReviewMode && state.playReviewDone);
 
       if (hideLines) {
-        containers.forEach(c => { c.classList.add('hidden'); c.innerHTML = ''; });
+        box.classList.add('hidden');
         return;
       }
 
@@ -1443,61 +1370,54 @@ const APP_VERSION = '3.2';
       const rows = [];
       const limit = Math.max(1, Math.min(3, parseInt(state.settings.numLines, 10) || 1));
       if (isWeak && afterLine.length > 0) {
-        rows.push({ kind: 'after', tag: `After ${move.san}`, evalStr: formatEval(info.evalAfter), line: afterLine });
+        rows.push({ kind: 'after', tag: 'Played', evalStr: formatEval(info.evalAfter), line: afterLine });
       }
       const reviewTopLines = Array.isArray(info.topLines) && info.topLines.length ? info.topLines : (bestLine.length ? [{ cp: info.evalBefore, line: bestLine }] : []);
       reviewTopLines.slice(0, limit).forEach((tl, li) => {
         if (!tl.line || !tl.line.length) return;
-        const tag = li === 0 ? (isWeak ? 'Best line' : 'Engine line') : `Line ${li + 1}`;
+        const tag = li === 0 ? 'Best' : `Line ${li + 1}`;
         rows.push({ kind: 'best', lineKey: `top${li}`, tag, evalStr: formatEval(tl.cp !== undefined ? tl.cp : info.evalBefore), line: tl.line });
       });
 
       if (!rows.length) {
-        containers.forEach(c => { c.classList.add('hidden'); c.innerHTML = ''; });
+        box.classList.add('hidden');
         return;
       }
 
       const buildHtml = () => {
         let out = '';
         rows.forEach(row => {
-          out += `<div class="engine-line-row">`;
-          out += `<span class="engine-line-tag ${row.kind}">${row.tag}</span>`;
-          out += `<span class="engine-line-eval">${row.evalStr}</span>`;
+          out += `<div class="line"><span class="line-tag ${row.kind}">${row.tag} ${row.evalStr}</span><div>`;
           const key = row.lineKey || row.kind;
           row.line.forEach((step, idx) => {
             const prefix = step.color === 'w' ? `${step.moveNum}.` : (idx === 0 ? `${step.moveNum}...` : '');
             const disabledAttr = step.fenAfter ? '' : 'disabled style="cursor:default;opacity:0.85;"';
-            out += `<button type="button" class="pv-chip" data-pv-kind="${key}" data-pv-idx="${idx}" ${disabledAttr}>${prefix}${step.san}</button>`;
+            out += `<button type="button" data-pv-kind="${key}" data-pv-idx="${idx}" ${disabledAttr}>${prefix}${step.san}</button>`;
           });
-          out += `</div>`;
+          out += `</div></div>`;
         });
         return out;
       };
 
-      const markup = buildHtml();
-      containers.forEach(c => {
-        c.innerHTML = markup;
-        c.classList.remove('hidden');
-        c.querySelectorAll('[data-pv-kind]').forEach(btn => {
-          btn.addEventListener('click', () => {
-            toggleLinePreview(btn.dataset.pvKind, parseInt(btn.dataset.pvIdx, 10));
-          });
-        });
+      box.innerHTML = buildHtml();
+      box.classList.remove('hidden');
+      box.querySelectorAll('[data-pv-kind]').forEach(btn => {
+        btn.addEventListener('click', () => toggleLinePreview(btn.dataset.pvKind, parseInt(btn.dataset.pvIdx, 10)));
       });
     }
 
     function renderMovesTable() {
       const container = document.getElementById('movesTable');
       container.innerHTML = '';
-      document.getElementById('moveCountLabel').textContent = `${state.moves.length} plies`;
+      document.getElementById('moveCountLabel').textContent = state.moves.length ? `${Math.ceil(state.moves.length / 2)} moves` : '';
 
       const off = state.fens[0] && state.fens[0].split(' ')[1] === 'b' ? 1 : 0;
       for (let i = -off; i < state.moves.length; i += 2) {
         const row = document.createElement('div');
-        row.className = 'grid grid-cols-[34px_1fr_1fr] items-center gap-1 px-1 py-0.5';
+        row.className = 'move-row';
 
         const num = document.createElement('span');
-        num.className = 'text-xs font-bold text-[#827f7a] text-right pr-1';
+        num.className = 'dim';
         num.textContent = `${moveNo(Math.max(0, i))}.`;
         row.appendChild(num);
 
@@ -1511,19 +1431,27 @@ const APP_VERSION = '3.2';
         }
         container.appendChild(row);
       }
+      scrollMoveIntoView();
+    }
+
+    // Keep the current move visible when the list has its own scroll area
+    function scrollMoveIntoView() {
+      const box = document.getElementById('listScroll'), cell = box.querySelector('.move-cell.active');
+      if (!cell || box.scrollHeight <= box.clientHeight) return;
+      const b = box.getBoundingClientRect(), c = cell.getBoundingClientRect();
+      if (c.top < b.top || c.bottom > b.bottom) box.scrollTop += c.top - b.top - b.height / 3;
     }
 
     function makeMoveCell(idx) {
       const move = state.moves[idx];
       const info = state.analysis[idx];
       const cell = document.createElement('button');
-      cell.className = 'move-cell text-left' + (state.currentPly === idx + 1 ? ' active' : '');
+      cell.type = 'button';
+      cell.className = 'move-cell' + (state.currentPly === idx + 1 ? ' active' : '');
+      if (info) cell.dataset.cls = info.classification;
       const meta = info ? CLASS_META[info.classification] : null;
-      cell.innerHTML = `
-        ${meta ? `<span class="inline-flex items-center justify-center w-4 h-4 rounded-full text-[9px] font-black text-white shrink-0" style="background:${meta.color}">${meta.symbol}</span>` : ''}
-        <span class="truncate">${move.san}</span>${state.spent && state.spent[idx] != null ? `<small class="opacity-60 ml-1">${state.spent[idx]}s</small>` : ''}
-      `;
-      cell.addEventListener('click', () => goToPly(idx + 1));
+      cell.innerHTML = `<span>${move.san}</span>${state.spent && state.spent[idx] != null ? `<small>${state.spent[idx]}s</small>` : ''}${meta ? `<span class="sym" title="${meta.label}">${meta.symbol}</span>` : ''}`;
+      cell.addEventListener('click', () => { goToPly(idx + 1); document.getElementById('main').scrollTop = 0; });
       return cell;
     }
 
@@ -1546,28 +1474,20 @@ const APP_VERSION = '3.2';
         }
       });
 
-      document.getElementById('keyMomentsCount').textContent = `${moments.length} found`;
       if (moments.length === 0) {
-        list.innerHTML = `<div class="text-xs text-[#9e9b97] bg-[#262421] rounded-lg p-2.5 text-center">${state.isAnalyzing ? 'Finding key moments...' : 'No major blunders or brilliancies detected.'}</div>`;
+        list.innerHTML = `<div class="empty">${state.isAnalyzing ? 'Finding key moments...' : 'No major blunders or brilliancies detected.'}</div>`;
         return;
       }
 
-      moments.slice(0, 8).forEach(({ idx, move, info }) => {
-        const meta = CLASS_META[info.classification];
-        const btn = document.createElement('button');
-        btn.className = 'w-full flex items-center justify-between gap-2 bg-[#262421] hover:bg-[#3b3733] rounded-lg px-2.5 py-2 text-left transition';
-        btn.innerHTML = `
-          <div class="flex items-center gap-2 min-w-0">
-            <span class="w-5 h-5 rounded-full flex items-center justify-center text-[10px] font-black text-white shrink-0" style="background:${meta.color}">${meta.symbol}</span>
-            <div class="min-w-0">
-              <div class="text-xs font-bold text-white truncate">${moveNo(idx)}${move.color === 'b' ? '...' : '.'} ${move.san} · ${meta.label}</div>
-              <div class="text-[10px] text-[#9e9b97] truncate">${move.color === 'w' ? state.gameMeta.white : state.gameMeta.black}</div>
-            </div>
-          </div>
-          <span class="text-[11px] font-extrabold text-[#d4d2cf] shrink-0">${formatEval(info.evalAfter)}</span>
-        `;
-        btn.addEventListener('click', () => goToPly(idx + 1));
-        list.appendChild(btn);
+      moments.forEach(({ idx, move, info }) => {
+        const row = document.createElement('div');
+        row.className = 'item';
+        row.innerHTML = `<button type="button">
+          <span>${moveNo(idx)}${move.color === 'b' ? '...' : '.'} ${move.san}</span><span class="end q" data-cls="${info.classification}">${CLASS_META[info.classification].label}</span>
+          <span class="dim">${move.color === 'w' ? state.gameMeta.white : state.gameMeta.black}</span><span class="end dim">${formatEval(info.evalAfter)}</span>
+        </button>`;
+        row.firstElementChild.addEventListener('click', () => { goToPly(idx + 1); document.getElementById('main').scrollTop = 0; });
+        list.appendChild(row);
       });
     }
 
@@ -1588,23 +1508,15 @@ const APP_VERSION = '3.2';
       order.forEach(key => {
         const meta = CLASS_META[key];
         const row = document.createElement('div');
-        row.className = 'grid grid-cols-[1fr_36px_36px] items-center gap-2 px-2 py-1 rounded';
-        row.style.background = (wCounts[key] + bCounts[key]) > 0 ? meta.bg : 'transparent';
-        row.innerHTML = `
-          <div class="flex items-center gap-2 font-semibold">
-            <span class="w-4 h-4 rounded-full inline-flex items-center justify-center text-[9px] font-black text-white" style="background:${meta.color}">${meta.symbol}</span>
-            <span class="text-[#e5e5e5]">${meta.label}</span>
-          </div>
-          <span class="text-center font-extrabold text-white">${wCounts[key]}</span>
-          <span class="text-center font-extrabold text-[#b3b0ac]">${bCounts[key]}</span>
-        `;
+        row.className = 'break-row';
+        row.dataset.cls = key;
+        row.innerHTML = `<span class="q">${meta.symbol}</span><span>${meta.label}</span><span>${wCounts[key]}</span><span class="dim">${bCounts[key]}</span>`;
         box.appendChild(row);
       });
 
       document.getElementById('statTimeControl').textContent = (state.gameMeta.timeClass || '--').toUpperCase();
       document.getElementById('statTotalMoves').textContent = Math.ceil(state.moves.length / 2);
-      document.getElementById('statWhiteElo').textContent = state.gameMeta.whiteRating || '--';
-      document.getElementById('statBlackElo').textContent = state.gameMeta.blackRating || '--';
+      document.getElementById('statElo').textContent = `${state.gameMeta.whiteRating || '--'} / ${state.gameMeta.blackRating || '--'}`;
     }
 
     function renderCharts() {
@@ -1630,7 +1542,7 @@ const APP_VERSION = '3.2';
       ['mini', 'full'].forEach(mode => {
         const canvasId = mode === 'mini' ? 'evalChartMini' : 'evalChartFull';
         const canvas = document.getElementById(canvasId);
-        if (!canvas || typeof Chart === 'undefined') return;
+        if (typeof Chart === 'undefined' || !canvas.parentNode.clientWidth) return; // hidden right now
 
         if (state.charts[mode]) {
           state.charts[mode].data.labels = labels;
@@ -1644,6 +1556,15 @@ const APP_VERSION = '3.2';
 
         state.charts[mode] = new Chart(canvas, {
           type: 'line',
+          plugins: [{
+            id: 'currentMove',
+            afterDraw: ch => {
+              const pt = ch.getDatasetMeta(0).data[state.currentPly], a = ch.chartArea;
+              if (!pt || !state.moves.length) return;
+              ch.ctx.fillStyle = '#f5f5f5';
+              ch.ctx.fillRect(pt.x - 1, a.top, 2, a.bottom - a.top);
+            }
+          }],
           data: {
             labels,
             datasets: [{
@@ -1674,6 +1595,7 @@ const APP_VERSION = '3.2';
           options: {
             responsive: true,
             maintainAspectRatio: false,
+            animation: false,
             interaction: { intersect: false, mode: 'index' },
             onClick: (_, elements) => {
               if (elements && elements.length > 0) {
@@ -1705,8 +1627,13 @@ const APP_VERSION = '3.2';
     // =========================================================================
     // 9. NAVIGATION, RETRY MODE & INTERACTIONS
     // =========================================================================
-    function goToPly(ply) {
+    // Practice hides the best-move arrow; put the user's own setting back
+    function restoreArrow() {
       if (state.arrowPref !== undefined) { state.showBestArrow = state.arrowPref; state.arrowPref = undefined; }
+    }
+
+    function goToPly(ply) {
+      restoreArrow();
       const clamped = Math.max(0, Math.min(state.moves.length, ply));
       if (clamped === state.currentPly && !state.retryMode) return;
       clearDragGhosts();
@@ -1729,15 +1656,19 @@ const APP_VERSION = '3.2';
       renderPlayerBars();
       renderCoachPanel();
       renderMovesTable();
+      if (state.charts.mini) state.charts.mini.draw();
     }
 
     function stepBack() {
       if (state.explore.active) undoExploreMove();
+      else if (state.playReviewMode && !state.playReviewDone) goToPlayReviewIndex(Math.max(0, state.playReviewIdx - 1));
       else goToPly(state.currentPly - 1);
     }
 
     function stepForward() {
-      if (state.explore.active) stepExploreForward();
+      if (state.autoPlayTimer) stopAutoPlay();
+      else if (state.explore.active) stepExploreForward();
+      else if (state.playReviewMode && !state.playReviewDone) advancePlayReview();
       else goToPly(state.currentPly + 1);
     }
 
@@ -1750,10 +1681,17 @@ const APP_VERSION = '3.2';
       if (state.autoPlayTimer) {
         clearInterval(state.autoPlayTimer);
         state.autoPlayTimer = null;
-        const btn = document.getElementById('btnAutoPlayDesktop');
-        if (btn) btn.innerHTML = `<i data-lucide="play" class="w-4 h-4"></i>`;
-        renderIcons();
+        setNextIcon('arrow-right', 'Next move');
       }
+    }
+
+    // While auto-play runs, the Next button becomes Pause
+    function setNextIcon(icon, label) {
+      const btn = document.getElementById('btnNext');
+      btn.innerHTML = `<i data-lucide="${icon}"></i>`;
+      btn.setAttribute('aria-label', label);
+      btn.title = label;
+      renderIcons();
     }
 
     function toggleAutoPlay() {
@@ -1761,9 +1699,8 @@ const APP_VERSION = '3.2';
         stopAutoPlay();
         return;
       }
-      const btn = document.getElementById('btnAutoPlayDesktop');
-      if (btn) btn.innerHTML = `<i data-lucide="pause" class="w-4 h-4"></i>`;
-      renderIcons();
+      setTab('review');
+      setNextIcon('pause', 'Pause auto-play');
       state.autoPlayTimer = setInterval(() => {
         if (state.currentPly < state.moves.length) {
           goToPly(state.currentPly + 1);
@@ -1797,6 +1734,7 @@ const APP_VERSION = '3.2';
         showToast(state.isAnalyzing ? 'Wait for analysis to finish first!' : 'Clean game — no mistakes to practice!');
         return;
       }
+      setTab('review');
       resetExploreState();
       state.playReviewMode = true;
       state.playReviewQueue = mistakes;
@@ -1810,8 +1748,10 @@ const APP_VERSION = '3.2';
       state.playReviewDone = false;
       state.retryMode = false;
       clearRetry();
+      restoreArrow();
       renderBoard();
       renderEvalBar();
+      renderPlayerBars();
       renderCoachPanel();
       renderMovesTable();
     }
@@ -1883,6 +1823,8 @@ const APP_VERSION = '3.2';
       state.currentPly = targetPly;
       renderBoard();
       renderEvalBar();
+      renderPlayerBars();
+      renderCharts();
       renderCoachPanel();
       renderMovesTable();
     }
@@ -2101,8 +2043,7 @@ const APP_VERSION = '3.2';
       const list = document.getElementById('fetchedGamesList');
       const btn = document.getElementById('btnFetchGames');
 
-      status.classList.remove('hidden');
-      status.className = 'text-[11px] mt-2 text-[#b3b0ac]';
+      status.className = 'status';
       status.textContent = `Looking up "${clean}" on Chess.com...`;
       btn.disabled = true;
 
@@ -2142,13 +2083,12 @@ const APP_VERSION = '3.2';
         state.fetchedGames = allGames.map(g => ({ ...g, _user: clean }));
         try { localStorage.setItem('kr_last_user', clean); } catch (_) {}
 
-        status.className = 'text-[11px] mt-2 text-[#96c75d] font-semibold';
+        status.className = 'status ok';
         status.textContent = `Loaded ${state.fetchedGames.length} recent games for ${clean}.`;
         wrap.classList.remove('hidden');
-        wrap.classList.add('flex');
         renderFetchedGamesList();
       } catch (err) {
-        status.className = 'text-[11px] mt-2 text-[#ff7769] font-semibold';
+        status.className = 'status error';
         status.textContent = err.message || 'Could not reach Chess.com right now. Try pasting a PGN below.';
         list.innerHTML = '';
       } finally {
@@ -2163,7 +2103,7 @@ const APP_VERSION = '3.2';
 
       const filtered = state.fetchedGames.filter(g => filter === 'all' || g.time_class === filter);
       if (filtered.length === 0) {
-        list.innerHTML = `<div class="text-xs text-[#9e9b97] text-center py-3">No ${filter} games in this batch.</div>`;
+        list.innerHTML = `<div class="empty">No ${filter} games in this batch.</div>`;
         return;
       }
 
@@ -2173,31 +2113,19 @@ const APP_VERSION = '3.2';
         const me = isWhite ? g.white : g.black;
         const opp = isWhite ? g.black : g.white;
 
-        let resLabel = 'Draw';
-        let resColor = '#827f7a';
-        if (me.result === 'win') { resLabel = 'Win'; resColor = '#81b64c'; }
-        else if (['checkmated','resigned','timeout','abandoned','lose'].includes(me.result)) { resLabel = 'Loss'; resColor = '#fa412d'; }
+        let resLabel = 'Draw', resCls = 'book';
+        if (me.result === 'win') { resLabel = 'Won'; resCls = 'best'; }
+        else if (['checkmated','resigned','timeout','abandoned','lose'].includes(me.result)) { resLabel = 'Lost'; resCls = 'blunder'; }
 
         const dateStr = g.end_time ? new Date(g.end_time * 1000).toLocaleDateString(undefined, { month: 'short', day: 'numeric' }) : '';
 
-        const btn = document.createElement('button');
-        btn.className = 'w-full flex items-center justify-between gap-2 bg-[#262421] hover:bg-[#3f3b37] rounded-lg px-2.5 py-2 text-left transition border border-transparent hover:border-[#81b64c]';
-        btn.innerHTML = `
-          <div class="flex items-center gap-2 min-w-0">
-            <span class="w-2.5 h-8 rounded-full shrink-0" style="background:${resColor}"></span>
-            <div class="min-w-0">
-              <div class="text-xs font-bold text-white truncate">vs ${opp.username} <span class="text-[#9e9b97] font-semibold">(${opp.rating})</span></div>
-              <div class="text-[10px] text-[#9e9b97] flex items-center gap-1.5">
-                <span class="uppercase font-bold">${g.time_class || 'game'}</span>
-                <span>•</span>
-                <span>${isWhite ? 'White' : 'Black'}</span>
-                <span>•</span>
-                <span>${dateStr}</span>
-              </div>
-            </div>
-          </div>
-          <span class="text-[11px] font-extrabold px-2 py-0.5 rounded text-white shrink-0" style="background:${resColor}">${resLabel}</span>
-        `;
+        const row = document.createElement('div');
+        row.className = 'item';
+        row.innerHTML = `<button type="button">
+          <span>${opp.username} <span class="dim">${opp.rating}</span></span><span class="end q" data-cls="${resCls}">${resLabel}</span>
+          <span class="dim">${isWhite ? 'White' : 'Black'}, ${g.time_class || 'game'}</span><span class="end dim">${dateStr}</span>
+        </button>`;
+        const btn = row.firstElementChild;
         btn.addEventListener('click', () => {
           loadGameFromPgn(g.pgn, {
             white: g.white.username,
@@ -2208,7 +2136,7 @@ const APP_VERSION = '3.2';
             flipForBlack: !isWhite
           });
         });
-        list.appendChild(btn);
+        list.appendChild(row);
       });
     }
 
@@ -2305,58 +2233,32 @@ const APP_VERSION = '3.2';
     }
 
     function bindEvents() {
-      // Tabs (horizontal & iPhone Duo vertical rail)
-      document.querySelectorAll('.tab-btn').forEach(btn => {
-        btn.addEventListener('click', () => setTab(btn.dataset.tab));
-      });
-      document.querySelectorAll('.duo-rail-tab').forEach(btn => {
-        btn.addEventListener('click', () => {
-          const tab = btn.dataset.railTab;
-          setTab(tab);
-          if (window.innerWidth < 768) {
-            const panel = document.querySelector('.desktop-side-panel');
-            if (panel) panel.scrollIntoView({ behavior: 'smooth', block: 'start' });
-          }
-        });
+      document.querySelectorAll('.tabs [data-tab]').forEach(btn => btn.addEventListener('click', () => setTab(btn.dataset.tab)));
+      document.querySelectorAll('[data-list-view]').forEach(btn => btn.addEventListener('click', () => setListView(btn.dataset.listView)));
+      document.getElementById('btnShowDetails').addEventListener('click', () => {
+        document.getElementById('graph').scrollIntoView({ block: 'start' });
       });
 
-      const railImportBtn = document.getElementById('btnOpenImportRail');
-      if (railImportBtn) {
-        railImportBtn.addEventListener('click', () => {
-          document.getElementById('btnOpenImportTop').click();
-        });
-      }
-
-      // Top import button: open Import tab, scroll into view (on folded/phone), pulse border & focus username input
-      document.getElementById('btnOpenImportTop').addEventListener('click', () => {
-        setTab('import');
-        const panel = document.querySelector('.desktop-side-panel');
-        if (panel) {
-          panel.scrollIntoView({ behavior: 'smooth', block: 'start' });
-          panel.classList.remove('import-highlight');
-          void panel.offsetWidth;
-          panel.classList.add('import-highlight');
-          setTimeout(() => panel.classList.remove('import-highlight'), 1900);
-        }
-        setTimeout(() => {
-          const input = document.getElementById('chessComUsername');
-          if (input) input.focus({ preventScroll: true });
-        }, 250);
+      // More menu: any choice closes it
+      const menu = document.getElementById('moreMenu');
+      document.getElementById('btnMore').addEventListener('click', () => {
+        menu.classList.remove('hidden');
+        menu.querySelector('button').focus();
       });
+      menu.addEventListener('click', () => menu.classList.add('hidden'));
 
-      // Mute toggle (syncs horizontal header & Duo vertical rail icons)
-      const toggleMute = () => {
+      const muteBtn = document.getElementById('btnToggleMute');
+      muteBtn.addEventListener('click', () => {
         isMuted = !isMuted;
-        ['muteIcon', 'muteIconRail'].forEach(id => {
-          const icon = document.getElementById(id);
-          if (icon) icon.setAttribute('data-lucide', isMuted ? 'volume-x' : 'volume-2');
-        });
-        renderIcons();
+        muteBtn.textContent = `Sound: ${isMuted ? 'off' : 'on'}`;
         showToast(isMuted ? 'Sound muted' : 'Sound on');
-      };
-      document.getElementById('btnToggleMute').addEventListener('click', toggleMute);
-      const railMuteBtn = document.getElementById('btnToggleMuteRail');
-      if (railMuteBtn) railMuteBtn.addEventListener('click', toggleMute);
+      });
+
+      // Upright on a big screen, the coach's buttons sit next to the arrows
+      const upright = matchMedia('(orientation: portrait) and (min-height: 741px) and (min-width: 560px)');
+      const placeActions = () => document.getElementById(upright.matches ? 'actionSlot' : 'coach').append(document.getElementById('coachActionRow'));
+      upright.addEventListener('change', placeActions);
+      placeActions();
 
       // Playback & board controls
       document.querySelectorAll('[data-action]').forEach(btn => {
@@ -2380,14 +2282,14 @@ const APP_VERSION = '3.2';
           else startPlayReview();
         });
       }
-      ['btnNextMistake', 'btnNextMistakeDesk'].forEach(id => {
+      ['btnNextMistake'].forEach(id => {
         const el = document.getElementById(id);
         if (el) el.addEventListener('click', () => {
           if (state.explore.active) exitExploreMode();
           else advancePlayReview();
         });
       });
-      ['btnExitPlayReview', 'btnExitPlayReviewDesk'].forEach(id => {
+      ['btnExitPlayReview'].forEach(id => {
         const el = document.getElementById(id);
         if (el) el.addEventListener('click', () => {
           if (state.explore.active) undoExploreMove();
@@ -2396,10 +2298,10 @@ const APP_VERSION = '3.2';
       });
 
       // Retry & Show Best buttons (mobile + desktop)
-      ['btnRetryMove', 'btnRetryMoveDesk'].forEach(id => {
+      ['btnRetryMove'].forEach(id => {
         document.getElementById(id).addEventListener('click', startRetryMode);
       });
-      ['btnShowBestLine', 'btnShowBestLineDesk'].forEach(id => {
+      ['btnShowBestLine'].forEach(id => {
         document.getElementById(id).addEventListener('click', () => {
           state.showBestArrow = true;
           state.retryFeedback = 'hint';
@@ -2417,13 +2319,11 @@ const APP_VERSION = '3.2';
       const openSettings = () => document.getElementById('settingsModal').classList.remove('hidden');
       const closeSettings = () => document.getElementById('settingsModal').classList.add('hidden');
       document.getElementById('btnOpenSettings').addEventListener('click', openSettings);
-      const inlineSet = document.getElementById('btnOpenSettingsInline');
-      if (inlineSet) inlineSet.addEventListener('click', openSettings);
       document.getElementById('btnCloseSettings').addEventListener('click', closeSettings);
       document.getElementById('settingsModal').addEventListener('click', e => {
         if (e.target.id === 'settingsModal') closeSettings();
       });
-      document.querySelectorAll('#themeSwatches .theme-swatch').forEach(btn => {
+      document.querySelectorAll('#themeSwatches .btn').forEach(btn => {
         btn.addEventListener('click', () => {
           state.settings.theme = btn.dataset.theme;
           saveJsonLS(LS_SETTINGS_KEY, state.settings);
@@ -2455,10 +2355,10 @@ const APP_VERSION = '3.2';
       });
 
       // Key Moments filter pills
-      document.querySelectorAll('#keyMomentsFilters .km-pill').forEach(btn => {
+      document.querySelectorAll('#keyMomentsFilters .pill').forEach(btn => {
         btn.addEventListener('click', () => {
           state.keyMomentFilter = btn.dataset.kmFilter;
-          document.querySelectorAll('#keyMomentsFilters .km-pill').forEach(b => b.classList.toggle('active', b === btn));
+          document.querySelectorAll('#keyMomentsFilters .pill').forEach(b => b.classList.toggle('active', b === btn));
           renderKeyMoments();
         });
       });
@@ -2486,6 +2386,9 @@ const APP_VERSION = '3.2';
 
       // Keyboard shortcuts (desktop / unfolded iPad / external keyboard)
       document.addEventListener('keydown', e => {
+        const open = document.querySelector('.backdrop:not(.hidden)');
+        if (open) { if (e.key === 'Escape') open.classList.add('hidden'); return; }
+        if (e.ctrlKey || e.metaKey || e.altKey) return;
         const tag = (e.target && e.target.tagName) ? e.target.tagName.toLowerCase() : '';
         if (['input', 'textarea', 'select'].includes(tag)) return;
         if (e.key === 'ArrowLeft') {
@@ -2551,33 +2454,13 @@ const APP_VERSION = '3.2';
       renderSavedLibrary();
       renderMistakeVault();
 
-      // Force WebKit to recompute position:fixed bars (bottom controls, rail, header) after iPhone Duo fold/unfold transitions
-      let viewportTimer = null;
-      const syncFixedChrome = () => {
-        const bar = document.querySelector('.mobile-controls-bar');
-        const rail = document.querySelector('.duo-rail');
-        const hdr = document.querySelector('.safe-header');
-        [bar, rail, hdr].forEach(el => {
-          if (!el) return;
-          el.style.transform = 'translate3d(0, 0, 0.1px)';
-          void el.offsetHeight;
-          el.style.transform = '';
-        });
-        if (state.charts) {
-          Object.values(state.charts).forEach(ch => { try { ch && ch.resize(); } catch (_) {} });
-        }
-      };
-      const scheduleViewportSync = () => {
+      // Folding or rotating: drop any half-finished drag and redraw the graphs at the new size
+      let resizeTimer = null;
+      window.addEventListener('resize', () => {
         clearDragGhosts();
-        requestAnimationFrame(syncFixedChrome);
-        clearTimeout(viewportTimer);
-        viewportTimer = setTimeout(syncFixedChrome, 220);
-      };
-      window.addEventListener('resize', scheduleViewportSync);
-      window.addEventListener('orientationchange', scheduleViewportSync);
-      if (window.visualViewport) {
-        window.visualViewport.addEventListener('resize', scheduleViewportSync);
-      }
+        clearTimeout(resizeTimer);
+        resizeTimer = setTimeout(() => { scrollMoveIntoView(); renderCharts(); Object.values(state.charts).forEach(ch => ch && ch.resize()); }, 220);
+      });
 
       // Start with a clean starting board ready for Import or free exploration
       state.fens = [new Chess().fen()];

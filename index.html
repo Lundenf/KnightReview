@@ -5,536 +5,267 @@
   <link rel="manifest" href="./manifest.webmanifest" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
   <title>KnightReview — Chess Game Review</title>
+  <script>try { if (localStorage.getItem('kr_theme') !== 'classic') document.documentElement.classList.add('retro'); } catch (_) {}</script>
   <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
-  <link rel="stylesheet" href="styles.css?v=3.2" />
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Silkscreen&amp;family=VT323&amp;display=swap" />
-<link rel="stylesheet" href="theme.css?v=3.2" />
-<link rel="stylesheet" href="tailwind.css?v=3.2" />
-<script>try { if (localStorage.getItem('kr_theme') !== 'classic') document.documentElement.classList.add('retro', 'themed'); } catch (_) {}</script>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;800&amp;family=VT323&amp;display=swap" />
+  <link rel="stylesheet" href="styles.css?v=4.0" />
 </head>
-<body>
+<body data-tab="review" data-list="moves">
 
-  <!-- Top Header -->
-  <header class="safe-header sticky top-0 z-30 bg-[#1f1d1a] border-b border-[#383532] flex items-center justify-between">
-    <div class="flex items-center gap-2 min-w-0">
-      <div class="w-8 h-8 rounded-lg bg-[#81b64c] flex items-center justify-center shadow shrink-0">
-        <svg viewBox="0 0 24 24" class="w-5 h-5 fill-white"><path d="M19 22H5v-2h14v2M17.16 8.26A6.5 6.5 0 0 0 11 4V2H9v2.18a6.5 6.5 0 0 0-3.28 1.98L4 7.88V10h2.5l-.5 2.5C6 15 8 17 8 17v1h8v-1s2-2 2-4.5c0-1.64-.33-3.03-.84-4.24Z"/></svg>
-      </div>
-      <div class="min-w-0">
-        <h1 class="text-sm font-extrabold tracking-tight text-white truncate">KnightReview</h1>
-        <p class="text-[10px] text-[#9e9b97] leading-none truncate" id="headerSubtitle">Game Review &amp; Coach</p>
-      </div>
+  <main id="main">
+
+    <!-- Board side: board, then the advantage graph -->
+    <div class="col col-board">
+      <section class="board-area" aria-label="Board">
+        <div class="player" id="topPlayerBar">
+          <span class="player-name" id="topPlayerName">Black</span>
+          <span class="dim" id="topPlayerRating"></span>
+          <span class="captured" id="topCaptured"></span>
+          <span class="dim player-acc" id="topAccuracyBadge">--%</span>
+        </div>
+        <div class="board-frame">
+          <div class="eval-bar" title="Engine evaluation">
+            <span class="eval-score top" id="evalScoreTop"></span>
+            <div class="eval-fill" id="evalFillTop" style="height:50%"></div>
+            <div class="eval-fill rest" id="evalFillBottom"></div>
+            <span class="eval-score bottom" id="evalScoreBottom">0.0</span>
+          </div>
+          <div class="board-wrap">
+            <div class="board" id="chessBoard"></div>
+            <svg class="arrow-layer" id="arrowLayer" viewBox="0 0 800 800" preserveAspectRatio="none" aria-hidden="true"></svg>
+            <div id="promoOverlay" class="promo-overlay hidden"></div>
+          </div>
+        </div>
+        <div class="player" id="bottomPlayerBar">
+          <span class="player-name" id="bottomPlayerName">White</span>
+          <span class="dim" id="bottomPlayerRating"></span>
+          <span class="captured" id="bottomCaptured"></span>
+          <button type="button" class="more-below" id="btnShowDetails">Moves and graph</button>
+          <span class="dim player-acc" id="bottomAccuracyBadge">--%</span>
+        </div>
+      </section>
+
+      <section class="graph" id="graph" aria-label="Advantage graph">
+        <div class="row-between dim"><span>Advantage</span><span>Tap to jump</span></div>
+        <div class="chart"><canvas id="evalChartMini"></canvas></div>
+      </section>
     </div>
 
-    <div class="flex items-center gap-1.5 shrink-0">
-      <button id="btnOpenImportTop" class="btn-3d-green px-2.5 py-1.5 text-xs flex items-center gap-1">
-        <i data-lucide="download" class="w-3.5 h-3.5"></i>
-        <span>Import</span>
-      </button>
-      <button id="btnOpenSettings" title="Settings &amp; Theme" class="p-2 rounded-lg bg-[#312e2b] hover:bg-[#3e3a36] text-[#d4d2cf]">
-        <i data-lucide="settings" class="w-4 h-4"></i>
-      </button>
-      <button id="btnToggleMute" title="Toggle sound" class="p-2 rounded-lg bg-[#312e2b] hover:bg-[#3e3a36] text-[#d4d2cf]">
-        <i data-lucide="volume-2" class="w-4 h-4" id="muteIcon"></i>
-      </button>
-    </div>
-  </header>
+    <!-- Coach side: coach and moves, or one of the other tabs -->
+    <div class="col col-side">
+      <section class="coach" id="coach" aria-label="Coach">
+        <div id="analysisBanner" class="analysis hidden">
+          <div class="row-between"><span id="analysisStatusText">Analyzing moves...</span><span id="analysisPctText">0%</span></div>
+          <div class="track"><div id="analysisProgressBar" style="width:0%"></div></div>
+        </div>
+        <div class="coach-head">
+          <h1 id="coachHeadline">No game loaded</h1>
+          <div id="coachMotifs" class="motifs hidden"></div>
+          <span id="coachEvalChip">0.0</span>
+        </div>
+        <p id="coachText">Open Games to load one, or move the pieces to explore.</p>
+        <div id="coachLines" class="lines hidden"></div>
+        <div id="coachActionRow" class="actions hidden">
+          <button type="button" id="btnRetryMove" class="btn primary">Retry move</button>
+          <button type="button" id="btnShowBestLine" class="btn">Show best</button>
+          <button type="button" id="btnNextMistake" class="btn primary hidden">Next mistake</button>
+          <button type="button" id="btnExitPlayReview" class="btn hidden">Exit</button>
+        </div>
+      </section>
 
-  <!-- Main Responsive Workspace -->
-  <main class="app-grid">
-
-    <!-- Left Column: Players + Board + Eval + Desktop Controls -->
-    <section class="flex flex-col gap-2 w-full">
-
-      <!-- Top Player Bar -->
-      <div class="flex items-center justify-between px-1" id="topPlayerBar">
-        <div class="flex items-center gap-2 min-w-0">
-          <div class="w-8 h-8 rounded bg-[#3b3733] flex items-center justify-center text-sm font-extrabold text-[#d4d2cf] shrink-0" id="topPlayerAvatar">B</div>
-          <div class="min-w-0">
-            <div class="flex items-center gap-1.5">
-              <span class="text-sm font-bold text-white truncate" id="topPlayerName">Opponent</span>
-              <span class="text-xs text-[#9e9b97] font-semibold" id="topPlayerRating"></span>
+      <section class="moves" id="moves" aria-label="Moves">
+        <div class="row-between moves-head">
+          <div class="seg">
+            <button type="button" data-list-view="moves" class="active">Moves</button>
+            <button type="button" data-list-view="key">Key moments</button>
+          </div>
+          <span class="dim" id="moveCountLabel"></span>
+        </div>
+        <div class="dim opening"><span id="openingNameLabel">Starting Position</span> <span id="gameResultBadge">*</span> <span id="activeEngineBadge">Stockfish</span></div>
+        <div class="list-scroll" id="listScroll">
+          <div id="movesTable"></div>
+          <div id="keyMoments">
+            <div class="pills" id="keyMomentsFilters">
+              <button type="button" class="pill active" data-km-filter="all">All</button>
+              <button type="button" class="pill" data-km-filter="blunder">Blunders</button>
+              <button type="button" class="pill" data-km-filter="mistake">Mistakes</button>
+              <button type="button" class="pill" data-km-filter="brilliant">Brilliant</button>
+              <button type="button" class="pill" data-km-filter="inaccuracy">Inaccuracies</button>
             </div>
-            <div class="text-[10px] text-[#b3b0ac] leading-tight h-3" id="topCaptured"></div>
+            <div id="keyMomentsList" class="list"></div>
           </div>
         </div>
-        <div class="flex items-center gap-1.5">
-          <span class="text-xs font-extrabold px-2 py-0.5 rounded bg-[#312e2b] text-[#e5e5e5]" id="topAccuracyBadge">--%</span>
-        </div>
-      </div>
+      </section>
 
-      <!-- Board + Eval Bar -->
-      <div class="board-frame">
-        <div class="eval-bar-wrap" id="evalBarWrap" title="Engine evaluation">
-          <span class="eval-score-label" id="evalScoreTop" style="top:2px;color:#e5e5e5;"></span>
-          <div class="eval-fill-top" id="evalFillTop" style="height:50%;"></div>
-          <div class="eval-fill-bottom" id="evalFillBottom"></div>
-          <span class="eval-score-label" id="evalScoreBottom" style="bottom:2px;color:#262421;">0.0</span>
-        </div>
-
-        <div class="chess-board-wrap">
-          <div class="chess-board" id="chessBoard"></div>
-          <svg class="arrow-layer" id="arrowLayer" viewBox="0 0 800 800" preserveAspectRatio="none"></svg>
-          <div id="promoOverlay" class="promo-overlay hidden"></div>
-        </div>
-      </div>
-
-      <!-- Bottom Player Bar -->
-      <div class="flex items-center justify-between px-1" id="bottomPlayerBar">
-        <div class="flex items-center gap-2 min-w-0">
-          <div class="w-8 h-8 rounded bg-[#f0f0f0] flex items-center justify-center text-sm font-extrabold text-[#262421] shrink-0" id="bottomPlayerAvatar">W</div>
-          <div class="min-w-0">
-            <div class="flex items-center gap-1.5">
-              <span class="text-sm font-bold text-white truncate" id="bottomPlayerName">You</span>
-              <span class="text-xs text-[#9e9b97] font-semibold" id="bottomPlayerRating"></span>
+      <!-- GAMES -->
+      <section class="page" id="tab-games" aria-label="Games">
+        <h1>Games</h1>
+        <div class="card">
+          <form id="chessComForm">
+            <label for="chessComUsername">Chess.com username</label>
+            <div class="field-row">
+              <input type="text" id="chessComUsername" autocomplete="off" autocapitalize="none" />
+              <button type="submit" id="btnFetchGames" class="btn primary">Get games</button>
             </div>
-            <div class="text-[10px] text-[#b3b0ac] leading-tight h-3" id="bottomCaptured"></div>
-          </div>
-        </div>
-        <div class="flex items-center gap-1.5">
-          <span class="text-xs font-extrabold px-2 py-0.5 rounded bg-[#312e2b] text-[#e5e5e5]" id="bottomAccuracyBadge">--%</span>
-        </div>
-      </div>
-
-      <!-- Mobile Inline Coach Bubble (compact quick glance right below board) -->
-      <div class="duo-mob-only mt-0.5 flex items-start gap-2.5 px-0.5" id="coachInlineBlock">
-        <div class="coach-avatar mt-0.5">
-          <svg viewBox="0 0 24 24" class="w-6 h-6 fill-white"><path d="M12 2a5 5 0 0 0-5 5c0 1.66.81 3.13 2.05 4.04A7 7 0 0 0 5 17.5V20h14v-2.5a7 7 0 0 0-4.05-6.46A5 5 0 0 0 17 7a5 5 0 0 0-5-5Z"/></svg>
-        </div>
-        <div class="speech-bubble flex-1 min-w-0">
-          <div class="flex items-center justify-between gap-2 mb-0.5">
-            <div class="flex items-center gap-1.5 min-w-0">
-              <span id="coachBadgePill" class="inline-flex items-center justify-center px-1.5 py-0.5 rounded text-[11px] font-extrabold text-white bg-[#81b64c]">Start</span>
-              <span id="coachHeadline" class="text-sm font-extrabold text-[#262421] truncate">Ready to review</span>
-            </div>
-            <span id="coachEvalChip" class="text-[11px] font-extrabold px-1.5 py-0.5 rounded bg-[#e6e4e0] text-[#262421] shrink-0">0.0</span>
-          </div>
-          <p id="coachText" class="text-xs text-[#3a3733] leading-snug">Tap Next or import a game from Chess.com to begin reviewing.</p>
-          <div id="coachMotifs" class="motif-row hidden"></div>
-          <div id="coachLines" class="engine-lines-box hidden"></div>
-          <div id="coachActionRow" class="mt-2 flex items-center gap-1.5 flex-wrap hidden">
-            <button id="btnRetryMove" class="px-2.5 py-1 rounded-md text-xs font-extrabold bg-[#81b64c] text-white hover:bg-[#72a340]">Retry</button>
-            <button id="btnShowBestLine" class="px-2.5 py-1 rounded-md text-xs font-extrabold bg-[#e2dfda] text-[#262421] hover:bg-[#d5d1ca]">Show Best</button>
-            <button id="btnNextMistake" class="px-2.5 py-1 rounded-md text-xs font-extrabold bg-[#81b64c] text-white hover:bg-[#72a340] hidden">Next Mistake</button>
-            <button id="btnExitPlayReview" class="px-2.5 py-1 rounded-md text-xs font-extrabold bg-[#3d3a36] text-[#e5e5e5] hover:bg-[#4d4944] hidden">Exit</button>
-          </div>
-        </div>
-      </div>
-
-      <!-- Analysis Progress Bar -->
-      <div id="analysisBanner" class="hidden bg-[#312e2b] border border-[#4a4641] rounded-lg px-3 py-2">
-        <div class="flex items-center justify-between text-xs font-bold mb-1">
-          <span class="flex items-center gap-1.5 text-white">
-            <span class="inline-block w-2.5 h-2.5 rounded-full bg-[#81b64c] animate-pulse"></span>
-            <span id="analysisStatusText">Analyzing moves...</span>
-          </span>
-          <span id="analysisPctText" class="text-[#96c75d]">0%</span>
-        </div>
-        <div class="w-full h-2 bg-[#1f1d1a] rounded-full overflow-hidden">
-          <div id="analysisProgressBar" class="h-full bg-[#81b64c] transition-all duration-150" style="width:0%"></div>
-        </div>
-      </div>
-
-      <!-- Desktop Controls Bar -->
-      <div class="duo-desk-only items-center justify-between gap-2 bg-[#312e2b] rounded-lg p-2">
-        <div class="flex items-center gap-1.5">
-          <button data-action="flip" class="btn-3d-dark p-2.5" title="Flip board"><i data-lucide="repeat" class="w-4 h-4"></i></button>
-          <button data-action="hint" class="btn-3d-dark p-2.5" title="Toggle best move arrow"><i data-lucide="lightbulb" class="w-4 h-4"></i></button>
-          <button data-action="play" id="btnAutoPlayDesktop" class="btn-3d-dark p-2.5" title="Auto-play"><i data-lucide="play" class="w-4 h-4"></i></button>
-        </div>
-        <div class="flex items-center gap-1.5">
-          <button data-action="first" class="btn-3d-dark px-3.5 py-2.5"><i data-lucide="chevrons-left" class="w-4 h-4"></i></button>
-          <button data-action="prev" class="btn-3d-dark px-5 py-2.5"><i data-lucide="chevron-left" class="w-5 h-5"></i></button>
-          <button data-action="next" class="btn-3d-green px-5 py-2.5"><i data-lucide="chevron-right" class="w-5 h-5"></i></button>
-          <button data-action="last" class="btn-3d-dark px-3.5 py-2.5"><i data-lucide="chevrons-right" class="w-4 h-4"></i></button>
-        </div>
-      </div>
-
-    </section>
-
-    <!-- Right Column / Mobile Tabbed Panel -->
-    <section class="desktop-side-panel bg-[#312e2b] rounded-xl overflow-hidden shadow-lg border border-[#3d3a36]">
-
-      <!-- Panel Tabs -->
-      <nav class="panel-tab-bar flex bg-[#262421] border-b border-[#3d3a36]">
-        <button class="tab-btn active" data-tab="review">
-          <i data-lucide="sparkles" class="w-3.5 h-3.5"></i>
-          <span>Review</span>
-        </button>
-        <button class="tab-btn" data-tab="moves">
-          <i data-lucide="list" class="w-3.5 h-3.5"></i>
-          <span>Moves</span>
-        </button>
-        <button class="tab-btn" data-tab="summary">
-          <i data-lucide="bar-chart-3" class="w-3.5 h-3.5"></i>
-          <span>Report</span>
-        </button>
-        <button class="tab-btn" data-tab="import">
-          <i data-lucide="user-plus" class="w-3.5 h-3.5"></i>
-          <span>Import</span>
-        </button>
-      </nav>
-
-      <!-- Tab Content Area -->
-      <div class="flex-1 overflow-y-auto custom-scroll p-3">
-
-        <!-- TAB 1: REVIEW -->
-        <div id="tab-review" class="flex flex-col gap-3">
-          <!-- Opening Name & Result Banner -->
-          <div class="bg-[#262421] rounded-lg px-3 py-2 flex items-center justify-between gap-2">
-            <div class="min-w-0">
-              <div class="text-[10px] uppercase tracking-wider font-bold text-[#9e9b97] flex items-center gap-1.5">
-                <span>Opening</span>
-                <span id="activeEngineBadge" class="px-1.5 py-0.2 rounded bg-[#3b3733] text-[#96c75d] text-[9px] font-extrabold uppercase tracking-normal">Stockfish</span>
-              </div>
-              <div class="text-xs font-bold text-white truncate" id="openingNameLabel">Loading...</div>
-            </div>
-            <span id="gameResultBadge" class="text-[11px] font-extrabold px-2 py-0.5 rounded bg-[#403d39] text-white shrink-0">*</span>
-          </div>
-
-          <!-- Play the Review Practice Banner -->
-          <div class="bg-[#262421] border border-[#3d3a36] rounded-lg px-3 py-2 flex items-center justify-between gap-2" id="playReviewCard">
-            <div class="min-w-0">
-              <div class="text-xs font-extrabold text-white flex items-center gap-1.5">
-                <i data-lucide="target" class="w-3.5 h-3.5 text-[#96c75d]"></i>
-                <span>Play the Review</span>
-                <span id="playReviewBadge" class="hidden px-1.5 py-0.2 rounded bg-[#81b64c]/20 text-[#96c75d] text-[10px] font-extrabold">0/0</span>
-              </div>
-              <div class="text-[10px] text-[#b3b0ac] leading-tight mt-0.5" id="playReviewSubtitle">Practice finding the best move at each mistake.</div>
-            </div>
-            <button id="btnStartPlayReview" class="btn-3d-green px-3 py-1.5 text-[11px] shrink-0 whitespace-nowrap">Start</button>
-          </div>
-
-          <!-- Desktop Coach Card -->
-          <div class="duo-desk-only items-start gap-2.5">
-            <div class="coach-avatar mt-0.5">
-              <svg viewBox="0 0 24 24" class="w-6 h-6 fill-white"><path d="M12 2a5 5 0 0 0-5 5c0 1.66.81 3.13 2.05 4.04A7 7 0 0 0 5 17.5V20h14v-2.5a7 7 0 0 0-4.05-6.46A5 5 0 0 0 17 7a5 5 0 0 0-5-5Z"/></svg>
-            </div>
-            <div class="speech-bubble flex-1">
-              <div class="flex items-center justify-between gap-2 mb-1">
-                <div class="flex items-center gap-1.5">
-                  <span id="coachBadgePillDesk" class="inline-flex items-center justify-center px-1.5 py-0.5 rounded text-[11px] font-extrabold text-white bg-[#81b64c]">Start</span>
-                  <span id="coachHeadlineDesk" class="text-sm font-extrabold text-[#262421]">Ready to review</span>
-                </div>
-                <span id="coachEvalChipDesk" class="text-[11px] font-extrabold px-1.5 py-0.5 rounded bg-[#e6e4e0] text-[#262421]">0.0</span>
-              </div>
-              <p id="coachTextDesk" class="text-xs text-[#3a3733] leading-relaxed">Step through the game to see accuracy scores, engine arrows, and move explanations.</p>
-              <div id="coachMotifsDesk" class="motif-row hidden"></div>
-              <div id="coachLinesDesk" class="engine-lines-box hidden"></div>
-              <div id="coachActionRowDesk" class="mt-2 flex items-center gap-1.5 flex-wrap hidden">
-                <button id="btnRetryMoveDesk" class="px-2.5 py-1 rounded-md text-xs font-extrabold bg-[#81b64c] text-white hover:bg-[#72a340]">Retry Move</button>
-                <button id="btnShowBestLineDesk" class="px-2.5 py-1 rounded-md text-xs font-extrabold bg-[#e2dfda] text-[#262421] hover:bg-[#d5d1ca]">Show Best</button>
-                <button id="btnNextMistakeDesk" class="px-2.5 py-1 rounded-md text-xs font-extrabold bg-[#81b64c] text-white hover:bg-[#72a340] hidden">Next Mistake</button>
-                <button id="btnExitPlayReviewDesk" class="px-2.5 py-1 rounded-md text-xs font-extrabold bg-[#3d3a36] text-[#e5e5e5] hover:bg-[#4d4944] hidden">Exit</button>
-              </div>
-            </div>
-          </div>
-
-          <!-- Accuracy Comparison Card -->
-          <div class="bg-[#262421] rounded-lg p-3">
-            <div class="text-[11px] font-extrabold uppercase tracking-wider text-[#9e9b97] text-center mb-2">Accuracy</div>
-            <div class="grid grid-cols-3 items-center text-center gap-2">
-              <div class="bg-[#f0f0f0] text-[#262421] rounded-lg py-2 px-1">
-                <div class="text-xl font-black leading-none" id="revWhiteAcc">--</div>
-                <div class="text-[10px] font-bold text-[#5c5955] mt-1 truncate" id="revWhiteName">White</div>
-              </div>
-              <div class="flex flex-col items-center">
-                <div class="text-[10px] font-bold text-[#9e9b97] uppercase">Est. Elo</div>
-                <div class="text-xs font-extrabold text-white mt-0.5" id="revEloPair">-- / --</div>
-                <div class="mt-1 flex items-center justify-center gap-2">
-                  <button id="btnReanalyze" class="text-[10px] font-bold text-[#96c75d] hover:underline">Re-analyze</button>
-                  <button id="btnOpenSettingsInline" class="text-[10px] font-bold text-[#b3b0ac] hover:text-white hover:underline">Settings</button>
-                </div>
-              </div>
-              <div class="bg-[#3d3a36] text-white rounded-lg py-2 px-1">
-                <div class="text-xl font-black leading-none" id="revBlackAcc">--</div>
-                <div class="text-[10px] font-bold text-[#b3b0ac] mt-1 truncate" id="revBlackName">Black</div>
-              </div>
-            </div>
-          </div>
-
-          <!-- Export & Utility Actions -->
-          <div class="grid grid-cols-2 gap-1.5">
-            <button id="btnCopyFen" type="button" class="btn-3d-dark py-1.5 px-2 text-[11px] flex items-center justify-center gap-1.5">
-              <i data-lucide="copy" class="w-3.5 h-3.5"></i>
-              <span>Copy FEN</span>
-            </button>
-            <button id="btnExportPgn" type="button" class="btn-3d-dark py-1.5 px-2 text-[11px] flex items-center justify-center gap-1.5">
-              <i data-lucide="share" class="w-3.5 h-3.5"></i>
-              <span>Export PGN</span>
-            </button>
-          </div>
-
-          <!-- Quick Key Moments Jump List -->
-          <div>
-            <div class="flex items-center justify-between mb-1.5">
-              <span class="text-[11px] font-extrabold uppercase tracking-wider text-[#9e9b97]">Key Moments</span>
-              <span class="text-[11px] text-[#9e9b97]" id="keyMomentsCount">0 found</span>
-            </div>
-            <div class="flex flex-wrap gap-1 mb-2" id="keyMomentsFilters">
-              <button type="button" class="km-pill active" data-km-filter="all">All</button>
-              <button type="button" class="km-pill" data-km-filter="blunder">Blunders</button>
-              <button type="button" class="km-pill" data-km-filter="mistake">Mistakes</button>
-              <button type="button" class="km-pill" data-km-filter="brilliant">Brilliant</button>
-              <button type="button" class="km-pill" data-km-filter="inaccuracy">Inacc.</button>
-            </div>
-            <div id="keyMomentsList" class="flex flex-col gap-1.5"></div>
-          </div>
-
-          <!-- Mini Evaluation Chart -->
-          <div class="bg-[#262421] rounded-lg p-2.5">
-            <div class="flex items-center justify-between mb-1">
-              <span class="text-[10px] font-extrabold uppercase tracking-wider text-[#9e9b97]">Advantage Graph</span>
-              <span class="text-[10px] text-[#9e9b97]">Tap to jump</span>
-            </div>
-            <div class="relative h-28 w-full">
-              <canvas id="evalChartMini"></canvas>
-            </div>
-          </div>
-        </div>
-
-        <!-- TAB 2: MOVES -->
-        <div id="tab-moves" class="hidden flex-col gap-2">
-          <div class="flex items-center justify-between text-xs text-[#9e9b97] px-1">
-            <span>Full Move List</span>
-            <span id="moveCountLabel">0 moves</span>
-          </div>
-          <div id="movesTable" class="bg-[#262421] rounded-lg p-1.5 flex flex-col gap-0.5"></div>
-        </div>
-
-        <!-- TAB 3: SUMMARY / REPORT -->
-        <div id="tab-summary" class="hidden flex-col gap-3">
-          <div class="bg-[#262421] rounded-lg p-3">
-            <div class="text-[11px] font-extrabold uppercase tracking-wider text-[#9e9b97] mb-2">Evaluation Over Time</div>
-            <div class="relative h-44 w-full">
-              <canvas id="evalChartFull"></canvas>
-            </div>
-          </div>
-
-          <div class="bg-[#262421] rounded-lg p-3">
-            <div class="text-[11px] font-extrabold uppercase tracking-wider text-[#9e9b97] mb-2 text-center">Move Breakdown</div>
-            <div id="classificationBreakdown" class="flex flex-col gap-1.5 text-xs"></div>
-          </div>
-
-          <div class="bg-[#262421] rounded-lg p-3 grid grid-cols-2 gap-2 text-center">
-            <div class="bg-[#312e2b] rounded-lg p-2">
-              <div class="text-[10px] font-bold text-[#9e9b97] uppercase">Time Control</div>
-              <div class="text-sm font-extrabold text-white mt-0.5" id="statTimeControl">--</div>
-            </div>
-            <div class="bg-[#312e2b] rounded-lg p-2">
-              <div class="text-[10px] font-bold text-[#9e9b97] uppercase">Total Moves</div>
-              <div class="text-sm font-extrabold text-white mt-0.5" id="statTotalMoves">--</div>
-            </div>
-            <div class="bg-[#312e2b] rounded-lg p-2">
-              <div class="text-[10px] font-bold text-[#9e9b97] uppercase">White Rating</div>
-              <div class="text-sm font-extrabold text-white mt-0.5" id="statWhiteElo">--</div>
-            </div>
-            <div class="bg-[#312e2b] rounded-lg p-2">
-              <div class="text-[10px] font-bold text-[#9e9b97] uppercase">Black Rating</div>
-              <div class="text-sm font-extrabold text-white mt-0.5" id="statBlackElo">--</div>
-            </div>
-          </div>
-        </div>
-
-        <!-- TAB 4: IMPORT -->
-        <div id="tab-import" class="hidden flex-col gap-3">
-          <!-- Chess.com Username Lookup -->
-          <div class="bg-[#262421] rounded-lg p-3">
-            <label class="block text-xs font-extrabold text-white mb-1">Import from Chess.com</label>
-            <p class="text-[11px] text-[#9e9b97] mb-2">Enter any public Chess.com username to load their recent games.</p>
-            <form id="chessComForm" class="flex gap-2">
-              <input
-                type="text"
-                id="chessComUsername"
-                placeholder="e.g. hikaru or your username"
-                autocomplete="off"
-                autocapitalize="none"
-                class="flex-1 min-w-0 bg-[#312e2b] border border-[#4a4641] rounded-lg px-3 py-2 text-sm text-white placeholder-[#827f7a] focus:outline-none focus:border-[#81b64c]"
-              />
-              <button type="submit" id="btnFetchGames" class="btn-3d-green px-3.5 py-2 text-xs shrink-0">
-                Fetch
-              </button>
-            </form>
-            <div id="fetchStatusMsg" class="text-[11px] mt-2 hidden"></div>
-          </div>
-
-          <!-- Fetched Games List -->
-          <div id="fetchedGamesWrap" class="hidden flex-col gap-1.5">
-            <div class="flex items-center justify-between px-0.5">
-              <span class="text-[11px] font-extrabold uppercase tracking-wider text-[#9e9b97]" id="fetchedGamesTitle">Recent Games</span>
-              <select id="timeClassFilter" class="bg-[#262421] text-xs font-semibold text-white border border-[#4a4641] rounded px-2 py-1">
+          </form>
+          <div id="fetchStatusMsg" class="status hidden" role="status"></div>
+          <div id="fetchedGamesWrap" class="hidden">
+            <label class="row-between">Show
+              <select id="timeClassFilter">
                 <option value="all">All</option>
                 <option value="rapid">Rapid</option>
                 <option value="blitz">Blitz</option>
                 <option value="bullet">Bullet</option>
                 <option value="daily">Daily</option>
               </select>
-            </div>
-            <div id="fetchedGamesList" class="flex flex-col gap-1.5 max-h-64 overflow-y-auto custom-scroll pr-0.5"></div>
+            </label>
+            <div id="fetchedGamesList" class="list"></div>
           </div>
-
-          <!-- Paste PGN -->
-          <div class="bg-[#262421] rounded-lg p-3">
-            <label class="block text-xs font-extrabold text-white mb-1">Paste PGN</label>
-            <textarea
-              id="pgnInput"
-              rows="3"
-              placeholder="Paste any Chess.com or Lichess PGN here..."
-              class="w-full bg-[#312e2b] border border-[#4a4641] rounded-lg p-2 text-xs text-white font-mono placeholder-[#827f7a] focus:outline-none focus:border-[#81b64c]"
-            ></textarea>
-            <button id="btnLoadPgn" class="btn-3d-dark w-full py-2 text-xs mt-2">Load &amp; Review PGN</button>
-          </div>
-
-          <!-- Mistake Vault (Puzzle Notebook) -->
-          <div class="bg-[#262421] rounded-lg p-3">
-            <div class="flex items-center justify-between mb-2">
-              <span class="text-[11px] font-extrabold uppercase tracking-wider text-[#9e9b97]">Mistake Vault</span>
-              <div class="flex items-center gap-2">
-                <span class="text-[10px] font-bold text-[#96c75d]" id="vaultCountLabel">0 saved</span>
-                <button type="button" id="btnClearVault" class="text-[10px] text-[#9e9b97] hover:text-white underline">Clear</button>
-              </div>
-            </div>
-            <div id="mistakeVaultList" class="flex flex-col gap-1.5 max-h-40 overflow-y-auto custom-scroll"></div>
-          </div>
-
-          <!-- Saved Games Library -->
-          <div class="bg-[#262421] rounded-lg p-3">
-            <div class="flex items-center justify-between mb-2">
-              <span class="text-[11px] font-extrabold uppercase tracking-wider text-[#9e9b97]">Saved Games</span>
-              <span class="text-[10px] text-[#9e9b97]" id="savedGamesCount">0 saved</span>
-            </div>
-            <div id="savedGamesList" class="flex flex-col gap-1.5 max-h-36 overflow-y-auto custom-scroll"></div>
-          </div>
-
         </div>
+        <div class="card">
+          <label for="xUser">Lichess username</label>
+          <div class="field-row">
+            <input type="text" id="xUser" autocomplete="off" autocapitalize="none" />
+            <button type="button" id="xLichess" class="btn primary">Get games</button>
+          </div>
+        </div>
+        <div class="card">
+          <label for="pgnInput">Paste PGN</label>
+          <textarea id="pgnInput" rows="3"></textarea>
+          <div class="field-row">
+            <button type="button" id="btnLoadPgn" class="btn primary">Review PGN</button>
+            <label class="btn">Open PGN file<input type="file" id="xFile" accept=".pgn,.txt" /></label>
+          </div>
+          <div id="extraGames" class="list"></div>
+        </div>
+        <div class="card">
+          <h2 class="row-between">Saved games <span class="dim" id="savedGamesCount">0 saved</span></h2>
+          <div id="savedGamesList" class="list"></div>
+        </div>
+        <div class="card">
+          <h2>Backup</h2>
+          <div class="field-row">
+            <button type="button" id="xBackup" class="btn">Download backup</button>
+            <label class="btn">Restore backup<input type="file" id="xRestore" accept=".json" /></label>
+          </div>
+        </div>
+      </section>
 
-      </div>
-    </section>
+      <!-- PRACTICE -->
+      <section class="page" id="tab-practice" aria-label="Practice">
+        <h1>Practice</h1>
+        <div class="card feature">
+          <div><h2 id="dueCount">0 mistakes due</h2><span class="dim">From your Mistake Vault</span></div>
+          <button type="button" id="xDue" class="btn primary">Practice</button>
+        </div>
+        <div class="card feature">
+          <div><h2>This game <span id="playReviewBadge" class="hidden"></span></h2><span class="dim" id="playReviewSubtitle"></span></div>
+          <button type="button" id="btnStartPlayReview" class="btn primary">Start</button>
+        </div>
+        <div class="card">
+          <h2 class="row-between">Mistake Vault <span class="dim" id="vaultCountLabel">0 saved</span></h2>
+          <div id="mistakeVaultList" class="list"></div>
+          <button type="button" id="btnClearVault" class="btn">Clear vault</button>
+        </div>
+      </section>
+
+      <!-- STATS -->
+      <section class="page" id="tab-stats" aria-label="Stats">
+        <h1>Stats</h1>
+        <div class="card">
+          <h2>This game</h2>
+          <div class="tiles">
+            <div><span class="dim" id="revWhiteName">White</span><b id="revWhiteAcc">--</b></div>
+            <div><span class="dim">Est. Elo</span><b id="revEloPair">-- / --</b></div>
+            <div><span class="dim" id="revBlackName">Black</span><b id="revBlackAcc">--</b></div>
+          </div>
+          <div class="chart tall"><canvas id="evalChartFull"></canvas></div>
+          <div id="classificationBreakdown"></div>
+          <div class="tiles">
+            <div><span class="dim">Time control</span><b id="statTimeControl">--</b></div>
+            <div><span class="dim">Moves</span><b id="statTotalMoves">--</b></div>
+            <div><span class="dim">Ratings</span><b id="statElo">-- / --</b></div>
+          </div>
+        </div>
+        <div class="card">
+          <h2>All reviewed games</h2>
+          <div id="extraStats"></div>
+        </div>
+      </section>
+    </div>
   </main>
 
-  <!-- Mobile Sticky Bottom Controls Bar -->
-  <!-- iPhone Duo Trailing Vertical Controls Rail (Outer & Unfolded Inner Landscape) -->
-  <aside class="duo-rail" aria-label="iPhone Duo vertical controls">
-    <div class="duo-rail-group">
-      <button id="btnOpenImportRail" class="duo-rail-btn primary" title="Import game" aria-label="Import game">
-        <i data-lucide="download" class="w-4 h-4"></i>
-      </button>
-      <button id="btnToggleMuteRail" class="duo-rail-btn" title="Toggle sound" aria-label="Toggle sound">
-        <i data-lucide="volume-2" class="w-4 h-4" id="muteIconRail"></i>
-      </button>
-      <button data-action="flip" class="duo-rail-btn" title="Flip board" aria-label="Flip board">
-        <i data-lucide="repeat" class="w-4 h-4"></i>
-      </button>
-      <button data-action="hint" class="duo-rail-btn" title="Toggle best move arrow" aria-label="Toggle best move arrow">
-        <i data-lucide="lightbulb" class="w-4 h-4"></i>
-      </button>
+  <!-- Controls and tabs: bottom bars upright, side rail when closed or sideways -->
+  <div class="bars">
+    <div class="tools" role="toolbar" aria-label="Board controls">
+      <button type="button" class="tool" data-action="flip" aria-label="Flip board" title="Flip board"><i data-lucide="repeat"></i></button>
+      <button type="button" class="tool" data-action="hint" aria-label="Best move arrow" title="Best move arrow"><i data-lucide="lightbulb"></i></button>
+      <div class="action-slot" id="actionSlot"></div>
+      <button type="button" class="tool prev" data-action="prev" aria-label="Previous move" title="Previous move"><i data-lucide="arrow-left"></i></button>
+      <button type="button" class="tool next" id="btnNext" data-action="next" aria-label="Next move" title="Next move"><i data-lucide="arrow-right"></i></button>
+      <button type="button" class="tool" id="btnMore" aria-label="More" title="More"><i data-lucide="ellipsis"></i></button>
     </div>
+    <nav class="tabs" aria-label="Tabs">
+      <button type="button" data-tab="games"><i data-lucide="list"></i>Games</button>
+      <button type="button" data-tab="review" aria-current="page"><i data-lucide="sparkles"></i>Review</button>
+      <button type="button" data-tab="practice"><i data-lucide="target"></i>Practice</button>
+      <button type="button" data-tab="stats"><i data-lucide="bar-chart-3"></i>Stats</button>
+    </nav>
+  </div>
 
-    <div class="duo-rail-group">
-      <div class="duo-rail-divider"></div>
-      <button class="duo-rail-tab active" data-rail-tab="review" title="Review" aria-label="Review">
-        <i data-lucide="sparkles" class="w-4 h-4"></i>
-        <span class="duo-rail-label">Review</span>
-      </button>
-      <button class="duo-rail-tab" data-rail-tab="moves" title="Moves" aria-label="Moves">
-        <i data-lucide="list" class="w-4 h-4"></i>
-        <span class="duo-rail-label">Moves</span>
-      </button>
-      <button class="duo-rail-tab" data-rail-tab="summary" title="Report" aria-label="Report">
-        <i data-lucide="bar-chart-3" class="w-4 h-4"></i>
-        <span class="duo-rail-label">Report</span>
-      </button>
-      <button class="duo-rail-tab" data-rail-tab="import" title="Import" aria-label="Import">
-        <i data-lucide="user-plus" class="w-4 h-4"></i>
-        <span class="duo-rail-label">Import</span>
-      </button>
-    </div>
-  </aside>
-
-  <nav class="mobile-controls-bar duo-mob-only flex items-center justify-between gap-1.5">
-    <button data-action="flip" class="btn-3d-dark p-2.5 shrink-0" title="Flip board"><i data-lucide="repeat" class="w-4 h-4"></i></button>
-    <button data-action="hint" class="btn-3d-dark p-2.5 shrink-0" title="Best move arrow"><i data-lucide="lightbulb" class="w-4 h-4"></i></button>
-    <button data-action="first" class="btn-3d-dark flex-1 py-2.5 flex items-center justify-center"><i data-lucide="chevrons-left" class="w-4 h-4"></i></button>
-    <button data-action="prev" class="btn-3d-dark flex-1 py-2.5 flex items-center justify-center"><i data-lucide="chevron-left" class="w-5 h-5"></i></button>
-    <button data-action="next" class="btn-3d-green flex-[1.35] py-2.5 flex items-center justify-center"><i data-lucide="chevron-right" class="w-5 h-5"></i></button>
-    <button data-action="last" class="btn-3d-dark flex-1 py-2.5 flex items-center justify-center"><i data-lucide="chevrons-right" class="w-4 h-4"></i></button>
-  </nav>
-
-  <!-- Settings Modal -->
-  <div id="settingsModal" class="kr-modal-backdrop hidden" role="dialog" aria-modal="true" aria-label="KnightReview settings">
-    <div class="kr-modal">
-      <div class="flex items-center justify-between mb-3">
-        <h2 class="text-sm font-extrabold text-white flex items-center gap-1.5">
-          <i data-lucide="settings" class="w-4 h-4 text-[#96c75d]"></i>
-          <span>Analysis &amp; Board Settings</span>
-        </h2>
-        <button type="button" id="btnCloseSettings" class="text-[#b3b0ac] hover:text-white text-lg leading-none px-1">&times;</button>
-      </div>
-
-      <div class="flex flex-col gap-3">
-        <div>
-          <div class="text-[10px] font-extrabold uppercase tracking-wider text-[#9e9b97] mb-1.5">Board Theme</div>
-          <div class="flex gap-1.5" id="themeSwatches">
-            <button type="button" class="theme-swatch active" data-theme="green">
-              <span class="w-7 h-4 rounded overflow-hidden flex border border-black/30"><span class="w-1/2 bg-[#ebecd0]"></span><span class="w-1/2 bg-[#779556]"></span></span>
-              <span>Green</span>
-            </button>
-            <button type="button" class="theme-swatch" data-theme="wood">
-              <span class="w-7 h-4 rounded overflow-hidden flex border border-black/30"><span class="w-1/2 bg-[#f0d9b5]"></span><span class="w-1/2 bg-[#b58863]"></span></span>
-              <span>Wood</span>
-            </button>
-            <button type="button" class="theme-swatch" data-theme="blue">
-              <span class="w-7 h-4 rounded overflow-hidden flex border border-black/30"><span class="w-1/2 bg-[#dee3e6]"></span><span class="w-1/2 bg-[#8ca2ad]"></span></span>
-              <span>Blue</span>
-            </button>
-            <button type="button" class="theme-swatch" data-theme="emerald">
-              <span class="w-7 h-4 rounded overflow-hidden flex border border-black/30"><span class="w-1/2 bg-[#d7e5d2]"></span><span class="w-1/2 bg-[#527c5a]"></span></span>
-              <span>Dark</span>
-            </button>
-          </div>
-        </div>
-
-        <div>
-          <div class="flex items-center justify-between mb-1">
-            <span class="text-[10px] font-extrabold uppercase tracking-wider text-[#9e9b97]">Stockfish Depth</span>
-            <span class="text-xs font-extrabold text-[#96c75d]" id="sfDepthValue">d12</span>
-          </div>
-          <input type="range" id="sfDepthSlider" min="8" max="20" step="1" value="16" class="w-full accent-[#81b64c]" />
-          <div class="text-[10px] text-[#9e9b97] mt-0.5">Lower = faster on phone battery • Higher = stronger tactics.</div>
-        </div>
-
-        <label class="flex items-center justify-between text-xs font-bold text-[#e5e5e5] bg-[#312e2b] rounded-lg px-3 py-2 cursor-pointer">
-          <span>Show board coordinates</span>
-          <input type="checkbox" id="toggleCoords" checked class="accent-[#81b64c] w-4 h-4" />
-        </label>
-
-        <label class="flex items-center justify-between text-xs font-bold text-[#e5e5e5] bg-[#312e2b] rounded-lg px-3 py-2 cursor-pointer">
-          <span>Show engine lines in Coach</span>
-          <input type="checkbox" id="toggleShowLines" checked class="accent-[#81b64c] w-4 h-4" />
-        </label>
-
-        <div class="flex items-center justify-between text-xs font-bold text-[#e5e5e5] bg-[#312e2b] rounded-lg px-3 py-2">
-          <span>Engine lines shown</span>
-          <div class="flex items-center gap-1" id="numLinesButtons">
-            <button type="button" class="km-pill active" data-num-lines="1">1</button>
-            <button type="button" class="km-pill" data-num-lines="2">2</button>
-            <button type="button" class="km-pill" data-num-lines="3">3</button>
-          </div>
-        </div>
-
-        <div class="text-[10px] text-[#9e9b97] bg-[#1f1d1a] rounded-lg px-2.5 py-2 leading-snug">
-          <strong class="text-[#d4d2cf]">Shortcuts:</strong> ←/→ step • Home/End start/end • F flip • H hint • Space play • M mute • E exit variation
-        </div>
-      </div>
+  <!-- More menu -->
+  <div id="moreMenu" class="backdrop hidden" role="dialog" aria-modal="true" aria-label="More">
+    <div class="modal menu">
+      <button type="button" data-action="play">Auto-play the game</button>
+      <button type="button" data-action="first">Go to start</button>
+      <button type="button" data-action="last">Go to end</button>
+      <button type="button" id="xPlay">Play this position vs engine</button>
+      <button type="button" id="btnReanalyze">Re-analyze game</button>
+      <button type="button" id="btnCopyFen">Copy FEN</button>
+      <button type="button" id="btnExportPgn">Copy annotated PGN</button>
+      <button type="button" id="btnToggleMute">Sound: on</button>
+      <button type="button" id="btnOpenSettings">Settings</button>
     </div>
   </div>
 
-  <!-- Toast Notification -->
-  <div id="toast" class="toast-msg"></div>
+  <!-- Settings -->
+  <div id="settingsModal" class="backdrop hidden" role="dialog" aria-modal="true" aria-label="Settings">
+    <div class="modal">
+      <div class="row-between"><h1>Settings</h1><button type="button" id="btnCloseSettings" class="btn">Done</button></div>
+      <button type="button" id="btnTheme" class="btn"></button>
+      <div class="board-colors">
+        <h2>Board color</h2>
+        <div class="field-row" id="themeSwatches">
+          <button type="button" class="btn" data-theme="green">Green</button>
+          <button type="button" class="btn" data-theme="wood">Wood</button>
+          <button type="button" class="btn" data-theme="blue">Blue</button>
+          <button type="button" class="btn" data-theme="emerald">Dark</button>
+        </div>
+      </div>
+      <div>
+        <label for="sfDepthSlider" class="row-between">Stockfish depth <span id="sfDepthValue">d12</span></label>
+        <input type="range" id="sfDepthSlider" min="8" max="20" step="1" value="12" />
+        <div class="dim">Lower is faster and saves battery. Higher is stronger.</div>
+      </div>
+      <label class="row-between setting">Board coordinates <input type="checkbox" id="toggleCoords" checked /></label>
+      <label class="row-between setting">Engine lines in Coach <input type="checkbox" id="toggleShowLines" checked /></label>
+      <div class="row-between setting">Lines shown
+        <div class="pills" id="numLinesButtons">
+          <button type="button" class="pill" data-num-lines="1">1</button>
+          <button type="button" class="pill" data-num-lines="2">2</button>
+          <button type="button" class="pill" data-num-lines="3">3</button>
+        </div>
+      </div>
+      <div class="dim">Keyboard: ←/→ step, Home/End start/end, F flip, H hint, Space play, M mute, E exit variation</div>
+      <div class="dim" id="xVersion"></div>
+    </div>
+  </div>
 
-  <script src="chess.js?v=3.2"></script>
-<script src="app.js?v=3.2"></script>
-  <script src="engine.js?v=3.2"></script>
-<script src="extras.js?v=3.2"></script>
+  <div id="toast" role="status"></div>
+
+  <script src="chess.js?v=4.0"></script>
+  <script src="app.js?v=4.0"></script>
+  <script src="engine.js?v=4.0"></script>
+  <script src="extras.js?v=4.0"></script>
 </body>
 </html>

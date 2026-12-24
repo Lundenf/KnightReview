@@ -1,15 +1,13 @@
-const CACHE_NAME = 'knightreview-pwa-v21';
+const CACHE_NAME = 'knightreview-pwa-v22';
 const APP_SHELL = [
   './',
-  './theme.css?v=3.2',
   './stockfish-19-lite-single.js',
   './stockfish-19-lite-single.wasm',
-  './styles.css?v=3.2',
-  './tailwind.css?v=3.2',
-  './chess.js?v=3.2',
-  './app.js?v=3.2',
-  './engine.js?v=3.2',
-  './extras.js?v=3.2',
+  './styles.css?v=4.0',
+  './chess.js?v=4.0',
+  './app.js?v=4.0',
+  './engine.js?v=4.0',
+  './extras.js?v=4.0',
   './index.html',
   './manifest.webmanifest',
   './icon-192.png',
@@ -18,7 +16,7 @@ const APP_SHELL = [
   './icon.svg'
 ];
 
-const CDN = ['https://fonts.googleapis.com/css2?family=Silkscreen&family=VT323&display=swap', 'https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js'];
+const CDN = ['https://fonts.googleapis.com/css2?family=Inter:wght@400;600;800&family=VT323&display=swap', 'https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js'];
 self.addEventListener('install', (event) => {
   event.waitUntil(caches.open(CACHE_NAME).then((cache) => Promise.allSettled([
     ...APP_SHELL.map((u) => cache.add(u)),

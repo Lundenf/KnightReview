@@ -32,13 +32,13 @@ function openVault(v) {
   if (!mv) return showToast('Could not open that position.');
   state.analysisToken++; state.isAnalyzing = false;
   document.getElementById('analysisBanner').classList.add('hidden');
+  stopAutoPlay();
   Object.assign(state, { moves: [mv], fens: [v.fenBefore, c.fen()], currentPly: 1, spent: [], pgn: '', playReviewMode: false, flipped: mv.color === 'b', drillId: v.id,
     analysis: [{ evalBefore: v.evalBefore, evalAfter: v.evalBefore, bestMove: v.bestMove, classification: v.classification, comment: 'Find a stronger move.' }] });
   // Show the players from the game this puzzle came from
   const [white, black] = v.title.split(' vs ');
   Object.assign(state.gameMeta, { white: white || 'White', black: black || 'Black', whiteRating: '', blackRating: '' });
   state.whiteAccuracy = state.blackAccuracy = null;
-  document.getElementById('headerSubtitle').textContent = v.title;
   startRetryMode(); setTab('review'); renderAll();
 }
 function gradeVault(ok) {
@@ -65,11 +65,14 @@ function listGames(games) {
   box.innerHTML = '';
   games.forEach(pgn => {
     const tag = k => (pgn.match(new RegExp(`\\[${k} "([^"]*)"`)) || [])[1] || '?';
-    const b = document.createElement('button');
-    b.className = 'move-cell text-left';
-    b.textContent = `${tag('White')} vs ${tag('Black')} (${tag('Result')})`;
+    const row = document.createElement('div');
+    row.className = 'item';
+    row.innerHTML = '<button type="button"><span></span><span class="end"></span></button>';
+    const b = row.firstElementChild;
+    b.children[0].textContent = `${tag('White')} vs ${tag('Black')}`;
+    b.children[1].textContent = tag('Result');
     b.onclick = () => loadGameFromPgn(pgn);
-    box.appendChild(b);
+    box.appendChild(row);
   });
   box.scrollIntoView({ behavior: 'smooth', block: 'center' });
 }
@@ -82,20 +85,13 @@ function renderStats() {
   });
   const worst = Object.entries(openings).sort((a, b) => b[1][0] / b[1][1] - a[1][0] / a[1][1]).slice(0, 3);
   const due = loadJsonLS(LS_VAULT_KEY, []).filter(v => (v.due || 0) <= Date.now()).length;
+  document.getElementById('dueCount').textContent = `${due} mistake${due === 1 ? '' : 's'} due`;
   const tactics = {};
   loadJsonLS(LS_GAMES_KEY, []).forEach(g => { for (const k in g.tactics || {}) tactics[k] = (tactics[k] || 0) + g.tactics[k]; });
-  document.getElementById('extraStats').textContent = `Mistake types: ${Object.entries(tactics).map(x => x.join(' ')).join(', ') || 'no data yet'}\n` + `Due for review: ${due}\nMistakes by phase: ${Object.entries(total).map(x => x.join(' ')).join(', ') || 'no data yet'}\n` +
+  document.getElementById('extraStats').textContent = `Mistake types: ${Object.entries(tactics).map(x => x.join(' ')).join(', ') || 'no data yet'}\n` + `Mistakes by phase: ${Object.entries(total).map(x => x.join(' ')).join(', ') || 'no data yet'}\n` +
     worst.map(([name, [n, games]]) => `${name}: ${(n / games).toFixed(1)} per game`).join('\n');
 }
 window.addEventListener('load', () => {
-  const btn = 'class="move-cell" type="button"';
-  document.getElementById('tab-review').insertAdjacentHTML('beforeend', `<button ${btn} id="xPlay">Play this position vs engine</button>`);
-  document.getElementById('tab-import').insertAdjacentHTML('beforeend', `<div class="flex flex-col gap-2 text-xs text-white p-2">
-    <label>Open PGN file <input type="file" id="xFile" accept=".pgn,.txt"></label>
-    <input id="xUser" placeholder="Lichess username" class="bg-[#262421] rounded p-2"><button ${btn} id="xLichess">Get Lichess games</button>
-    <div id="extraGames" class="flex flex-col gap-1"></div>
-    <div id="extraStats" class="whitespace-pre-line"></div><button ${btn} id="xDue">Review next due mistake</button>
-    <button ${btn} id="xBackup">Download backup</button><label>Restore backup <input type="file" id="xRestore" accept=".json"></label></div>`);
   const on = (id, ev, fn) => document.getElementById(id).addEventListener(ev, fn);
   on('xPlay', 'click', () => {
     if (state.retryMode || state.playReviewMode) return showToast('Exit practice first.');
@@ -138,7 +134,6 @@ window.addEventListener('load', () => {
       location.reload();
     } catch (_) { showToast('That backup could not be read.'); }
   });
-  document.querySelectorAll('[data-tab="import"],[data-rail-tab="import"],#btnOpenImportTop,#btnOpenImportRail').forEach(b => b.addEventListener('click', renderStats));
   renderStats();
 
   if ('serviceWorker' in navigator) navigator.serviceWorker.register('./sw.js').catch(() => {});
@@ -163,31 +158,21 @@ async function loadOpenings() {
 }
 window.addEventListener('load', () => {
   loadOpenings();
-  const panel = document.getElementById('settingsModal').firstElementChild;
-  panel.insertAdjacentHTML('beforeend', '<div id="xVersion" class="text-[11px] text-center opacity-70 p-2"></div>');
   document.getElementById('btnOpenSettings').addEventListener('click', show);
-  const inline = document.getElementById('btnOpenSettingsInline');
-  if (inline) inline.addEventListener('click', show);
   function show() {
     document.getElementById('xVersion').textContent = `Version ${APP_VERSION} · Engine: ${window.KR_ENGINE || 'not loaded yet'} · Openings: ${openingCount}`;
   }
 });
 
 window.addEventListener('load', () => {
-  const b = document.createElement('button');
-  b.type = 'button'; b.className = 'move-cell w-full';
-  const label = () => b.textContent = document.documentElement.classList.contains('retro') ? 'Theme: Retro amber' : 'Theme: Classic';
+  const b = document.getElementById('btnTheme');
+  const label = () => b.textContent = document.documentElement.classList.contains('retro') ? 'Theme: Retro' : 'Theme: Classic';
   b.onclick = () => {
     const on = document.documentElement.classList.toggle('retro');
-    document.documentElement.classList.toggle('themed', on);
     try { localStorage.setItem('kr_theme', on ? 'retro' : 'classic'); } catch (_) {}
     label();
   };
   label();
-  const panel = document.getElementById('settingsModal').firstElementChild;
-  const ver = document.getElementById('xVersion');
-  if (ver && ver.parentElement === panel) panel.insertBefore(b, ver);
-  else panel.appendChild(b);
 });
 
 // Original wireframe pieces for the retro theme: outline path, then inner facet lines
@@ -206,7 +191,7 @@ function capturedIcon(code) {
   const color = code[0];
   if (document.documentElement.classList.contains('retro') && WIRE_SHAPES[code[1]]) {
     const fill = color === 'w' ? '#ffc266' : '#5dff92';
-    return `<svg viewBox="0 0 45 45" class="cap-icon cap-${color} cap-solid" fill="${fill}" stroke="${fill}" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round"><path d="${WIRE_SHAPES[code[1]][0]}M10 39H35L32 35H13Z"/></svg>`;
+    return `<svg viewBox="0 0 45 45" class="cap-icon" fill="${fill}" stroke="${fill}" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round"><path d="${WIRE_SHAPES[code[1]][0]}M10 39H35L32 35H13Z"/></svg>`;
   }
   return CLASSIC_PIECES[code].replace('class="piece-svg"', `class="cap-icon cap-${color}"`);
 }
