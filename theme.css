@@ -84,3 +84,11 @@ html.retro.themed .motif-pill.tactic { color: #ffd966 !important; border-color: 
 html.retro.themed .motif-pill.win { color: #9be564 !important; border-color: #9be564 !important; }
 html.retro.themed .motif-pill.danger { color: #ff8a75 !important; border-color: #ff8a75 !important; }
 html.retro #topCaptured, html.retro #bottomCaptured { font-family: system-ui, sans-serif !important; font-size-adjust: none !important; font-size: 17px !important; line-height: 20px; height: 20px; }
+
+/* 2.8: wireframe pieces and a darker grid board */
+html.retro .piece-svg.wire-w { stroke: #ffc266; filter: drop-shadow(0 0 2px #ff9a1f); }
+html.retro .piece-svg.wire-b { stroke: #5dff92; filter: drop-shadow(0 0 2px #16d957); }
+html.retro .square { box-shadow: inset 0 0 0 1px #5a3510; }
+html.retro .square.light { background: #2b1a08 !important; }
+html.retro .square.dark { background: #100902 !important; }
+html.retro .square:is(.last-move, .selected) { background: #5c4310 !important; }

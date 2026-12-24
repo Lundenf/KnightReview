@@ -195,3 +195,29 @@ window.addEventListener('load', () => {
   if (ver && ver.parentElement === panel) panel.insertBefore(b, ver);
   else panel.appendChild(b);
 });
+
+// Original wireframe pieces for the retro theme: outline path, then inner facet lines
+const WIRE_SHAPES = {
+  p: ['M22.5 8L28 11.5V17.5L22.5 21L17 17.5V11.5ZM19 21H26L31 35H14Z', 'M22.5 8V21M17 11.5L28 17.5M19 21L22.5 35L26 21M17 28H28'],
+  r: ['M12 9H17V12H20V9H25V12H28V9H33V17L29 20L31 35H14L16 20L12 17Z', 'M12 17H33M16 20H29M16 20L31 35M29 20L14 35'],
+  n: ['M14 35L17 27L22 21L14 25L9 22L11 17L19 10L20 4L25 9L31 13L34 21V35Z', 'M19 10L22 21L31 13M22 21L34 35M22 21L34 21M17 27L34 35M16 16L18 17'],
+  b: ['M22.5 2L25 4.5L22.5 7L20 4.5ZM22.5 7L30 17L27 25L31 35H14L18 25L15 17Z', 'M26 12L20 20M15 17L27 25M18 25H27M18 25L31 35M22.5 25L14 35'],
+  q: ['M14 35L7 11L17 21L18 6L22.5 19L27 6L28 21L38 11L31 35Z', 'M14 28H31M17 21L22.5 35L28 21M7 11L14 28M38 11L31 28M22.5 19V35'],
+  k: ['M22.5 2V13M18 6H27M14 35L8 19L16 13L22.5 17L29 13L37 19L31 35Z', 'M8 19L22.5 23L37 19M22.5 17V35M14 28H31M22.5 23L14 35M22.5 23L31 35']
+};
+const CLASSIC_PIECES = { ...PIECE_SVGS };
+function usePieces() {
+  const wire = document.documentElement.classList.contains('retro');
+  for (const color of 'wb') {
+    for (const [type, [outline, facets]] of Object.entries(WIRE_SHAPES)) {
+      PIECE_SVGS[color + type] = wire
+        ? `<svg viewBox="0 0 45 45" class="piece-svg wire wire-${color}" fill="none" stroke-linejoin="round" stroke-linecap="round"><path d="${outline}M10 39H35L32 35H13Z" stroke-width="1.7" style="fill:#0a0501;fill-opacity:.8"/><path d="${facets}" stroke-width=".8" opacity=".8"/></svg>`
+        : CLASSIC_PIECES[color + type];
+    }
+  }
+  renderBoard();
+}
+window.addEventListener('load', () => {
+  usePieces();
+  new MutationObserver(usePieces).observe(document.documentElement, { attributes: true, attributeFilter: ['class'] });
+});
