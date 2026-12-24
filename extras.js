@@ -100,19 +100,39 @@ window.addEventListener('load', () => {
   });
   const keys = [LS_GAMES_KEY, LS_VAULT_KEY, LS_SETTINGS_KEY];
   on('xBackup', 'click', () => {
+    const payload = Object.fromEntries(keys.map(k => [k, loadJsonLS(k, null)]));
+    try { payload.kr_theme = localStorage.getItem('kr_theme'); } catch (_) {}
+    const url = URL.createObjectURL(new Blob([JSON.stringify(payload)], { type: 'application/json' }));
     const a = document.createElement('a');
-    a.href = URL.createObjectURL(new Blob([JSON.stringify(Object.fromEntries(keys.map(k => [k, loadJsonLS(k, null)])))], { type: 'application/json' }));
-    a.download = 'knightreview-backup.json'; a.click();
+    a.href = url;
+    a.download = 'knightreview-backup.json';
+    a.click();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
   });
   on('xRestore', 'change', async e => {
     try {
       const data = JSON.parse(await e.target.files[0].text(), (k, v) => typeof v === 'string' && k !== 'pgn' ? clean(v) : v);
       keys.forEach(k => data[k] && saveJsonLS(k, data[k]));
+      if (data.kr_theme === 'retro' || data.kr_theme === 'classic') {
+        try { localStorage.setItem('kr_theme', data.kr_theme); } catch (_) {}
+      }
       location.reload();
     } catch (_) { showToast('That backup could not be read.'); }
   });
-  document.querySelectorAll('[data-tab="import"],[data-rail-tab="import"],#btnOpenImportTop').forEach(b => b.addEventListener('click', renderStats));
+  document.querySelectorAll('[data-tab="import"],[data-rail-tab="import"],#btnOpenImportTop,#btnOpenImportRail').forEach(b => b.addEventListener('click', renderStats));
   renderStats();
+
+  // Keep Stockfish depth slider, label, and runtime value in sync on initial load
+  const dSlider = document.getElementById('sfDepthSlider');
+  const dVal = document.getElementById('sfDepthValue');
+  if (dSlider && dVal) {
+    const savedDepth = state && state.settings && parseInt(state.settings.sfDepth, 10);
+    const depth = savedDepth || parseInt(dSlider.value, 10) || 16;
+    dSlider.value = String(depth);
+    dVal.textContent = `d${depth}`;
+    window.KR_SF_DEPTH = depth;
+  }
+
   if ('serviceWorker' in navigator) navigator.serviceWorker.register('./sw.js').catch(() => {});
 });
 
@@ -170,5 +190,8 @@ window.addEventListener('load', () => {
     label();
   };
   label();
-  document.getElementById('settingsModal').firstElementChild.appendChild(b);
+  const panel = document.getElementById('settingsModal').firstElementChild;
+  const ver = document.getElementById('xVersion');
+  if (ver && ver.parentElement === panel) panel.insertBefore(b, ver);
+  else panel.appendChild(b);
 });
