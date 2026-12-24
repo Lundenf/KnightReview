@@ -1,4 +1,4 @@
-const APP_VERSION = '2.5';
+const APP_VERSION = '2.6';
 // =========================================================================
     // 1. INLINE SVG CHESS PIECES (Staunton/Neo-inspired crisp vectors)
     // =========================================================================
@@ -24,9 +24,9 @@ const APP_VERSION = '2.5';
       brilliant:  { label: 'Brilliant',  symbol: '!!', color: '#26c2a3', bg: 'rgba(38,194,163,0.16)' },
       great:      { label: 'Great',      symbol: '!',  color: '#5c8bb0', bg: 'rgba(92,139,176,0.16)' },
       best:       { label: 'Best',       symbol: '★',  color: '#81b64c', bg: 'rgba(129,182,76,0.16)' },
-      excellent:  { label: 'Excellent',  symbol: '👍', color: '#96bc4b', bg: 'rgba(150,188,75,0.14)' },
+      excellent:  { label: 'Excellent',  symbol: '▲', color: '#96bc4b', bg: 'rgba(150,188,75,0.14)' },
       good:       { label: 'Good',       symbol: '✓',  color: '#96af8b', bg: 'rgba(150,175,139,0.14)' },
-      book:       { label: 'Book',       symbol: '📖', color: '#a88764', bg: 'rgba(168,135,100,0.18)' },
+      book:       { label: 'Book',       symbol: '≡', color: '#a88764', bg: 'rgba(168,135,100,0.18)' },
       inaccuracy: { label: 'Inaccuracy', symbol: '?!', color: '#f7c631', bg: 'rgba(247,198,49,0.16)' },
       mistake:    { label: 'Mistake',    symbol: '?',  color: '#e6912c', bg: 'rgba(230,145,44,0.16)' },
       miss:       { label: 'Miss',       symbol: '×',  color: '#ff7769', bg: 'rgba(255,119,105,0.18)' },
@@ -1852,6 +1852,7 @@ const APP_VERSION = '2.5';
     // 9. NAVIGATION, RETRY MODE & INTERACTIONS
     // =========================================================================
     function goToPly(ply) {
+      if (state.arrowPref !== undefined) { state.showBestArrow = state.arrowPref; state.arrowPref = undefined; }
       const clamped = Math.max(0, Math.min(state.moves.length, ply));
       if (clamped === state.currentPly && !state.retryMode) return;
       if (typeof clearDragGhosts === 'function') clearDragGhosts();
@@ -1916,7 +1917,7 @@ const APP_VERSION = '2.5';
       state.retryLastSan = null;
       state.solvedBestFen = null;
       state.linePreview = null;
-      state.showBestArrow = false;
+      state.arrowPref ??= state.showBestArrow; state.showBestArrow = false;
       if (typeof clearDragGhosts === 'function') clearDragGhosts();
       renderBoard();
       renderPlayerBars();
@@ -1976,7 +1977,7 @@ const APP_VERSION = '2.5';
       state.retryLastSan = null;
       state.solvedBestFen = null;
       state.linePreview = null;
-      state.showBestArrow = false;
+      state.arrowPref ??= state.showBestArrow; state.showBestArrow = false;
       renderBoard();
       renderEvalBar();
       renderPlayerBars();

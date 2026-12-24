@@ -18,3 +18,11 @@ html.retro canvas { filter: grayscale(1) sepia(1) saturate(3) hue-rotate(-10deg)
 html.retro .piece-svg [fill="#fff"] { fill: #ffd9a8; }
 html.retro .piece-svg [fill="#232323"] { fill: #120a02; }
 html.retro .piece-svg :is([stroke="#0f0f0f"]) { stroke: #ffa552; }
+
+/* 2.6 */
+html.retro :is(.btn-3d-green, .btn-3d-dark, .duo-rail-btn, #btnOpenImportTop) { box-shadow: none !important; border-bottom-color: #b86a24 !important; }
+html.retro [data-action="hint"][data-action].hint-on { background: #ffa552 !important; }
+html.retro [data-action="hint"][data-action].hint-on * { color: #0d0702 !important; }
+html.retro .arrow-layer line { stroke: #4de1ff; opacity: .95; }
+html.retro .arrow-layer marker path { fill: #4de1ff; }
+.move-badge { font-family: system-ui, sans-serif !important; font-size-adjust: none !important; font-size: clamp(11px, 3.4vw, 18px) !important; font-weight: 900 !important; line-height: 1; color: #fff !important; }
