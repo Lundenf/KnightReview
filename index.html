@@ -5,10 +5,11 @@
   <link rel="manifest" href="./manifest.webmanifest" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
   <title>KnightReview — Chess Game Review</title>
-  <script>try { if (localStorage.getItem('kr_theme') !== 'classic') document.documentElement.classList.add('retro'); } catch (_) {}</script>
+  <script>try { if (localStorage.getItem('kr_theme') !== 'classic') document.documentElement.classList.add('retro'); } catch (_) {}
+    if (navigator.standalone || matchMedia('(display-mode: standalone)').matches) document.documentElement.classList.add('installed');</script>
   <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;800&amp;family=VT323&amp;display=swap" />
-  <link rel="stylesheet" href="styles.css?v=4.0" />
+  <link rel="stylesheet" href="styles.css?v=4.2" />
 </head>
 <body data-tab="review" data-list="moves">
 
@@ -263,9 +264,9 @@
 
   <div id="toast" role="status"></div>
 
-  <script src="chess.js?v=4.0"></script>
-  <script src="app.js?v=4.0"></script>
-  <script src="engine.js?v=4.0"></script>
-  <script src="extras.js?v=4.0"></script>
+  <script src="chess.js?v=4.2"></script>
+  <script src="app.js?v=4.2"></script>
+  <script src="engine.js?v=4.2"></script>
+  <script src="extras.js?v=4.2"></script>
 </body>
 </html>

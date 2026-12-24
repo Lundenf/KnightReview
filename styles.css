@@ -117,8 +117,9 @@ html.retro .eval-score { font-size: 14px; font-weight: 400; }
 html.retro .square { box-shadow: inset 0 0 0 1px #5a3510; }
 html.retro .square.selected { box-shadow: inset 0 0 0 3px var(--cool); }
 html.retro :is(.coord-rank, .coord-file) { color: var(--dim); font-size: 14px; font-weight: 400; }
-html.retro .wire-w { stroke: #ffc266; filter: drop-shadow(0 0 2px #ff9a1f); }
-html.retro .wire-b { stroke: #5dff92; filter: drop-shadow(0 0 2px #16d957); }
+html.retro .piece-svg { width: 90%; height: 90%; }
+.pixel-w { fill: #ffc266; filter: drop-shadow(0 0 2px #ff9a1f); }
+.pixel-b { fill: #5dff92; filter: drop-shadow(0 0 2px #16d957); }
 html.retro .cap-icon { width: 18px; height: 18px; margin-right: 0; filter: none; }
 html.retro .arrow-layer line { stroke: #4de1ff; opacity: .95; }
 html.retro .arrow-layer marker path { fill: #4de1ff; }
@@ -211,13 +212,21 @@ html.retro .board-colors { display: none; }
 
 /* 7. LAYOUTS -------------------------------------------------------------- */
 /* Space for the clock and camera when installed to the Home Screen */
-:root { --top: max(10px, env(safe-area-inset-top)); --rail-top: max(12px, env(safe-area-inset-top)); }
-@media (display-mode: standalone) and (pointer: coarse) {
-  :root { --top: max(78px, env(safe-area-inset-top)); --rail-top: max(150px, env(safe-area-inset-top)); }
+:root {
+  --top: max(10px, env(safe-area-inset-top));
+  --rail-top: max(12px, env(safe-area-inset-top));
+  --rail: max(58px, env(safe-area-inset-right)); /* folded, iPhone Duo reserves about 84px for the camera and clock */
 }
+/* Measured on iPhone Duo: upright, the clock ends at 69px. In the side rail, the status island ends at 157px. */
+@media (pointer: coarse) {
+  html.installed { --top: max(74px, env(safe-area-inset-top) - 8px); --rail-top: max(170px, env(safe-area-inset-top)); }
+}
+/* iOS opens Home Screen apps one status bar too short (WebKit bugs 301108, 313800). A page as tall as the
+   screen makes iOS hand over the full height. The app itself stays 100dvh, so nothing is cut off if it doesn't. */
+html.installed { height: min(100lvh, 100dvh + env(safe-area-inset-top)); }
 
 body { display: flex; height: 100dvh; }
-main { flex: 1; min-width: 0; min-height: 0; overflow-y: auto; overscroll-behavior: contain; }
+main { flex: 1; min-width: 0; min-height: 0; overflow: hidden auto; overscroll-behavior: contain; }
 body:not([data-tab=review]) :is(.coach, .moves),
 body:not([data-tab=games]) #tab-games,
 body:not([data-tab=practice]) #tab-practice,
@@ -234,7 +243,7 @@ body:not([data-tab=stats]) #tab-stats { display: none; }
 /* Portrait: coach on top, large board, controls and tabs at the bottom */
 @media (orientation: portrait) and (min-height: 741px) {
   :root {
-    --coach-h: 134px;
+    --coach-h: 130px;
     --bars-h: calc(124px + max(0px, env(safe-area-inset-bottom) - 14px));
     --board: min(100vw - 52px, 100dvh - var(--top) - var(--coach-h) - var(--bars-h) - 56px - 16px);
   }
@@ -276,7 +285,7 @@ body:not([data-tab=stats]) #tab-stats { display: none; }
 /* Closed and wide: controls and tabs in a rail on the right */
 @media (orientation: landscape), (max-height: 740px) {
   .bars {
-    flex: none; width: max(58px, env(safe-area-inset-right)); overflow-y: auto; scrollbar-width: none;
+    flex: none; width: var(--rail); overflow-y: auto; scrollbar-width: none;
     display: flex; flex-direction: column; justify-content: space-between; align-items: center; gap: 8px;
     padding: var(--rail-top) 2px max(8px, env(safe-area-inset-bottom)); border-left: 1px solid var(--line);
   }
@@ -292,7 +301,7 @@ body:not([data-tab=stats]) #tab-stats { display: none; }
 
 /* Closed: board on top, coach right below, graph and moves further down */
 @media (orientation: portrait) and (max-height: 740px), (orientation: landscape) and (max-width: 599px) {
-  :root { --board: min(100vw - 58px - 40px, 100dvh - 190px); }
+  :root { --board: min(100vw - var(--rail) - 40px, 100dvh - 190px); }
   main { padding: max(6px, env(safe-area-inset-top)) 5px max(14px, env(safe-area-inset-bottom)); }
   main, .col { display: flex; flex-direction: column; }
   .col { display: contents; }

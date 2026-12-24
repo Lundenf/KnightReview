@@ -1,13 +1,13 @@
-const CACHE_NAME = 'knightreview-pwa-v22';
+const CACHE_NAME = 'knightreview-pwa-v24';
 const APP_SHELL = [
   './',
   './stockfish-19-lite-single.js',
   './stockfish-19-lite-single.wasm',
-  './styles.css?v=4.0',
-  './chess.js?v=4.0',
-  './app.js?v=4.0',
-  './engine.js?v=4.0',
-  './extras.js?v=4.0',
+  './styles.css?v=4.2',
+  './chess.js?v=4.2',
+  './app.js?v=4.2',
+  './engine.js?v=4.2',
+  './extras.js?v=4.2',
   './index.html',
   './manifest.webmanifest',
   './icon-192.png',
