@@ -5,11 +5,11 @@
   <link rel="manifest" href="./manifest.webmanifest" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
   <title>KnightReview — Chess Game Review</title>
-  <script>try { if (localStorage.getItem('kr_theme') !== 'classic') document.documentElement.classList.add('retro'); } catch (_) {}
+  <script>
     if (navigator.standalone || matchMedia('(display-mode: standalone)').matches) document.documentElement.classList.add('installed');</script>
   <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
-  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;800&amp;family=VT323&amp;display=swap" />
-  <link rel="stylesheet" href="styles.css?v=4.3" />
+  <link rel="stylesheet" href="styles.css?v=4.4" />
+  <script src="themes.js?v=4.4"></script>
 </head>
 <body data-tab="review" data-list="moves">
 
@@ -238,8 +238,12 @@
   <div id="settingsModal" class="backdrop hidden" role="dialog" aria-modal="true" aria-label="Settings">
     <div class="modal">
       <div class="row-between"><h1>Settings</h1><button type="button" id="btnCloseSettings" class="btn">Done</button></div>
-      <button type="button" id="btnTheme" class="btn"></button>
-      <div class="board-colors">
+      <div>
+        <h2>Theme</h2>
+        <div class="field-row" id="themeList"></div>
+      </div>
+      <button type="button" id="btnMakeTheme" class="btn">Make a theme</button>
+      <div id="boardColors">
         <h2>Board color</h2>
         <div class="field-row" id="themeSwatches">
           <button type="button" class="btn" data-theme="green">Green</button>
@@ -267,11 +271,14 @@
     </div>
   </div>
 
+  <!-- Theme maker (its own page, loaded only when opened, so your game stays put) -->
+  <div id="themeMaker" class="backdrop hidden" role="dialog" aria-modal="true" aria-label="Make a theme"><iframe title="Theme maker"></iframe></div>
+
   <div id="toast" role="status"></div>
 
-  <script src="chess.js?v=4.3"></script>
-  <script src="app.js?v=4.3"></script>
-  <script src="engine.js?v=4.3"></script>
-  <script src="extras.js?v=4.3"></script>
+  <script src="chess.js?v=4.4"></script>
+  <script src="app.js?v=4.4"></script>
+  <script src="engine.js?v=4.4"></script>
+  <script src="extras.js?v=4.4"></script>
 </body>
 </html>

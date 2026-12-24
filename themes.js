@@ -1,0 +1,264 @@
+// =========================================================================
+// THEMES. Everything a theme controls lives in this file.
+//
+// To add one: copy a theme below, give it a new id and name, and change the 12 colors.
+// Easier still: Settings > Make a theme in the app, which previews and checks it for you.
+//
+//   font     a name from FONTS     corners  0 (square) to 14 (round), in pixels
+//   pieces   a name from PIECE_SETS     glow  true or false
+//   boardChoice  true lets the user pick one of BOARDS in Settings
+//
+// The 12 colors, as #rrggbb. Any that are missing or mistyped fall back to Retro's.
+//   background  text  accent (buttons, headings)  highlight (best-move arrow, selection)
+//   white  black (each side's name; with pixel pieces, also the pieces)
+//   boardLight  boardDark  lastMove     good  warn  bad (move ratings)
+//
+// The rest is worked out from those 12 (see fullColors). A theme can still set any of them itself.
+// =========================================================================
+const THEMES = {
+  retro: {
+    name: 'Retro', font: 'terminal', corners: 2, pieces: 'pixel', glow: true,
+    colors: {
+      background: '#0d0702', text: '#ffd9a8', accent: '#ffa552', highlight: '#4de1ff',
+      white: '#ffc266', black: '#5dff92',
+      boardLight: '#2b1a08', boardDark: '#100902', lastMove: '#5c4310',
+      good: '#9be564', warn: '#ffd966', bad: '#ff8a75',
+      dim: '#c98a4a', active: '#3a2008', line: '#5a3510', border: '#b86a24', evalWhite: '#ffa552'
+    }
+  },
+  classic: {
+    name: 'Classic', font: 'modern', corners: 8, pieces: 'classic', glow: false, boardChoice: true,
+    colors: {
+      background: '#262421', text: '#f5f5f5', accent: '#81b64c', highlight: '#6fd3c0',
+      white: '#ffffff', black: '#b8b4af',
+      boardLight: '#ebecd0', boardDark: '#779556', lastMove: '#f6f669',
+      good: '#a3d16f', warn: '#f7c631', bad: '#ff8f80',
+      dim: '#b8b4af', active: '#45413b', line: '#4a4641', border: '#6d675f', onAccent: '#16210b',
+      lastMoveDark: '#baca2b', dot: '#00000047', arrow: '#81b64c',
+      evalWhite: '#f0f0f0', evalBlack: '#1a1816', graph: '#f5f5f5'
+    }
+  }
+};
+
+// Board colors offered by themes with boardChoice
+const BOARDS = {
+  green: {},
+  wood: { boardLight: '#f0d9b5', boardDark: '#b58863', lastMove: '#f7ec74', lastMoveDark: '#d9b63f' },
+  blue: { boardLight: '#dee3e6', boardDark: '#8ca2ad', lastMove: '#c8e6f7', lastMoveDark: '#6da5c7' },
+  emerald: { boardLight: '#d7e5d2', boardDark: '#527c5a', lastMove: '#e9f27a', lastMoveDark: '#93ba4d' }
+};
+
+// size: normal text. tiny: board coordinates and side tabs. Both are tuned so every screen still fits.
+const FONTS = {
+  terminal: { label: 'Terminal', css: 'VT323, monospace', web: 'VT323', size: 19, tiny: 14, bold: 400 },
+  modern: { label: 'Modern', css: "Inter, -apple-system, system-ui, sans-serif", web: 'Inter:wght@400;600;800', size: 15, tiny: 10, bold: 800 },
+  tech: { label: 'Tech', css: "'Share Tech Mono', monospace", web: 'Share+Tech+Mono', size: 15, tiny: 10, bold: 400 },
+  rounded: { label: 'Rounded', css: 'Nunito, system-ui, sans-serif', web: 'Nunito:wght@400;800', size: 15, tiny: 10, bold: 800 },
+  book: { label: 'Book', css: 'Georgia, serif', size: 15, tiny: 10, bold: 700 }
+};
+
+// A piece set is either 12 SVGs (wp, bp, ...) with their own colors, or 6 pixel sprites (p, r, ...),
+// 13 x 13 marks each, drawn in the theme's white and black colors.
+const PIECE_SETS = {
+  classic: {
+    label: 'Classic',
+  wp: `<svg viewBox="0 0 45 45" class="piece-svg"><path d="M22.5 9c-2.21 0-4 1.79-4 4 0 .89.29 1.71.78 2.38C17.33 16.5 16 18.59 16 21c0 2.03.94 3.84 2.41 5.03-3 1.06-7.41 5.55-7.41 13.47h23c0-7.92-4.41-12.41-7.41-13.47 1.47-1.19 2.41-3 2.41-5.03 0-2.41-1.33-4.5-3.28-5.62.49-.67.78-1.49.78-2.38 0-2.21-1.79-4-4-4z" fill="#fff" stroke="#1a1a1a" stroke-width="1.6" stroke-linecap="round"/></svg>`,
+  bp: `<svg viewBox="0 0 45 45" class="piece-svg"><path d="M22.5 9c-2.21 0-4 1.79-4 4 0 .89.29 1.71.78 2.38C17.33 16.5 16 18.59 16 21c0 2.03.94 3.84 2.41 5.03-3 1.06-7.41 5.55-7.41 13.47h23c0-7.92-4.41-12.41-7.41-13.47 1.47-1.19 2.41-3 2.41-5.03 0-2.41-1.33-4.5-3.28-5.62.49-.67.78-1.49.78-2.38 0-2.21-1.79-4-4-4z" fill="#232323" stroke="#0f0f0f" stroke-width="1.5" stroke-linecap="round"/><path d="M18 14c1-1.5 3-2 4.5-2" fill="none" stroke="#666" stroke-width="1.2" stroke-linecap="round"/></svg>`,
+  wr: `<svg viewBox="0 0 45 45" class="piece-svg"><g fill="#fff" fill-rule="evenodd" stroke="#1a1a1a" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M9 39h27v-3H9v3zM12 36v-4h21v4H12zM11 14V9h4v2h5V9h5v2h5V9h4v5" stroke-linecap="butt"/><path d="M34 14l-3 3H14l-3-3"/><path d="M31 17v12.5H14V17" stroke-linecap="butt" stroke-linejoin="miter"/><path d="M31 29.5l1.5 2.5h-20l1.5-2.5"/><path d="M11 14h23" fill="none" stroke-linejoin="miter"/></g></svg>`,
+  br: `<svg viewBox="0 0 45 45" class="piece-svg"><g fill="#232323" fill-rule="evenodd" stroke="#0f0f0f" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M9 39h27v-3H9v3zM12.5 32l1.5-2.5h17l1.5 2.5h-20zM12 36v-4h21v4H12z" stroke-linecap="butt"/><path d="M14 29.5v-13h17v13H14z" stroke-linecap="butt" stroke-linejoin="miter"/><path d="M14 16.5L11 14h23l-3 2.5H14zM11 14V9h4v2h5V9h5v2h5V9h4v5H11z" stroke-linecap="butt"/><path d="M12 35.5h21M13 31.5h19M14 29.5h17M14 16.5h17M11 14h23" fill="none" stroke="#888" stroke-width="1" stroke-linejoin="miter"/></g></svg>`,
+  wn: `<svg viewBox="0 0 45 45" class="piece-svg"><g fill="none" fill-rule="evenodd" stroke="#1a1a1a" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M22 10c10.5 1 16.5 8 16 29H15c0-9 10-6.5 8-21" fill="#fff"/><path d="M24 18c.38 2.91-5.55 7.37-8 9-3 2-2.82 4.34-5 4-1.042-.94 1.41-3.04 0-3-1 0 .19 1.23-1 2-1 0-4.003 1-4-4 0-2 6-12 6-12s1.89-1.9 2-3.5c-.73-.994-.5-2-.5-3 1-1 3 2.5 3 2.5h2s.78-1.992 2.5-3c1 0 1 3 1 3" fill="#fff"/><circle cx="15" cy="15.5" r="0.8" fill="#1a1a1a"/><path d="M9.5 25.5a.5.5 0 1 1-1 0 .5.5 0 0 1 1 0z" fill="#1a1a1a"/></g></svg>`,
+  bn: `<svg viewBox="0 0 45 45" class="piece-svg"><g fill="none" fill-rule="evenodd" stroke="#0f0f0f" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M22 10c10.5 1 16.5 8 16 29H15c0-9 10-6.5 8-21" fill="#232323"/><path d="M24 18c.38 2.91-5.55 7.37-8 9-3 2-2.82 4.34-5 4-1.042-.94 1.41-3.04 0-3-1 0 .19 1.23-1 2-1 0-4.003 1-4-4 0-2 6-12 6-12s1.89-1.9 2-3.5c-.73-.994-.5-2-.5-3 1-1 3 2.5 3 2.5h2s.78-1.992 2.5-3c1 0 1 3 1 3" fill="#232323"/><path d="M9.5 25.5a.5.5 0 1 1-1 0 .5.5 0 0 1 1 0z" fill="#d4d4d4" stroke="#d4d4d4"/><path d="M15 15.5a.5 1.5 30 1 1-.866-.5.5 1.5 30 0 1 .866.5z" fill="#d4d4d4" stroke="#d4d4d4"/><path d="M24.55 10.4l-.45 1.45.5.15c3.15 1 5.65 2.49 7.9 6.75S35.75 29.06 35.25 39l-.05.5h2.25l.05-.5c.5-10.06-.88-16.85-3.25-21.34-2.37-4.49-5.79-6.64-9.19-7.16l-.51-.1z" fill="#7a7a7a" stroke="none"/></g></svg>`,
+  wb: `<svg viewBox="0 0 45 45" class="piece-svg"><g fill="none" fill-rule="evenodd" stroke="#1a1a1a" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><g fill="#fff" stroke-linecap="butt"><path d="M9 36c3.39-.97 10.11.43 13.5-2 3.39 2.43 10.11 1.03 13.5 2 0 0 1.65.54 3 2-.68.97-1.65.99-3 .5-3.39-.97-10.11.46-13.5-1-3.39 1.46-10.11.03-13.5 1-1.35.49-2.32.47-3-.5 1.35-1.46 3-2 3-2z"/><path d="M15 32c2.5 2.5 12.5 2.5 15 0 .5-1.5 0-2 0-2 0-2.5-2.5-4-2.5-4 5.5-1.5 6-11.5-5-15.5-11 4-10.5 14-5 15.5 0 0-2.5 1.5-2.5 4 0 0-.5.5 0 2z"/><path d="M25 8a2.5 2.5 0 1 1-5 0 2.5 2.5 0 1 1 5 0z"/></g><path d="M17.5 26h10M15 30h15m-7.5-14.5v5M20 18h5" stroke-linejoin="miter"/></g></svg>`,
+  bb: `<svg viewBox="0 0 45 45" class="piece-svg"><g fill="none" fill-rule="evenodd" stroke="#0f0f0f" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><g fill="#232323" stroke-linecap="butt"><path d="M9 36c3.39-.97 10.11.43 13.5-2 3.39 2.43 10.11 1.03 13.5 2 0 0 1.65.54 3 2-.68.97-1.65.99-3 .5-3.39-.97-10.11.46-13.5-1-3.39 1.46-10.11.03-13.5 1-1.35.49-2.32.47-3-.5 1.35-1.46 3-2 3-2z"/><path d="M15 32c2.5 2.5 12.5 2.5 15 0 .5-1.5 0-2 0-2 0-2.5-2.5-4-2.5-4 5.5-1.5 6-11.5-5-15.5-11 4-10.5 14-5 15.5 0 0-2.5 1.5-2.5 4 0 0-.5.5 0 2z"/><path d="M25 8a2.5 2.5 0 1 1-5 0 2.5 2.5 0 1 1 5 0z"/></g><path d="M17.5 26h10M15 30h15m-7.5-14.5v5M20 18h5" stroke="#c0c0c0" stroke-linejoin="miter"/></g></svg>`,
+  wq: `<svg viewBox="0 0 45 45" class="piece-svg"><g fill="#fff" fill-rule="evenodd" stroke="#1a1a1a" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M8 12a2 2 0 1 1 4 0 2 2 0 1 1-4 0zm12.5-4.5a2 2 0 1 1 4 0 2 2 0 1 1-4 0zM33 12a2 2 0 1 1 4 0 2 2 0 1 1-4 0zM14 9a2 2 0 1 1 4 0 2 2 0 1 1-4 0zm13 0a2 2 0 1 1 4 0 2 2 0 1 1-4 0z"/><path d="M9 26c8.5-1.5 21-1.5 27 0l2-12-7 11V11l-5.5 13.5-3-15-3 15-5.5-14V25L7 14l2 12z" stroke-linecap="butt"/><path d="M9 26c0 2 1.5 2 2.5 4 1 1.5 1 1 .5 3.5-1.5 1-1.5 2.5-1.5 2.5-1.5 1.5.5 2.5.5 2.5 6.5 1 16.5 1 23 0 0 0 1.5-1 0-2.5 0 0 .5-1.5-1-2.5-.5-2.5-.5-2 .5-3.5 1-2 2.5-2 2.5-4-8.5-1.5-18.5-1.5-27 0z" stroke-linecap="butt"/><path d="M11.5 30c3.5-1 18.5-1 22 0M12 33.5c6-1 15-1 21 0" fill="none"/></g></svg>`,
+  bq: `<svg viewBox="0 0 45 45" class="piece-svg"><g fill="#232323" fill-rule="evenodd" stroke="#0f0f0f" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><g fill="#232323" stroke="#0f0f0f"><circle cx="6" cy="12" r="2.75"/><circle cx="14" cy="9" r="2.75"/><circle cx="22.5" cy="8" r="2.75"/><circle cx="31" cy="9" r="2.75"/><circle cx="39" cy="12" r="2.75"/></g><path d="M9 26c8.5-1.5 21-1.5 27 0l2.5-12.5L31 25l-.3-14.1-5.2 13.6-3-14.5-3 14.5-5.2-13.6L14 25 6.5 13.5 9 26z" stroke-linecap="butt"/><path d="M9 26c0 2 1.5 2 2.5 4 1 1.5 1 1 .5 3.5-1.5 1-1.5 2.5-1.5 2.5-1.5 1.5.5 2.5.5 2.5 6.5 1 16.5 1 23 0 0 0 1.5-1 0-2.5 0 0 .5-1.5-1-2.5-.5-2.5-.5-2 .5-3.5 1-2 2.5-2 2.5-4-8.5-1.5-18.5-1.5-27 0z" stroke-linecap="butt"/><path d="M11 38.5a35 35 1 0 0 23 0" fill="none" stroke-linecap="butt"/><path d="M11 29a35 35 1 0 1 23 0m-21.5 2.5h20m-21 3a35 35 1 0 0 22 0m-23 3a35 35 1 0 0 24 0" fill="none" stroke="#999" stroke-width="1"/></g></svg>`,
+  wk: `<svg viewBox="0 0 45 45" class="piece-svg"><g fill="none" fill-rule="evenodd" stroke="#1a1a1a" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M22.5 11.63V6M20 8h5" stroke-linejoin="miter"/><path d="M22.5 25s4.5-7.5 3-10.5c0 0-1-2.5-3-2.5s-3 2.5-3 2.5c-1.5 3 3 10.5 3 10.5" fill="#fff" stroke-linecap="butt" stroke-linejoin="miter"/><path d="M11.5 37c5.5 3.5 15.5 3.5 21 0v-7s9-4.5 6-10.5c-4-6.5-13.5-3.5-16 4V27v-3.5c-3.5-7.5-13-10.5-16-4-3 6 5 10 5 10V37z" fill="#fff"/><path d="M11.5 30c5.5-3 15.5-3 21 0m-21 3.5c5.5-3 15.5-3 21 0m-21 3.5c5.5-3 15.5-3 21 0"/></g></svg>`,
+  bk: `<svg viewBox="0 0 45 45" class="piece-svg"><g fill="none" fill-rule="evenodd" stroke="#0f0f0f" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M22.5 11.63V6" stroke-linejoin="miter"/><path d="M22.5 25s4.5-7.5 3-10.5c0 0-1-2.5-3-2.5s-3 2.5-3 2.5c-1.5 3 3 10.5 3 10.5" fill="#232323" stroke-linecap="butt" stroke-linejoin="miter"/><path d="M11.5 37c5.5 3.5 15.5 3.5 21 0v-7s9-4.5 6-10.5c-4-6.5-13.5-3.5-16 4V27v-3.5c-3.5-7.5-13-10.5-16-4-3 6 5 10 5 10V37z" fill="#232323"/><path d="M20 8h5" stroke-linejoin="miter"/><path d="M32 29.5s8.5-4 6.03-9.65C34.15 14 25 18 22.5 24.5l.01 2.1-.01-2.1C20 18 9.906 14 6.997 19.85c-2.497 5.65 4.853 9 4.853 9M11.5 30c5.5-3 15.5-3 21 0m-21 3.5c5.5-3 15.5-3 21 0m-21 3.5c5.5-3 15.5-3 21 0" stroke="#999" stroke-width="1"/></g></svg>`
+  },
+  pixel: {
+    label: 'Pixel',
+    p: `
+      .............
+      .............
+      .....###.....
+      ....#####....
+      ....#####....
+      .....###.....
+      ....#####....
+      .....###.....
+      .....###.....
+      ....#####....
+      ...#######...
+      ..#########..
+      ..#########..`,
+    r: `
+      .............
+      ..##.###.##..
+      ..##.###.##..
+      ..#########..
+      ...#######...
+      ....#####....
+      ....##.##....
+      ....##.##....
+      ....#####....
+      ....#####....
+      ...#######...
+      ..#########..
+      ..#########..`,
+    n: `
+      .............
+      .....##......
+      ....#####....
+      ...##.####...
+      ..#########..
+      .##########..
+      .###..#####..
+      ......#####..
+      .....#####...
+      ....######...
+      ...#######...
+      ..#########..
+      ..#########..`,
+    b: `
+      ......#......
+      .....###.....
+      ....##.##....
+      ...##.####...
+      ...#.#####...
+      ...#######...
+      ....#####....
+      .....###.....
+      .....###.....
+      ....#####....
+      ...#######...
+      ..#########..
+      ..#########..`,
+    q: `
+      .............
+      .#...#.#...#.
+      .#...#.#...#.
+      .##..#.#..##.
+      .##.##.##.##.
+      .###########.
+      ..#########..
+      ..#########..
+      ...#######...
+      ....#####....
+      ...#######...
+      ..#########..
+      ..#########..`,
+    k: `
+      ......#......
+      ....#####....
+      ......#......
+      ..###.#.###..
+      .#####.#####.
+      .###########.
+      .####.#.####.
+      ..####.####..
+      ...#######...
+      ....#####....
+      ...#######...
+      ..#########..
+      ..#########..`
+  }
+};
+
+// ---- From here down is the machinery. A new theme never needs to change it. ----
+const LS_THEME_KEY = 'kr_theme', LS_MY_THEMES_KEY = 'kr_my_themes';
+const CORE_COLORS = {
+  background: 'Background', text: 'Text', accent: 'Buttons', highlight: 'Best-move arrow',
+  white: 'White side', black: 'Black side', boardLight: 'Light squares', boardDark: 'Dark squares',
+  lastMove: 'Last move', good: 'Good moves', warn: 'Inaccuracies', bad: 'Mistakes'
+};
+const PIECE_SVGS = {};   // the 12 pieces of the current theme, filled in by applyTheme
+
+const rgb = hex => [1, 3, 5].map(i => parseInt(hex.slice(i, i + 2), 16));
+const toHex = c => '#' + c.map(v => Math.round(v).toString(16).padStart(2, '0')).join('');
+const mix = (a, b, t) => toHex(rgb(a).map((v, i) => v + (rgb(b)[i] - v) * t));
+function contrast(a, b) {
+  const lum = hex => rgb(hex).map(v => (v /= 255) <= .03928 ? v / 12.92 : ((v + .055) / 1.055) ** 2.4).reduce((s, v, i) => s + v * [.2126, .7152, .0722][i], 0);
+  const [x, y] = [lum(a), lum(b)].sort((m, n) => n - m);
+  return (x + .05) / (y + .05);
+}
+// Lighten or darken a color just enough to be readable on all of these backgrounds
+function readable(color, backs, min) {
+  const worst = c => Math.min(...backs.map(b => contrast(c, b)));
+  const goal = worst('#ffffff') > worst('#000000') ? '#ffffff' : '#000000';
+  let best = color;
+  for (let step = 1; step <= 25 && worst(best) < min; step++) best = mix(color, goal, step / 25);
+  return best;
+}
+
+// The 12 chosen colors plus everything derived from them
+function fullColors(theme) {
+  const own = theme.colors || {}, c = {};
+  for (const k in CORE_COLORS) c[k] = /^#[0-9a-f]{6}$/i.test(own[k]) ? own[k] : THEMES.retro.colors[k];
+  const bg = c.background, active = mix(bg, c.accent, .2);
+  const ownColored = PIECE_SETS[theme.pieces] && !PIECE_SETS[theme.pieces].p; // white pieces really are white
+  return Object.assign({
+    active, line: mix(bg, c.accent, .3), border: mix(bg, c.accent, .65),
+    dim: readable(mix(c.text, bg, .35), [bg, active], 4.5),
+    onAccent: contrast(bg, c.accent) >= 4.5 ? bg : readable(c.accent, [c.accent], 4.5),
+    lastMoveDark: c.lastMove, dot: c.highlight, arrow: c.highlight,
+    evalWhite: ownColored ? '#f0f0f0' : c.white, evalBlack: ownColored ? '#1a1816' : mix(bg, c.accent, .1), graph: c.accent
+  }, own, c);
+}
+
+function myThemes() {
+  try { return JSON.parse(localStorage.getItem(LS_MY_THEMES_KEY)) || {}; } catch (_) { return {}; }
+}
+const allThemes = () => ({ ...myThemes(), ...THEMES });
+function currentThemeId() {
+  let id = null;
+  try { id = localStorage.getItem(LS_THEME_KEY); } catch (_) {}
+  return allThemes()[id] ? id : 'retro';
+}
+function setTheme(id) {
+  try { localStorage.setItem(LS_THEME_KEY, id); } catch (_) {}
+  applyTheme(allThemes()[id]);
+}
+
+// Each run of pixels becomes one bar; the gap between rows makes the scan lines
+function pixelPath(sprite) {
+  const u = 2.9;
+  return sprite.trim().split('\n').map((row, y) =>
+    [...row.trim().matchAll(/#+/g)].map(m => {
+      const w = (m[0].length * u).toFixed(1);
+      return `M${(3.6 + m.index * u).toFixed(1)} ${(3 + y * u).toFixed(1)}h${w}v2.3h-${w}Z`;
+    }).join('')).join('');
+}
+
+function applyTheme(theme = allThemes()[currentThemeId()]) {
+  const font = FONTS[theme.font] || FONTS.terminal;
+  const set = PIECE_SETS[theme.pieces] || PIECE_SETS.pixel, sprites = !!set.p;
+  let c = fullColors(theme);
+  if (theme.boardChoice) {
+    try { c = { ...c, ...BOARDS[JSON.parse(localStorage.getItem('kr_settings_v1')).theme] }; } catch (_) {}
+  }
+  const twoTone = contrast(c.boardLight, c.boardDark) >= 2; // can coordinates use the other square's color?
+  const glow = color => theme.glow ? `drop-shadow(0 0 2px ${color})` : 'drop-shadow(0 1px 1px #00000047)';
+  const vars = {
+    font: font.css, fs: font.size + 'px', tiny: font.tiny + 'px', bold: font.bold,
+    radius: Math.max(0, Math.min(14, +theme.corners || 0)) + 'px',
+    bg: c.background, text: c.text, dim: c.dim, accent: c.accent, 'on-accent': c.onAccent,
+    active: c.active, line: c.line, edge: c.border, cool: c.highlight, good: c.good, warn: c.warn, bad: c.bad,
+    'white-side': c.white, 'black-side': c.black, 'eval-white': c.evalWhite, 'eval-black': c.evalBlack,
+    'sq-light': c.boardLight, 'sq-dark': c.boardDark, 'sq-last-light': c.lastMove, 'sq-last-dark': c.lastMoveDark,
+    'coord-light': twoTone ? c.boardDark : c.dim, 'coord-dark': twoTone ? c.boardLight : c.dim,
+    grid: sprites ? c.line : 'transparent', dot: c.dot, arrow: c.arrow, graph: c.graph,
+    'piece-size': sprites ? '90%' : '86%', 'glow-w': glow(c.white), 'glow-b': glow(c.black)
+  };
+  for (const k in vars) document.documentElement.style.setProperty('--' + k, vars[k]);
+
+  for (const color of 'wb') for (const type of 'pnbrqk') {
+    PIECE_SVGS[color + type] = sprites
+      ? `<svg viewBox="0 0 45 45" class="piece-svg sprite side-${color}"><path d="${pixelPath(set[type])}"/></svg>`
+      : set[color + type].replace('piece-svg', `piece-svg side-${color}`);
+  }
+  if (font.web && !document.getElementById('font-' + theme.font)) {
+    document.head.insertAdjacentHTML('beforeend', `<link id="font-${theme.font}" rel="stylesheet" href="https://fonts.googleapis.com/css2?family=${font.web}&display=swap">`);
+  }
+  document.dispatchEvent(new Event('themechange')); // the app redraws its board and graphs
+}
+applyTheme();

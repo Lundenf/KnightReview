@@ -164,7 +164,7 @@ window.addEventListener('load', () => {
     const v = loadJsonLS(LS_VAULT_KEY, []).filter(x => (x.due || 0) <= Date.now()).sort((a, b) => (a.due || 0) - (b.due || 0))[0];
     v ? openVault(v) : showToast('Nothing due.');
   });
-  const keys = [LS_GAMES_KEY, LS_VAULT_KEY, LS_SETTINGS_KEY];
+  const keys = [LS_GAMES_KEY, LS_VAULT_KEY, LS_SETTINGS_KEY, LS_MY_THEMES_KEY];
   on('btnWinRate', 'click', async e => {
     const user = document.getElementById('chessComUsername').value.trim();
     if (!user) { setTab('games'); return document.getElementById('chessComUsername').focus(); }
@@ -175,7 +175,7 @@ window.addEventListener('load', () => {
   });
   on('xBackup', 'click', () => {
     const payload = Object.fromEntries(keys.map(k => [k, loadJsonLS(k, null)]));
-    try { payload.kr_theme = localStorage.getItem('kr_theme'); } catch (_) {}
+    try { payload.kr_theme = localStorage.getItem(LS_THEME_KEY); } catch (_) {}
     const url = URL.createObjectURL(new Blob([JSON.stringify(payload)], { type: 'application/json' }));
     const a = document.createElement('a');
     a.href = url;
@@ -187,9 +187,7 @@ window.addEventListener('load', () => {
     try {
       const data = JSON.parse(await e.target.files[0].text(), (k, v) => typeof v === 'string' && k !== 'pgn' ? clean(v) : v);
       keys.forEach(k => data[k] && saveJsonLS(k, data[k]));
-      if (data.kr_theme === 'retro' || data.kr_theme === 'classic') {
-        try { localStorage.setItem('kr_theme', data.kr_theme); } catch (_) {}
-      }
+      if (data.kr_theme) try { localStorage.setItem(LS_THEME_KEY, data.kr_theme); } catch (_) {}
       location.reload();
     } catch (_) { showToast('That backup could not be read.'); }
   });
@@ -223,133 +221,42 @@ window.addEventListener('load', () => {
   }
 });
 
-window.addEventListener('load', () => {
-  const b = document.getElementById('btnTheme');
-  const label = () => b.textContent = document.documentElement.classList.contains('retro') ? 'Theme: Retro' : 'Theme: Classic';
-  b.onclick = () => {
-    const on = document.documentElement.classList.toggle('retro');
-    try { localStorage.setItem('kr_theme', on ? 'retro' : 'classic'); } catch (_) {}
-    label();
-  };
-  label();
-});
-
-// Retro pieces: 13 x 13 pixel sprites. Edit the # marks to redraw a piece.
-const PIXEL_PIECES = {
-  p: `
-    .............
-    .............
-    .....###.....
-    ....#####....
-    ....#####....
-    .....###.....
-    ....#####....
-    .....###.....
-    .....###.....
-    ....#####....
-    ...#######...
-    ..#########..
-    ..#########..`,
-  r: `
-    .............
-    ..##.###.##..
-    ..##.###.##..
-    ..#########..
-    ...#######...
-    ....#####....
-    ....##.##....
-    ....##.##....
-    ....#####....
-    ....#####....
-    ...#######...
-    ..#########..
-    ..#########..`,
-  n: `
-    .............
-    .....##......
-    ....#####....
-    ...##.####...
-    ..#########..
-    .##########..
-    .###..#####..
-    ......#####..
-    .....#####...
-    ....######...
-    ...#######...
-    ..#########..
-    ..#########..`,
-  b: `
-    ......#......
-    .....###.....
-    ....##.##....
-    ...##.####...
-    ...#.#####...
-    ...#######...
-    ....#####....
-    .....###.....
-    .....###.....
-    ....#####....
-    ...#######...
-    ..#########..
-    ..#########..`,
-  q: `
-    .............
-    .#...#.#...#.
-    .#...#.#...#.
-    .##..#.#..##.
-    .##.##.##.##.
-    .###########.
-    ..#########..
-    ..#########..
-    ...#######...
-    ....#####....
-    ...#######...
-    ..#########..
-    ..#########..`,
-  k: `
-    ......#......
-    ....#####....
-    ......#......
-    ..###.#.###..
-    .#####.#####.
-    .###########.
-    .####.#.####.
-    ..####.####..
-    ...#######...
-    ....#####....
-    ...#######...
-    ..#########..
-    ..#########..`
-};
-// Each run of pixels becomes one bar; the gap between rows makes the scan lines
-function pixelPath(sprite) {
-  const u = 2.9;
-  return sprite.trim().split('\n').map((row, y) =>
-    [...row.trim().matchAll(/#+/g)].map(m => {
-      const w = (m[0].length * u).toFixed(1);
-      return `M${(3.6 + m.index * u).toFixed(1)} ${(3 + y * u).toFixed(1)}h${w}v2.3h-${w}Z`;
-    }).join('')).join('');
-}
-const CLASSIC_PIECES = { ...PIECE_SVGS };
-
 // Captured pieces next to the player names
 function capturedIcon(code) {
-  return PIECE_SVGS[code].replace('piece-svg', `cap-icon cap-${code[0]}`);
+  return PIECE_SVGS[code].replace('piece-svg', 'cap-icon');
 }
 
-function usePieces() {
-  const retro = document.documentElement.classList.contains('retro');
-  for (const color of 'wb') {
-    for (const type in PIXEL_PIECES) {
-      PIECE_SVGS[color + type] = retro
-        ? `<svg viewBox="0 0 45 45" class="piece-svg pixel-${color}"><path d="${pixelPath(PIXEL_PIECES[type])}"/></svg>`
-        : CLASSIC_PIECES[color + type];
-    }
+// ---- Theme picker (the themes themselves are in themes.js) ----
+function renderThemePicker() {
+  const box = document.getElementById('themeList'), now = currentThemeId(), themes = allThemes();
+  box.innerHTML = '';
+  for (const id in themes) {
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.className = 'btn' + (id === now ? ' active' : '');
+    b.textContent = themes[id].name || id;
+    b.onclick = () => { setTheme(id); renderThemePicker(); };
+    box.appendChild(b);
   }
+  document.getElementById('boardColors').classList.toggle('hidden', !themes[now].boardChoice);
+}
+function closeThemeMaker() {
+  document.getElementById('themeMaker').classList.add('hidden');
+  document.querySelector('#themeMaker iframe').src = 'about:blank';
+  applyTheme();
+  renderThemePicker();
+}
+document.addEventListener('themechange', () => {
   renderBoard();
   renderPlayerBars();
-}
+  for (const k in state.charts) { if (state.charts[k]) state.charts[k].destroy(); state.charts[k] = null; }
+  renderCharts();
+});
 window.addEventListener('load', () => {
-  usePieces();
-  new MutationObserver(usePieces).observe(document.documentElement, { attributes: true, attributeFilter: ['class'] });
+  renderThemePicker();
+  document.getElementById('btnMakeTheme').addEventListener('click', () => {
+    document.getElementById('settingsModal').classList.add('hidden');
+    document.getElementById('themeMaker').classList.remove('hidden');
+    document.querySelector('#themeMaker iframe').src = 'theme-maker.html';
+  });
 });
