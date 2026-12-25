@@ -8,8 +8,8 @@
   <script>
     if (navigator.standalone || matchMedia('(display-mode: standalone)').matches) document.documentElement.classList.add('installed');</script>
   <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
-  <link rel="stylesheet" href="styles.css?v=4.4" />
-  <script src="themes.js?v=4.4"></script>
+  <link rel="stylesheet" href="styles.css?v=4.5" />
+  <script src="themes.js?v=4.5"></script>
 </head>
 <body data-tab="review" data-list="moves">
 
@@ -242,6 +242,10 @@
         <h2>Theme</h2>
         <div class="field-row" id="themeList"></div>
       </div>
+      <div>
+        <h2>Pieces</h2>
+        <div class="field-row" id="pieceList"></div>
+      </div>
       <button type="button" id="btnMakeTheme" class="btn">Make a theme</button>
       <div id="boardColors">
         <h2>Board color</h2>
@@ -276,9 +280,9 @@
 
   <div id="toast" role="status"></div>
 
-  <script src="chess.js?v=4.4"></script>
-  <script src="app.js?v=4.4"></script>
-  <script src="engine.js?v=4.4"></script>
-  <script src="extras.js?v=4.4"></script>
+  <script src="chess.js?v=4.5"></script>
+  <script src="app.js?v=4.5"></script>
+  <script src="engine.js?v=4.5"></script>
+  <script src="extras.js?v=4.5"></script>
 </body>
 </html>

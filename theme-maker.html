@@ -4,8 +4,8 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
   <title>KnightReview: Make a theme</title>
-  <link rel="stylesheet" href="styles.css?v=4.4" />
-  <script src="themes.js?v=4.4"></script>
+  <link rel="stylesheet" href="styles.css?v=4.5" />
+  <script src="themes.js?v=4.5"></script>
   <style>
     :root { --board: min(100vw - 56px, 38dvh, 420px) !important; }
     body { flex-direction: column; }
@@ -101,7 +101,8 @@
       if (theme.pieces === 'classic') {
         need('boardDark', ['#232323'], 2, 'Black pieces are hard to see on the dark squares.');
       } else {
-        for (const k of ['white', 'black']) need(k, squares, 3, `${CORE_COLORS[k]} pieces are hard to see on the board.`);
+        const backs = pieceLook(PIECE_SETS[theme.pieces], c).backing ? [BACKING] : squares;
+        for (const k of ['white', 'black']) need(k, backs, 3, `${CORE_COLORS[k]} pieces are hard to see on the board.`);
         if (rgb(c.white).reduce((s, v, i) => s + Math.abs(v - rgb(c.black)[i]), 0) < 150) list.push({ msg: 'White and Black look too similar. Pick two clearly different colors.' });
       }
       if (contrast(c.boardLight, c.boardDark) < 1.08) list.push({ msg: 'The light and dark squares look the same.' });
@@ -149,6 +150,7 @@
       const id = 'my-' + (slug(theme.name) || 'theme');
       try { localStorage.setItem(LS_MY_THEMES_KEY, JSON.stringify({ ...myThemes(), [id]: theme })); }
       catch (_) { $('note').textContent = 'This device would not save the theme.'; return; }
+      setPieces(null); // show the theme with the pieces it was made with
       setTheme(id);
       leave();
     });

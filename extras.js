@@ -175,7 +175,7 @@ window.addEventListener('load', () => {
   });
   on('xBackup', 'click', () => {
     const payload = Object.fromEntries(keys.map(k => [k, loadJsonLS(k, null)]));
-    try { payload.kr_theme = localStorage.getItem(LS_THEME_KEY); } catch (_) {}
+    try { payload.kr_theme = localStorage.getItem(LS_THEME_KEY); payload.kr_pieces = localStorage.getItem(LS_PIECES_KEY); } catch (_) {}
     const url = URL.createObjectURL(new Blob([JSON.stringify(payload)], { type: 'application/json' }));
     const a = document.createElement('a');
     a.href = url;
@@ -187,6 +187,7 @@ window.addEventListener('load', () => {
     try {
       const data = JSON.parse(await e.target.files[0].text(), (k, v) => typeof v === 'string' && k !== 'pgn' ? clean(v) : v);
       keys.forEach(k => data[k] && saveJsonLS(k, data[k]));
+      if (data.kr_pieces) try { localStorage.setItem(LS_PIECES_KEY, data.kr_pieces); } catch (_) {}
       if (data.kr_theme) try { localStorage.setItem(LS_THEME_KEY, data.kr_theme); } catch (_) {}
       location.reload();
     } catch (_) { showToast('That backup could not be read.'); }
@@ -223,7 +224,7 @@ window.addEventListener('load', () => {
 
 // Captured pieces next to the player names
 function capturedIcon(code) {
-  return PIECE_SVGS[code].replace('piece-svg', 'cap-icon');
+  return PIECE_SVGS[code].replace('piece-svg', 'cap-icon' + (/outline|currentColor/.test(PIECE_SVGS[code]) ? '' : ' own-colors'));
 }
 
 // ---- Theme picker (the themes themselves are in themes.js) ----
@@ -237,6 +238,16 @@ function renderThemePicker() {
     b.textContent = themes[id].name || id;
     b.onclick = () => { setTheme(id); renderThemePicker(); };
     box.appendChild(b);
+  }
+  const pieces = currentPieces(), sets = document.getElementById('pieceList');
+  sets.innerHTML = '';
+  for (const id of [null, ...Object.keys(PIECE_SETS)]) {
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.className = 'btn' + (id === pieces ? ' active' : '');
+    b.textContent = id ? PIECE_SETS[id].label : "Theme's own";
+    b.onclick = () => { setPieces(id); renderThemePicker(); };
+    sets.appendChild(b);
   }
   document.getElementById('boardColors').classList.toggle('hidden', !themes[now].boardChoice);
 }

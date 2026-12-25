@@ -57,8 +57,12 @@ const FONTS = {
   book: { label: 'Book', css: 'Georgia, serif', size: 15, tiny: 10, bold: 700 }
 };
 
-// A piece set is either 12 SVGs (wp, bp, ...) with their own colors, or 6 pixel sprites (p, r, ...),
-// 13 x 13 marks each, drawn in the theme's white and black colors.
+// A piece set is one of:
+//   12 SVGs (wp, bp, ...) that have their own colors, or 6 pieces (p, r, n, b, q, k) drawn in the theme's colors:
+//     pixel sprites, 13 x 13 marks each, or
+//     line drawings on a 45 x 45 grid: [backing, outline, fine lines, solid dots]. No backing means the outline is filled.
+//   weight: outline and fine line thickness. solid: always show the dark backing (otherwise only on boards that need it).
+//   colors: used when the set is picked in Settings, in place of the theme's white and black.
 const PIECE_SETS = {
   classic: {
     label: 'Classic',
@@ -161,11 +165,89 @@ const PIECE_SETS = {
       ...#######...
       ..#########..
       ..#########..`
+  },
+  circuit: {
+    label: 'Light circuit', weight: [1.9, 1], solid: true, colors: { white: '#ff9d2e', black: '#35e6ff', arrow: '#ffffff' },
+    p: [
+      '',
+      'M22.5 11L28 14V20L25 22L29 34H16L20 22L17 20V14ZM10 40H35V37L31 34H14L10 37Z',
+      'M22.5 25V34',
+      'M20.5 15h4v4h-4Z'
+    ],
+    r: [
+      '',
+      'M12 9H17V13H20V9H25V13H28V9H33V17L30 20V34H15V20L12 17ZM10 40H35V37L31 34H14L10 37Z',
+      'M19.5 34V23H25.5V34M15 20H30',
+      'M21 26.5h3v3h-3Z'
+    ],
+    n: [
+      '',
+      'M15 34V28L22 21L14 24L10 20L18 10V5L25 9L32 17V34ZM10 40H35V37L31 34H14L10 37Z',
+      'M27 34V19L23 14M20 34V29L27 24',
+      'M18 13h3v3h-3Z'
+    ],
+    b: [
+      '',
+      'M22.5 5L30 15V21L26 25L29 34H16L19 25L15 21V15ZM10 40H35V37L31 34H14L10 37Z',
+      'M26 10L20.5 18M22.5 34V22M19 25H26',
+      'M21 20.5h3v3h-3Z'
+    ],
+    q: [
+      '',
+      'M8 11L16 20L17 7L22.5 17L28 7L29 20L37 11L31 34H14ZM10 40H35V37L31 34H14L10 37Z',
+      'M22.5 34V24M17 34V28L22.5 24L28 28V34',
+      'M20.5 21h4v4h-4ZM6.5 8h3v3h-3ZM15.5 4h3v3h-3ZM26.5 4h3v3h-3ZM35.5 8h3v3h-3Z'
+    ],
+    k: [
+      '',
+      'M21 3H24V7H28V10H24V14H32L36 20L30 34H15L9 20L13 14H21V10H17V7H21ZM10 40H35V37L31 34H14L10 37Z',
+      'M22.5 34V20M15 21L19 27V34M30 21L26 27V34',
+      'M20.5 17h4v4h-4Z'
+    ]
+  },
+  wire: {
+    label: 'Wireframe', weight: [1.15, .7],
+    p: [
+      'M21 10L18.5 12L17 15L18.5 19L19.5 21L14.5 33L11.5 37a11 3.3 0 0 0 22 0L33.5 37L30.5 33L25.5 21L26.5 19L28 15L26.5 12L24 10Z',
+      'M21 10L18.5 12L17 15L18.5 19L19.5 21L14.5 33L11.5 37M24 10L26.5 12L28 15L26.5 19L25.5 21L30.5 33L33.5 37M17 15a5.5 1.6 0 1 0 11 0a5.5 1.6 0 1 0 -11 0M19.5 21a3 0.9 0 1 0 6 0a3 0.9 0 1 0 -6 0M14.5 33a8 2.4 0 1 0 16 0a8 2.4 0 1 0 -16 0M11.5 37a11 3.3 0 1 0 22 0a11 3.3 0 1 0 -22 0',
+      'M21.8 10.4L20.7 13.1L20 16.5L20.7 20.1L21.1 21.8L18.9 35.1L17.6 39.9M23.2 10.4L24.3 13.1L25 16.5L24.3 20.1L23.9 21.8L26.1 35.1L27.4 39.9',
+      ''
+    ],
+    r: [
+      'M13.5 8L13.5 17L16.5 19L16.5 26L14.5 33L11.5 37a11 3.3 0 0 0 22 0L33.5 37L30.5 33L28.5 26L28.5 19L31.5 17L31.5 8Z',
+      'M13.5 11L13.5 17L16.5 19L16.5 26L14.5 33L11.5 37M31.5 11L31.5 17L28.5 19L28.5 26L30.5 33L33.5 37M13.5 11a9 2.7 0 1 0 18 0a9 2.7 0 1 0 -18 0M13.5 17a9 2.7 0 1 0 18 0a9 2.7 0 1 0 -18 0M16.5 19a6 1.8 0 1 0 12 0a6 1.8 0 1 0 -12 0M16.5 26a6 1.8 0 1 0 12 0a6 1.8 0 1 0 -12 0M14.5 33a8 2.4 0 1 0 16 0a8 2.4 0 1 0 -16 0M11.5 37a11 3.3 0 1 0 22 0a11 3.3 0 1 0 -22 0M13.5 11V7M18 13V9M27 13V9M31.5 11V7',
+      'M18.4 13.4L18.4 19.4L19.8 20.6L19.8 27.6L18.9 35.1L17.6 39.9M26.6 13.4L26.6 19.4L25.2 20.6L25.2 27.6L26.1 35.1L27.4 39.9',
+      ''
+    ],
+    n: [
+      'M16 33V28L22 21L14 24L10 20L18 10V5L27 8L34 16V31L30 33ZM14.5 33L11.5 37a11 3.3 0 0 0 22 0L33.5 37L30.5 33Z',
+      'M16 33V28L22 21L14 24L10 20L18 10V5L25 9L30 17V33M20 5L27 8L34 16V31L30 33M18 5L20 5M25 9L27 8M30 17L34 16M14.5 33L11.5 37M30.5 33L33.5 37M14.5 33a8 2.4 0 1 0 16 0a8 2.4 0 1 0 -16 0M11.5 37a11 3.3 0 1 0 22 0a11 3.3 0 1 0 -22 0',
+      'M18 10L25 9M22 21L30 17M10 20L22 15L25 9M16 28L30 25',
+      ''
+    ],
+    b: [
+      'M22 6L18.5 11L16 16L18.5 21L19.5 23L14.5 33L11.5 37a11 3.3 0 0 0 22 0L33.5 37L30.5 33L25.5 23L26.5 21L29 16L26.5 11L23 6Z',
+      'M22 7L18.5 11L16 16L18.5 21L19.5 23L14.5 33L11.5 37M23 7L26.5 11L29 16L26.5 21L25.5 23L30.5 33L33.5 37M16 16a6.5 1.9 0 1 0 13 0a6.5 1.9 0 1 0 -13 0M19.5 23a3 0.9 0 1 0 6 0a3 0.9 0 1 0 -6 0M14.5 33a8 2.4 0 1 0 16 0a8 2.4 0 1 0 -16 0M11.5 37a11 3.3 0 1 0 22 0a11 3.3 0 1 0 -22 0M22.5 7V4M25 10L20 16',
+      'M22.3 7.1L20.7 12.1L19.6 17.7L20.7 22.1L21.1 23.8L18.9 35.1L17.6 39.9M22.7 7.1L24.3 12.1L25.4 17.7L24.3 22.1L23.9 23.8L26.1 35.1L27.4 39.9',
+      ''
+    ],
+    q: [
+      'M13.5 17L10 8L17 14L18 5L22.5 13L27 5L28 14L35 8L31.5 17ZM13.5 17L18 23L18.5 26L14.5 33L11.5 37a11 3.3 0 0 0 22 0L33.5 37L30.5 33L26.5 26L27 23L31.5 17Z',
+      'M13.5 17L18 23L18.5 26L14.5 33L11.5 37M31.5 17L27 23L26.5 26L30.5 33L33.5 37M13.5 17a9 2.7 0 1 0 18 0a9 2.7 0 1 0 -18 0M18.5 26a4 1.2 0 1 0 8 0a4 1.2 0 1 0 -8 0M14.5 33a8 2.4 0 1 0 16 0a8 2.4 0 1 0 -16 0M11.5 37a11 3.3 0 1 0 22 0a11 3.3 0 1 0 -22 0M13.5 17L10 8L17 14L18 5L22.5 13L27 5L28 14L35 8L31.5 17',
+      'M18.4 19.4L20.5 24.2L20.7 27.1L18.9 35.1L17.6 39.9M26.6 19.4L24.5 24.2L24.3 27.1L26.1 35.1L27.4 39.9',
+      ''
+    ],
+    k: [
+      'M14 14L16.5 20L18.5 25L14.5 33L11.5 37a11 3.3 0 0 0 22 0L33.5 37L30.5 33L26.5 25L28.5 20L31 14ZM21 3H24V13H21ZM18 5H27V8H18Z',
+      'M14 14L16.5 20L18.5 25L14.5 33L11.5 37M31 14L28.5 20L26.5 25L30.5 33L33.5 37M14 14a8.5 2.5 0 1 0 17 0a8.5 2.5 0 1 0 -17 0M18.5 25a4 1.2 0 1 0 8 0a4 1.2 0 1 0 -8 0M14.5 33a8 2.4 0 1 0 16 0a8 2.4 0 1 0 -16 0M11.5 37a11 3.3 0 1 0 22 0a11 3.3 0 1 0 -22 0M22.5 12V3M18 6.5H27',
+      'M18.7 16.3L19.8 21.6L20.7 26.1L18.9 35.1L17.6 39.9M26.3 16.3L25.2 21.6L24.3 26.1L26.1 35.1L27.4 39.9',
+      ''
+    ]
   }
 };
 
 // ---- From here down is the machinery. A new theme never needs to change it. ----
-const LS_THEME_KEY = 'kr_theme', LS_MY_THEMES_KEY = 'kr_my_themes';
+const LS_THEME_KEY = 'kr_theme', LS_PIECES_KEY = 'kr_pieces', LS_MY_THEMES_KEY = 'kr_my_themes';
 const CORE_COLORS = {
   background: 'Background', text: 'Text', accent: 'Buttons', highlight: 'Best-move arrow',
   white: 'White side', black: 'Black side', boardLight: 'Light squares', boardDark: 'Dark squares',
@@ -216,7 +298,17 @@ function currentThemeId() {
 }
 function setTheme(id) {
   try { localStorage.setItem(LS_THEME_KEY, id); } catch (_) {}
-  applyTheme(allThemes()[id]);
+  applyTheme(allThemes()[id], currentPieces());
+}
+// The piece set picked in Settings, or null to use the theme's own
+function currentPieces() {
+  let id = null;
+  try { id = localStorage.getItem(LS_PIECES_KEY); } catch (_) {}
+  return Object.hasOwn(PIECE_SETS, id) ? id : null;
+}
+function setPieces(id) {
+  try { id ? localStorage.setItem(LS_PIECES_KEY, id) : localStorage.removeItem(LS_PIECES_KEY); } catch (_) {}
+  applyTheme(allThemes()[currentThemeId()], id);
 }
 
 // Each run of pixels becomes one bar; the gap between rows makes the scan lines
@@ -229,15 +321,52 @@ function pixelPath(sprite) {
     }).join('')).join('');
 }
 
-function applyTheme(theme = allThemes()[currentThemeId()]) {
+// Solid shape of a sprite: each row filled from its first to its last pixel
+const pixelBacking = sprite => pixelPath(sprite.replace(/#.*#/g, m => '#'.repeat(m.length))).replace(/v2\.3/g, 'v2.9');
+
+const BACKING = '#07080a';
+// Colors for a piece set on this board, and whether it needs the dark backing to be seen
+function pieceLook(set, c, picked) {
+  const squares = [c.boardLight, c.boardDark, c.lastMove, c.lastMoveDark || c.lastMove];
+  const clear = (list, backs) => list.every(x => backs.every(b => contrast(x, b) >= 3));
+  const apart = (a, b) => rgb(a).reduce((s, v, i) => s + Math.abs(v - rgb(b)[i]), 0) >= 150;
+  let { white, black } = c;
+  if (picked) {
+    if (set.colors) ({ white, black } = set.colors);
+    else if (!clear([white, black], [BACKING]) || !apart(white, black)) ({ white, black } = THEMES.retro.colors);
+    else if (!clear([white, black], squares)) ({ white, black } = THEMES.retro.colors);
+  }
+  return { white, black, backing: !!set.solid || !clear([white, black], squares) };
+}
+
+function drawPiece(set, type, color, backing) {
+  const art = set[type], open = `<svg viewBox="0 0 45 45" class="piece-svg side-${color}">`;
+  if (!art) return set[color + type].replace('piece-svg', `piece-svg side-${color}`);
+  const back = d => backing ? `<path d="${d}" fill="${BACKING}" stroke="${BACKING}" stroke-width="2.4" stroke-linejoin="round"/>` : '';
+  if (typeof art === 'string') return `${open}${back(pixelBacking(art))}<path d="${pixelPath(art)}" fill="currentColor"/></svg>`;
+  const [shape, outline, fine, dots] = art, line = (d, w, cls) => `<path class="${cls}" d="${d}" fill="none" stroke="currentColor" stroke-width="${w}" stroke-linejoin="round" stroke-linecap="round"/>`;
+  return `${open}${back(shape || outline)}${line(outline, set.weight[0], 'outline')}${line(fine, set.weight[1], 'fine')}<path d="${dots}" fill="currentColor"/></svg>`;
+}
+
+// theme: a theme object. pieces: a set picked in Settings, or nothing for the theme's own.
+function applyTheme(theme = allThemes()[currentThemeId()], pieces = arguments.length ? null : currentPieces()) {
   const font = FONTS[theme.font] || FONTS.terminal;
-  const set = PIECE_SETS[theme.pieces] || PIECE_SETS.pixel, sprites = !!set.p;
+  const themeSet = PIECE_SETS[theme.pieces] || PIECE_SETS.pixel, set = PIECE_SETS[pieces] || themeSet;
+  const picked = set !== themeSet, drawn = !!set.p;
   let c = fullColors(theme);
   if (theme.boardChoice) {
     try { c = { ...c, ...BOARDS[JSON.parse(localStorage.getItem('kr_settings_v1')).theme] }; } catch (_) {}
   }
   const twoTone = contrast(c.boardLight, c.boardDark) >= 2; // can coordinates use the other square's color?
-  const glow = color => theme.glow ? `drop-shadow(0 0 2px ${color})` : 'drop-shadow(0 1px 1px #00000047)';
+  const look = pieceLook(set, c, picked);
+  if (picked && drawn) {
+    c.white = readable(look.white, [c.background], 4.5);
+    c.black = readable(look.black, [c.background], 4.5);
+    if (set.colors && contrast(set.colors.arrow, c.boardLight) > 2) c.arrow = set.colors.arrow;
+  }
+  const shadow = 'drop-shadow(0 1px 1px #00000047)', halo = 'drop-shadow(0 0 1px #ffffffd9)';
+  const glow = color => theme.glow && drawn ? `drop-shadow(0 0 2px ${color})` : shadow;
+  const darkBoard = contrast('#232323', c.boardDark) < 2; // Classic's black pieces need a light edge here
   const vars = {
     font: font.css, fs: font.size + 'px', tiny: font.tiny + 'px', bold: font.bold,
     radius: Math.max(0, Math.min(14, +theme.corners || 0)) + 'px',
@@ -246,16 +375,13 @@ function applyTheme(theme = allThemes()[currentThemeId()]) {
     'white-side': c.white, 'black-side': c.black, 'eval-white': c.evalWhite, 'eval-black': c.evalBlack,
     'sq-light': c.boardLight, 'sq-dark': c.boardDark, 'sq-last-light': c.lastMove, 'sq-last-dark': c.lastMoveDark,
     'coord-light': twoTone ? c.boardDark : c.dim, 'coord-dark': twoTone ? c.boardLight : c.dim,
-    grid: sprites ? c.line : 'transparent', dot: c.dot, arrow: c.arrow, graph: c.graph,
-    'piece-size': sprites ? '90%' : '86%', 'glow-w': glow(c.white), 'glow-b': glow(c.black)
+    grid: themeSet.p ? c.line : 'transparent', dot: c.dot, arrow: c.arrow, graph: c.graph,
+    'piece-size': drawn ? '90%' : '86%', 'piece-w': look.white, 'piece-b': look.black,
+    'glow-w': glow(look.white), 'glow-b': !drawn && darkBoard ? `${halo} ${halo}` : glow(look.black)
   };
   for (const k in vars) document.documentElement.style.setProperty('--' + k, vars[k]);
 
-  for (const color of 'wb') for (const type of 'pnbrqk') {
-    PIECE_SVGS[color + type] = sprites
-      ? `<svg viewBox="0 0 45 45" class="piece-svg sprite side-${color}"><path d="${pixelPath(set[type])}"/></svg>`
-      : set[color + type].replace('piece-svg', `piece-svg side-${color}`);
-  }
+  for (const color of 'wb') for (const type of 'pnbrqk') PIECE_SVGS[color + type] = drawPiece(set, type, color, look.backing);
   if (font.web && !document.getElementById('font-' + theme.font)) {
     document.head.insertAdjacentHTML('beforeend', `<link id="font-${theme.font}" rel="stylesheet" href="https://fonts.googleapis.com/css2?family=${font.web}&display=swap">`);
   }
