@@ -10,7 +10,7 @@
 html, body { margin: 0; height: 100%; overflow: hidden; background: var(--bg); color: var(--text); }
 body, button, input, select, textarea { font: 400 var(--fs)/1.2 var(--font); }
 h1, h2, p { margin: 0; font-weight: 400; }
-h1 { font-size: 1.6em; line-height: 1.1; color: var(--accent); }
+h1 { font-size: 1.6em; line-height: 1.1; color: var(--accent); font-family: var(--head); }
 h2 { font-size: 1.1em; }
 :is(h1, h2, b, .player-name) { font-weight: var(--bold); }
 svg { display: block; }
@@ -51,7 +51,7 @@ button { padding: 0; border: 0; background: none; color: inherit; cursor: pointe
 .cap-icon { width: 19px; height: 19px; flex: none; margin-right: -2px; }
 .cap-icon.own-colors.side-b { filter: drop-shadow(0 0 1px rgba(255, 255, 255, .75)); }
 .cap-icon .outline { stroke-width: 2.6; } .cap-icon .fine { display: none; } /* small size: outline only */
-.more-below { display: none; margin-left: auto; height: 28px; padding: 0 10px; color: var(--accent); text-decoration: underline; text-underline-offset: 3px; }
+.more-below { display: none; margin-left: auto; height: 28px; padding: 0 10px; color: var(--accent); text-decoration: underline; text-underline-offset: 3px; white-space: nowrap; }
 
 .board-frame { display: flex; gap: 6px; height: var(--board); user-select: none; -webkit-user-select: none; }
 .eval-bar { position: relative; width: 24px; flex: none; display: flex; flex-direction: column; overflow: hidden; border-radius: var(--radius); }
@@ -70,6 +70,8 @@ button { padding: 0; border: 0; background: none; color: inherit; cursor: pointe
 .square.in-check { background: radial-gradient(circle, #ff4b3a 0%, #a3261b 65%, #4a0e09 100%); }
 .piece { width: 100%; height: 100%; display: flex; align-items: center; justify-content: center; }
 .piece-svg { width: var(--piece-size); height: var(--piece-size); pointer-events: none; }
+.picture { display: block; flex: none; background-size: 600% 200%; }
+.piece .picture { transform: translateY(-3%); }
 .piece-svg.side-w { filter: var(--glow-w); } .piece-svg.side-b { filter: var(--glow-b); }
 .side-w { color: var(--piece-w); } .side-b { color: var(--piece-b); }
 .coord-rank, .coord-file { position: absolute; font-size: var(--tiny); font-weight: var(--bold); line-height: 1; pointer-events: none; }
@@ -241,7 +243,8 @@ body:not([data-tab=stats]) #tab-stats { display: none; }
   .action-slot #btnShowBestLine { display: none; } /* the bulb next to it does the same */
   .tabs { display: flex; margin-top: 6px; padding-top: 5px; border-top: 1px solid var(--line); }
   .tabs button { flex: 1; }
-  body:not([data-tab=review]) .tools { visibility: hidden; }
+  body:not([data-tab=review]) .tools { display: none; } /* the lists get the space, and the tabs stay put */
+  body:not([data-tab=review]) .bars { height: calc(var(--bars-h) - 58px); }
 }
 /* Phones: the actions stay with the coach, so give it more room */
 @media (orientation: portrait) and (min-height: 741px) and (max-width: 559px) {
@@ -263,7 +266,6 @@ body:not([data-tab=stats]) #tab-stats { display: none; }
   .action-slot { display: none; }
   .tabs { gap: 0; width: 100%; }
   .tabs button { width: 100%; height: 47px; flex: none; font-size: calc(var(--tiny) + 1px); }
-  body:not([data-tab=review]) .tools { visibility: visible; }
 }
 
 /* Closed: board on top, coach right below, graph and moves further down */

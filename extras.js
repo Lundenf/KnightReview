@@ -258,6 +258,8 @@ function closeThemeMaker() {
   renderThemePicker();
 }
 document.addEventListener('themechange', () => {
+  renderIcons();
+  renderCoachPanel();
   renderBoard();
   renderPlayerBars();
   for (const k in state.charts) { if (state.charts[k]) state.charts[k].destroy(); state.charts[k] = null; }

@@ -4,8 +4,8 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
   <title>KnightReview: Make a theme</title>
-  <link rel="stylesheet" href="styles.css?v=4.5" />
-  <script src="themes.js?v=4.5"></script>
+  <link rel="stylesheet" href="styles.css?v=4.6" />
+  <script src="themes.js?v=4.6"></script>
   <style>
     :root { --board: min(100vw - 56px, 38dvh, 420px) !important; }
     body { flex-direction: column; }
@@ -98,8 +98,9 @@
       need('text', bg, 7, 'Text is hard to read on the background.');
       need('accent', bg, 3, 'Buttons are hard to see on the background.');
       for (const k of ['white', 'black', 'good', 'warn', 'bad']) need(k, bg, 4.5, `${CORE_COLORS[k]} color is hard to read on the background.`);
-      if (theme.pieces === 'classic') {
-        need('boardDark', ['#232323'], 2, 'Black pieces are hard to see on the dark squares.');
+      const { dark } = PIECE_SETS[theme.pieces];
+      if (dark) {
+        need('boardDark', [dark], 2, 'Black pieces are hard to see on the dark squares.');
       } else {
         const backs = pieceLook(PIECE_SETS[theme.pieces], c).backing ? [BACKING] : squares;
         for (const k of ['white', 'black']) need(k, backs, 3, `${CORE_COLORS[k]} pieces are hard to see on the board.`);
@@ -128,6 +129,7 @@
       for (const k in CORE_COLORS) $('c-' + k).value = theme.colors[k] = full[k];
       for (const k of ['name', 'font', 'corners', 'pieces']) $(k).value = theme[k];
       $('glow').checked = theme.glow;
+      $('note').textContent = from.scene ? `The scenery stays with ${from.name}. Your theme gets its colors, font and pieces.` : '';
       update();
     }
 

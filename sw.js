@@ -1,15 +1,17 @@
-const CACHE_NAME = 'knightreview-pwa-v27';
+const CACHE_NAME = 'knightreview-pwa-v28';
 const APP_SHELL = [
   './',
   './stockfish-19-lite-single.js',
   './stockfish-19-lite-single.wasm',
-  './styles.css?v=4.5',
-  './themes.js?v=4.5',
+  './styles.css?v=4.6',
+  './themes.js?v=4.6',
   './theme-maker.html',
-  './chess.js?v=4.5',
-  './app.js?v=4.5',
-  './engine.js?v=4.5',
-  './extras.js?v=4.5',
+  './scene-snow.css?v=4.6',
+  './pieces-toys.webp',
+  './chess.js?v=4.6',
+  './app.js?v=4.6',
+  './engine.js?v=4.6',
+  './extras.js?v=4.6',
   './index.html',
   './manifest.webmanifest',
   './icon-192.png',
@@ -18,7 +20,7 @@ const APP_SHELL = [
   './icon.svg'
 ];
 
-const CDN = ['https://fonts.googleapis.com/css2?family=VT323&display=swap', 'https://fonts.googleapis.com/css2?family=Inter:wght@400;600;800&display=swap', 'https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js'];
+const CDN = ['https://fonts.googleapis.com/css2?family=VT323&display=swap', 'https://fonts.googleapis.com/css2?family=Nunito:wght@400;800&family=Grandstander:wght@800&display=swap', 'https://fonts.googleapis.com/css2?family=Inter:wght@400;600;800&display=swap', 'https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js'];
 self.addEventListener('install', (event) => {
   event.waitUntil(caches.open(CACHE_NAME).then((cache) => Promise.allSettled([
     ...APP_SHELL.map((u) => cache.add(u)),

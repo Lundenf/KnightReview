@@ -7,6 +7,7 @@
 //   font     a name from FONTS     corners  0 (square) to 14 (round), in pixels
 //   pieces   a name from PIECE_SETS     glow  true or false
 //   boardChoice  true lets the user pick one of BOARDS in Settings
+//   scene    optional, a name from SCENES: scenery, tab icons and wording for special themes
 //
 // The 12 colors, as #rrggbb. Any that are missing or mistyped fall back to Retro's.
 //   background  text  accent (buttons, headings)  highlight (best-move arrow, selection)
@@ -37,6 +38,37 @@ const THEMES = {
       lastMoveDark: '#baca2b', dot: '#00000047', arrow: '#81b64c',
       evalWhite: '#f0f0f0', evalBlack: '#1a1816', graph: '#f5f5f5'
     }
+  },
+  snowday: {
+    name: 'Snow day', font: 'storybook', corners: 14, pieces: 'toys', glow: false, scene: 'snow',
+    colors: {
+      background: '#fffaf0', text: '#17344a', accent: '#c81f33', highlight: '#17649b',
+      white: '#a81a2c', black: '#1d5140',
+      boardLight: '#d3e8f3', boardDark: '#7db1cf', lastMove: '#ffdf85',
+      good: '#1d6a4e', warn: '#855600', bad: '#b3182b',
+      dim: '#41606f', active: '#d3e9f4', line: '#b9d5e3', border: '#6ea6c3', onAccent: '#ffffff',
+      arrow: '#d5293d', arrowStripe: '#ffffff', evalWhite: 'repeating-linear-gradient(-32deg, #d3273a 0 11px, #ffffff 11px 22px)', evalBlack: '#1d5140',
+      graph: '#17649b'
+    }
+  }
+};
+
+// Scenes turn a theme into a whole look. Each has a stylesheet, scene-<name>.css, loaded only when it is used.
+//   icons  replace the tab icons (24 x 24 line drawings)     words  replace the coach's comment for a move rating
+const SCENES = {
+  snow: {
+    icons: {
+      'list': '<path d="M3 8h18v4H3zM5 12v9h14v-9M12 8v13M12 8C9 8 6.500 7 6.500 5S10 2.500 12 8c2-5.500 5.500-5 5.500-3S15 8 12 8"/>',
+      'sparkles': '<path d="M12 2.500l2.900 6 6.600.9-4.800 4.600 1.200 6.500L12 17.400l-5.900 3.100 1.200-6.500L2.500 9.400l6.600-.9z"/>',
+      'target': '<path d="M6 16V11a6 6 0 0 1 12 0v5l2 2H4zM10 21h4M12 5V3"/>',
+      'bar-chart-3': '<path d="M12 2l5 6h-3l5 6h-4l4 5H5l4-5H5l5-6H7zM12 19v3"/>'
+    },
+    words: {
+      brilliant: move => `${move} is brilliant! That one goes on top of the tree.`,
+      mistake: () => 'That one goes on the naughty list. Try finding a stronger move!',
+      miss: (move, best) => `You left a present unopened. ${best ? `${best} would have won a strong advantage.` : 'There was a much stronger move.'}`,
+      blunder: (move, best) => `A lump of coal for that one. ${best ? `${best} kept things together.` : ''}`
+    }
   }
 };
 
@@ -48,24 +80,27 @@ const BOARDS = {
   emerald: { boardLight: '#d7e5d2', boardDark: '#527c5a', lastMove: '#e9f27a', lastMoveDark: '#93ba4d' }
 };
 
-// size: normal text. tiny: board coordinates and side tabs. Both are tuned so every screen still fits.
+// head: an optional second font for headings. size: normal text. tiny: board coordinates and side tabs. Both are tuned so every screen still fits.
 const FONTS = {
   terminal: { label: 'Terminal', css: 'VT323, monospace', web: 'VT323', size: 19, tiny: 14, bold: 400 },
   modern: { label: 'Modern', css: "Inter, -apple-system, system-ui, sans-serif", web: 'Inter:wght@400;600;800', size: 15, tiny: 10, bold: 800 },
   tech: { label: 'Tech', css: "'Share Tech Mono', monospace", web: 'Share+Tech+Mono', size: 15, tiny: 10, bold: 400 },
   rounded: { label: 'Rounded', css: 'Nunito, system-ui, sans-serif', web: 'Nunito:wght@400;800', size: 15, tiny: 10, bold: 800 },
+  storybook: { label: 'Storybook', css: 'Nunito, system-ui, sans-serif', head: 'Grandstander, Nunito, sans-serif', web: 'Nunito:wght@400;800&family=Grandstander:wght@800', size: 15, tiny: 10, bold: 800 },
   book: { label: 'Book', css: 'Georgia, serif', size: 15, tiny: 10, bold: 700 }
 };
 
 // A piece set is one of:
+//   image: one picture with 6 columns (k q b n r p) and 2 rows (white, black), or
 //   12 SVGs (wp, bp, ...) that have their own colors, or 6 pieces (p, r, n, b, q, k) drawn in the theme's colors:
 //     pixel sprites, 13 x 13 marks each, or
 //     line drawings on a 45 x 45 grid: [backing, outline, fine lines, solid dots]. No backing means the outline is filled.
 //   weight: outline and fine line thickness. solid: always show the dark backing (otherwise only on boards that need it).
+//   dark: main color of Black's pieces when they have their own colors, to check they show up on the board.
 //   colors: used when the set is picked in Settings, in place of the theme's white and black.
 const PIECE_SETS = {
   classic: {
-    label: 'Classic',
+    label: 'Classic', dark: '#232323',
   wp: `<svg viewBox="0 0 45 45" class="piece-svg"><path d="M22.5 9c-2.21 0-4 1.79-4 4 0 .89.29 1.71.78 2.38C17.33 16.5 16 18.59 16 21c0 2.03.94 3.84 2.41 5.03-3 1.06-7.41 5.55-7.41 13.47h23c0-7.92-4.41-12.41-7.41-13.47 1.47-1.19 2.41-3 2.41-5.03 0-2.41-1.33-4.5-3.28-5.62.49-.67.78-1.49.78-2.38 0-2.21-1.79-4-4-4z" fill="#fff" stroke="#1a1a1a" stroke-width="1.6" stroke-linecap="round"/></svg>`,
   bp: `<svg viewBox="0 0 45 45" class="piece-svg"><path d="M22.5 9c-2.21 0-4 1.79-4 4 0 .89.29 1.71.78 2.38C17.33 16.5 16 18.59 16 21c0 2.03.94 3.84 2.41 5.03-3 1.06-7.41 5.55-7.41 13.47h23c0-7.92-4.41-12.41-7.41-13.47 1.47-1.19 2.41-3 2.41-5.03 0-2.41-1.33-4.5-3.28-5.62.49-.67.78-1.49.78-2.38 0-2.21-1.79-4-4-4z" fill="#232323" stroke="#0f0f0f" stroke-width="1.5" stroke-linecap="round"/><path d="M18 14c1-1.5 3-2 4.5-2" fill="none" stroke="#666" stroke-width="1.2" stroke-linecap="round"/></svg>`,
   wr: `<svg viewBox="0 0 45 45" class="piece-svg"><g fill="#fff" fill-rule="evenodd" stroke="#1a1a1a" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M9 39h27v-3H9v3zM12 36v-4h21v4H12zM11 14V9h4v2h5V9h5v2h5V9h4v5" stroke-linecap="butt"/><path d="M34 14l-3 3H14l-3-3"/><path d="M31 17v12.5H14V17" stroke-linecap="butt" stroke-linejoin="miter"/><path d="M31 29.5l1.5 2.5h-20l1.5-2.5"/><path d="M11 14h23" fill="none" stroke-linejoin="miter"/></g></svg>`,
@@ -166,6 +201,7 @@ const PIECE_SETS = {
       ..#########..
       ..#########..`
   },
+  toys: { label: 'Painted toys', dark: '#1d5140', image: 'pieces-toys.webp' },
   circuit: {
     label: 'Light circuit', weight: [1.9, 1], solid: true, colors: { white: '#ff9d2e', black: '#35e6ff', arrow: '#ffffff' },
     p: [
@@ -296,6 +332,8 @@ function currentThemeId() {
   try { id = localStorage.getItem(LS_THEME_KEY); } catch (_) {}
   return allThemes()[id] ? id : 'retro';
 }
+// The scenery of the theme on screen, or an empty one
+const currentScene = () => SCENES[document.documentElement.dataset.scene] || {};
 function setTheme(id) {
   try { localStorage.setItem(LS_THEME_KEY, id); } catch (_) {}
   applyTheme(allThemes()[id], currentPieces());
@@ -340,6 +378,7 @@ function pieceLook(set, c, picked) {
 }
 
 function drawPiece(set, type, color, backing) {
+  if (set.image) return `<span class="piece-svg picture side-${color}" style="background-image:url(${set.image});background-position:${'kqbnrp'.indexOf(type) * 20}% ${color === 'w' ? 0 : 100}%"></span>`;
   const art = set[type], open = `<svg viewBox="0 0 45 45" class="piece-svg side-${color}">`;
   if (!art) return set[color + type].replace('piece-svg', `piece-svg side-${color}`);
   const back = d => backing ? `<path d="${d}" fill="${BACKING}" stroke="${BACKING}" stroke-width="2.4" stroke-linejoin="round"/>` : '';
@@ -365,25 +404,31 @@ function applyTheme(theme = allThemes()[currentThemeId()], pieces = arguments.le
     if (set.colors && contrast(set.colors.arrow, c.boardLight) > 2) c.arrow = set.colors.arrow;
   }
   const shadow = 'drop-shadow(0 1px 1px #00000047)', halo = 'drop-shadow(0 0 1px #ffffffd9)';
-  const glow = color => theme.glow && drawn ? `drop-shadow(0 0 2px ${color})` : shadow;
-  const darkBoard = contrast('#232323', c.boardDark) < 2; // Classic's black pieces need a light edge here
+  const glow = color => set.image ? 'none' : theme.glow && drawn ? `drop-shadow(0 0 2px ${color})` : shadow;
+  const darkBoard = set.dark && contrast(set.dark, c.boardDark) < 2; // these black pieces need a light edge here
+  if (set.image) new Image().src = set.image;
   const vars = {
-    font: font.css, fs: font.size + 'px', tiny: font.tiny + 'px', bold: font.bold,
+    font: font.css, head: font.head || font.css, fs: font.size + 'px', tiny: font.tiny + 'px', bold: font.bold,
     radius: Math.max(0, Math.min(14, +theme.corners || 0)) + 'px',
     bg: c.background, text: c.text, dim: c.dim, accent: c.accent, 'on-accent': c.onAccent,
     active: c.active, line: c.line, edge: c.border, cool: c.highlight, good: c.good, warn: c.warn, bad: c.bad,
     'white-side': c.white, 'black-side': c.black, 'eval-white': c.evalWhite, 'eval-black': c.evalBlack,
     'sq-light': c.boardLight, 'sq-dark': c.boardDark, 'sq-last-light': c.lastMove, 'sq-last-dark': c.lastMoveDark,
     'coord-light': twoTone ? c.boardDark : c.dim, 'coord-dark': twoTone ? c.boardLight : c.dim,
-    grid: themeSet.p ? c.line : 'transparent', dot: c.dot, arrow: c.arrow, graph: c.graph,
-    'piece-size': drawn ? '90%' : '86%', 'piece-w': look.white, 'piece-b': look.black,
-    'glow-w': glow(look.white), 'glow-b': !drawn && darkBoard ? `${halo} ${halo}` : glow(look.black)
+    grid: themeSet.p ? c.line : 'transparent', dot: c.dot, arrow: c.arrow, 'arrow-stripe': c.arrowStripe || 'transparent', graph: c.graph,
+    'piece-size': set.image ? '106%' : drawn ? '90%' : '86%', 'piece-w': look.white, 'piece-b': look.black,
+    'glow-w': glow(look.white), 'glow-b': darkBoard ? `${halo} ${halo}` : glow(look.black)
   };
   for (const k in vars) document.documentElement.style.setProperty('--' + k, vars[k]);
 
   for (const color of 'wb') for (const type of 'pnbrqk') PIECE_SVGS[color + type] = drawPiece(set, type, color, look.backing);
   if (font.web && !document.getElementById('font-' + theme.font)) {
     document.head.insertAdjacentHTML('beforeend', `<link id="font-${theme.font}" rel="stylesheet" href="https://fonts.googleapis.com/css2?family=${font.web}&display=swap">`);
+  }
+  const scene = Object.hasOwn(SCENES, theme.scene) ? theme.scene : '';
+  document.documentElement.dataset.scene = scene;
+  if (scene && !document.getElementById('scene-' + scene)) {
+    document.head.insertAdjacentHTML('beforeend', `<link id="scene-${scene}" rel="stylesheet" href="scene-${scene}.css?v=4.6" blocking="render">`);
   }
   document.dispatchEvent(new Event('themechange')); // the app redraws its board and graphs
 }

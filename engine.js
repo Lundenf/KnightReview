@@ -256,9 +256,8 @@
 
       const info = {
         ply: i + 1, evalBefore: bestEval, evalAfter, cpLoss: Math.max(0, cpLoss), wpLoss,
-        bestMove: bestMoveObj, bestLine, afterLine, topLines, classification, comment: ''
+        bestMove: bestMoveObj, bestLine, afterLine, topLines, classification
       };
-      info.comment = buildCoachComment(move, info, state.analysis[i - 1]);
       state.analysis[i] = info;
 
       const pct = Math.round(((i + 1) / total) * 100);

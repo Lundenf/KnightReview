@@ -1,4 +1,4 @@
-const APP_VERSION = '4.5';
+const APP_VERSION = '4.6';
     // =========================================================================
     // 2. CLASSIFICATION METADATA & MINI OPENING BOOK
     // =========================================================================
@@ -84,7 +84,7 @@ const APP_VERSION = '4.5';
         const base = { width: 24, height: 24, viewBox: '0 0 24 24', fill: 'none', stroke: 'currentColor', 'stroke-width': 2, 'stroke-linecap': 'round', 'stroke-linejoin': 'round' };
         for (const k in base) svg.setAttribute(k, base[k]);
         for (const a of el.attributes) svg.setAttribute(a.name, a.value);
-        svg.innerHTML = ICONS[el.dataset.lucide];
+        svg.innerHTML = currentScene().icons?.[el.dataset.lucide] || ICONS[el.dataset.lucide];
         el.replaceWith(svg);
       });
     }
@@ -292,7 +292,7 @@ const APP_VERSION = '4.5';
       };
     }
 
-    function buildCoachComment(move, info, prevInfo) {
+    function buildCoachComment(move, info) {
       const cls = info.classification;
       const isWhite = move.color === 'w';
       const san = move.san;
@@ -304,6 +304,8 @@ const APP_VERSION = '4.5';
       if (san.includes('#')) {
         return `Checkmate! ${isWhite ? 'White' : 'Black'} seals the victory with ${san}.`;
       }
+      const own = currentScene().words?.[cls];
+      if (own) return own(san, bestSan);
       if (cls === 'brilliant') {
         return `${san} is brilliant! A bold tactical shot that keeps maximum pressure on the opponent.`;
       }
@@ -566,6 +568,7 @@ const APP_VERSION = '4.5';
             if (meta) {
               const badge = document.createElement('div');
               badge.className = 'move-badge';
+              badge.dataset.cls = moveInfo.classification;
               badge.style.backgroundColor = meta.color;
               badge.textContent = meta.symbol;
               badge.title = meta.label;
@@ -627,7 +630,12 @@ const APP_VERSION = '4.5';
       line.setAttribute('stroke-linecap', 'round');
       line.setAttribute('opacity', 0.92);
       line.setAttribute('marker-end', `url(#${markerId})`);
-      svgEl.appendChild(line);
+      const stripe = line.cloneNode();
+      stripe.removeAttribute('marker-end');
+      stripe.removeAttribute('stroke-linecap');
+      stripe.setAttribute('stroke-dasharray', '13 13');
+      stripe.style.stroke = 'var(--arrow-stripe)';
+      svgEl.append(line, stripe);
     }
 
     function renderEvalBar() {
@@ -1209,7 +1217,7 @@ const APP_VERSION = '4.5';
                   ? `That's the ${meta.label.toLowerCase()} played in the game. Try something stronger!`
                   : 'Your turn! Tap a piece on the board to find a better move.';
             } else {
-              text = info.comment;
+              text = buildCoachComment(move, info);
             }
             evalStr = `${meta.label}, ${formatEval(info.evalAfter)}`;
             showActions = ['inaccuracy', 'mistake', 'miss', 'blunder'].includes(info.classification);

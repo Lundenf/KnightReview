@@ -1,0 +1,75 @@
+/* The Snow day scene: loaded only when a theme in themes.js uses scene 'snow'.
+   Colors still come from the theme. Only the scenery itself (sky, snow, trees, coal) has its own. */
+[data-scene=snow] { background: #f7fcfe; --ink: #0f2c40; --ice: #c5e1ef;
+  --snow: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='60' height='26' viewBox='0 0 60 26'%3E%3Cpath d='M0 5Q14 1 30 4T60 5V13Q57 17 53 17T46 14Q43 24 36 24T27 14Q24 19 19 19T11 14Q8 20 4 19Q0 18 0 13Z' fill='%237fa9c0' opacity='.45' transform='translate(0 2)'/%3E%3Cpath d='M0 5Q14 1 30 4T60 5V13Q57 17 53 17T46 14Q43 23 36 23T27 14Q24 18 19 18T11 14Q8 19 4 18Q0 17 0 13Z' fill='%23fff'/%3E%3Cpath d='M0 5Q14 1 30 4T60 5' fill='none' stroke='%23b4d3e2' stroke-width='1.2'/%3E%3C/svg%3E"); }
+
+/* Sky, snowdrifts and trees */
+[data-scene=snow] body {
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='669' height='330' viewBox='0 0 669 330' preserveAspectRatio='none'%3E%3Cpath d='M0 40Q90 0 200 50T430 35T669 30V330H0Z' fill='%23dcf0f8'/%3E%3Cpath d='M0 110Q150 60 330 112T669 90V330H0Z' fill='%23f7fcfe'/%3E%3C/svg%3E") bottom / 100% 330px no-repeat,
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='110' height='180' viewBox='0 0 110 180'%3E%3Cg transform='translate(38 150) scale(1.15)'%3E%3Cpath d='M-4 0h8v12h-8z' fill='%235b3a26'/%3E%3Cpath d='M0-90L22-56H12L30-28H16L38 2H-38L-16-28H-30L-12-56H-22Z' fill='%232c6a57'/%3E%3Cpath d='M0-90L22-56Q14-60 10-55Q4-62-2-56Q-10-62-22-56ZM-30-28L-19-45Q-8-36 0-42Q10-34 19-45L30-28Q18-34 10-27Q0-35-8-28Q-18-34-30-28ZM-38 2L-24-17Q-10-6 0-13Q12-5 24-17L38 2Q22-5 12 2Q0-6-12 2Q-24-5-38 2Z' fill='%23fff'/%3E%3C/g%3E%3C/svg%3E") left -14px bottom 250px no-repeat,
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='110' height='180' viewBox='0 0 110 180'%3E%3Cg transform='translate(66 150) scale(1.4)'%3E%3Cpath d='M-4 0h8v12h-8z' fill='%235b3a26'/%3E%3Cpath d='M0-90L22-56H12L30-28H16L38 2H-38L-16-28H-30L-12-56H-22Z' fill='%23235a4a'/%3E%3Cpath d='M0-90L22-56Q14-60 10-55Q4-62-2-56Q-10-62-22-56ZM-30-28L-19-45Q-8-36 0-42Q10-34 19-45L30-28Q18-34 10-27Q0-35-8-28Q-18-34-30-28ZM-38 2L-24-17Q-10-6 0-13Q12-5 24-17L38 2Q22-5 12 2Q0-6-12 2Q-24-5-38 2Z' fill='%23fff'/%3E%3C/g%3E%3Cg transform='translate(26 164) scale(0.8)'%3E%3Cpath d='M-4 0h8v12h-8z' fill='%235b3a26'/%3E%3Cpath d='M0-90L22-56H12L30-28H16L38 2H-38L-16-28H-30L-12-56H-22Z' fill='%232c6a57'/%3E%3Cpath d='M0-90L22-56Q14-60 10-55Q4-62-2-56Q-10-62-22-56ZM-30-28L-19-45Q-8-36 0-42Q10-34 19-45L30-28Q18-34 10-27Q0-35-8-28Q-18-34-30-28ZM-38 2L-24-17Q-10-6 0-13Q12-5 24-17L38 2Q22-5 12 2Q0-6-12 2Q-24-5-38 2Z' fill='%23fff'/%3E%3C/g%3E%3C/svg%3E") right -12px bottom 262px no-repeat,
+    linear-gradient(var(--sky, #2a78ad), #5fadd6 90px, #b9e2f3 72%) #b9e2f3;
+}
+/* Falling snow: small slow flakes, then big fast ones, behind everything */
+[data-scene=snow] body::before, [data-scene=snow] body::after {
+  content: ''; position: fixed; inset: -400px 0 0; pointer-events: none; will-change: transform;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='400' height='400' viewBox='0 0 400 400'%3E%3Cg fill='%23fff'%3E%3Ccircle cx='128' cy='163' r='1.2'/%3E%3Ccircle cx='377' cy='210' r='1.6'/%3E%3Ccircle cx='87' cy='54' r='1.2'/%3E%3Ccircle cx='18' cy='213' r='2'/%3E%3Ccircle cx='156' cy='38' r='1.2'/%3E%3Ccircle cx='274' cy='282' r='1.6'/%3E%3Ccircle cx='149' cy='96' r='1.2'/%3E%3Ccircle cx='142' cy='117' r='1.2'/%3E%3Ccircle cx='336' cy='141' r='1.6'/%3E%3Ccircle cx='107' cy='92' r='1.6'/%3E%3Ccircle cx='156' cy='329' r='2'/%3E%3Ccircle cx='198' cy='52' r='2'/%3E%3Ccircle cx='180' cy='351' r='1.6'/%3E%3Ccircle cx='267' cy='135' r='1.2'/%3E%3Ccircle cx='134' cy='250' r='1.6'/%3E%3Ccircle cx='53' cy='288' r='1.6'/%3E%3Ccircle cx='11' cy='157' r='2'/%3E%3Ccircle cx='368' cy='167' r='2'/%3E%3Ccircle cx='107' cy='219' r='1.6'/%3E%3Ccircle cx='314' cy='155' r='1.6'/%3E%3Ccircle cx='239' cy='90' r='1.2'/%3E%3Ccircle cx='164' cy='140' r='1.2'/%3E%3Ccircle cx='49' cy='31' r='1.6'/%3E%3Ccircle cx='328' cy='151' r='2'/%3E%3C/g%3E%3C/svg%3E"); opacity: .85; animation: snowfall 15s linear infinite;
+}
+[data-scene=snow] body::after { background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='400' height='400' viewBox='0 0 400 400'%3E%3Cg fill='%23fff'%3E%3Ccircle cx='245' cy='321' r='3.4'/%3E%3Ccircle cx='144' cy='78' r='2.8'/%3E%3Ccircle cx='354' cy='11' r='3.4'/%3E%3Ccircle cx='265' cy='245' r='4.2'/%3E%3Ccircle cx='49' cy='179' r='4.2'/%3E%3Ccircle cx='323' cy='366' r='2.8'/%3E%3Ccircle cx='380' cy='202' r='2.8'/%3E%3Ccircle cx='368' cy='239' r='4.2'/%3E%3C/g%3E%3C/svg%3E"); opacity: .95; animation-duration: 8s; }
+@keyframes snowfall { to { transform: translateY(400px); } }
+@media (prefers-reduced-motion: reduce) { [data-scene=snow] body::before, [data-scene=snow] body::after { animation: none; } }
+[data-scene=snow] :is(main, .bars) { position: relative; z-index: 1; }
+
+/* Text straight on the sky or snow */
+[data-scene=snow] :is(.page > h1, .player, .player .dim, .player-name, .more-below) { color: var(--ink); }
+
+/* Paper tags with stitching */
+[data-scene=snow] :is(.coach, .graph, .moves, .card) {
+  padding: 12px 14px; border: 0; border-radius: 18px 12px 12px 18px; background: var(--bg);
+  box-shadow: 0 0 0 2px var(--accent); outline: 1.5px dashed color-mix(in srgb, var(--accent) 45%, transparent); outline-offset: -6px;
+}
+[data-scene=snow] .coach .lines { padding-top: 0; border-top: 0; }
+[data-scene=snow] .coach .actions { margin-top: 8px; }
+
+/* Snow on the buttons */
+[data-scene=snow] :is(.tool, .btn:not(:where(.modal .btn))) { position: relative; padding-top: 7px; border: 2px solid var(--edge); background: var(--ice); color: var(--ink); font-weight: 700; }
+[data-scene=snow] :is(.tool.next, .btn.primary:not(:where(.modal .btn, .action-slot .btn))) { border-color: var(--accent); background: var(--accent); color: var(--on-accent); box-shadow: 0 3px 0 #8d1322; }
+[data-scene=snow] .tool.hint-on { border-color: var(--black-side); background: var(--black-side); color: #ffd978; }
+[data-scene=snow] :is(.tool, .btn:not(:where(.modal .btn)))::before {
+  content: ''; position: absolute; left: -2px; right: -2px; top: -11px; height: 26px; border-radius: 10px 10px 4px 4px; pointer-events: none;
+  background: var(--snow) 0 0 / 60px 26px round;
+}
+[data-scene=snow] .field-row:not(:where(.modal .field-row)) { row-gap: 16px; }
+[data-scene=snow] .bars { background: none; }
+[data-scene=snow] .tabs { border-top: 2px dashed var(--line); }
+[data-scene=snow] .tabs button { font-weight: 700; }
+[data-scene=snow] .tabs button[aria-current] { color: var(--accent); }
+
+[data-scene=snow] :is(.coord-rank, .coord-file) { z-index: 1; }
+/* Board: white frame, candy cane eval bar, coal for blunders */
+[data-scene=snow] .board-wrap { box-shadow: 0 0 0 4px #fff, 0 6px 14px 2px rgba(28, 77, 110, .35); border-radius: 2px; }
+[data-scene=snow] .eval-bar { box-shadow: 0 0 0 2px #fff; }
+[data-scene=snow] .eval-score:not(:empty) { left: 1px; right: 1px; border-radius: 5px; background: var(--ink); color: #fff !important; line-height: 1.5; }
+[data-scene=snow] .move-badge[data-cls=blunder] { background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='36' height='36' viewBox='0 0 36 36'%3E%3Cpath d='M5 17L8 9L16 5L26 7L31 14L30 25L22 31L12 30L6 25Z' fill='%2323262d'/%3E%3C/svg%3E") center / 125% !important; box-shadow: none; filter: drop-shadow(0 0 1px #fff) drop-shadow(0 0 1px #fff); }
+
+/* Games: a present is a win, coal is a loss, a mitten is a draw */
+[data-scene=snow] #fetchedGamesList .q { display: flex; align-items: center; justify-content: flex-end; gap: 6px; }
+[data-scene=snow] #fetchedGamesList .q::before { content: ''; width: 24px; height: 24px; background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='36' height='36' viewBox='0 0 36 36'%3E%3Cpath d='M4 15h28v17H4z' fill='%23d3273a'/%3E%3Cpath d='M2 10h32v7H2z' fill='%23e8465a'/%3E%3Cpath d='M15.500 10h5v22h-5z' fill='%23f2b93b'/%3E%3Cpath d='M18 10C11 10 7 7 9 4S16 4 18 10C20 4 25 1 27 4S25 10 18 10Z' fill='none' stroke='%23f2b93b' stroke-width='2.800'/%3E%3C/svg%3E") center / contain no-repeat; }
+[data-scene=snow] #fetchedGamesList .q[data-cls=blunder]::before { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='36' height='36' viewBox='0 0 36 36'%3E%3Cpath d='M5 17L8 9L16 5L26 7L31 14L30 25L22 31L12 30L6 25Z' fill='%2323262d'/%3E%3Cpath d='M8 9L15 14L26 7M15 14L13 23L22 31M13 23L6 25' fill='none' stroke='%236a717e' stroke-width='1.5'/%3E%3C/svg%3E"); }
+[data-scene=snow] #fetchedGamesList .q[data-cls=book]::before { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='36' height='36' viewBox='0 0 36 36'%3E%3Cpath d='M10 33V16Q10 5 18 5T27 15V18Q33 13 34 18Q34 23 27 26V33Z' fill='%232c7fb0'/%3E%3Cpath d='M8 27h21v7H8z' fill='%23fff' stroke='%232c7fb0' stroke-width='1.5'/%3E%3C/svg%3E"); }
+
+@media (orientation: portrait) and (min-height: 741px) {
+  [data-scene=snow] .coach { padding: 10px 16px 8px; }
+  [data-scene=snow] .page { gap: 16px; }
+  [data-scene=snow] .tools { height: 52px; }
+}
+@media (orientation: portrait) and (min-height: 741px) and (min-width: 560px) {
+  [data-scene=snow] { --coach-h: 134px; }
+  [data-scene=snow] .coach .line button { min-height: 24px; }
+}
+/* Closed and wide: the side rail is packed snow */
+@media (orientation: landscape), (max-height: 740px) {
+  [data-scene=snow] { --sky: #5fadd6; }
+  [data-scene=snow] .bars { border-left: 0; background: #eaf5fa; }
+  [data-scene=snow] .tools { gap: 10px; }
+}
