@@ -377,8 +377,38 @@ function pieceLook(set, c, picked) {
   return { white, black, backing: !!set.solid || !clear([white, black], squares) };
 }
 
+// Picture pieces are canvases that are drawn once and then reused. The board is rebuilt on every move, and
+// iOS unpacks plain images late, which made all the pieces blink (seen on iPhone Duo in 4.6).
+const SHEETS = {}, SPARE = {};
+function loadSheet(src) {
+  if (SHEETS[src]) return SHEETS[src];
+  const img = new Image(), sheet = SHEETS[src] = { waiting: [], img: null };
+  img.onload = () => { sheet.img = img; sheet.waiting.splice(0).forEach(draw => draw()); };
+  img.onerror = () => setTimeout(() => { img.src = src; }, 3000); // offline for a moment: try again
+  img.src = src;
+  return sheet;
+}
+customElements.define('piece-picture', class extends HTMLElement {
+  connectedCallback() {
+    const { sheet: src, cell } = this.dataset, key = src + cell;
+    let canvas = (SPARE[key] ||= []).pop();
+    if (!canvas) {
+      canvas = document.createElement('canvas');
+      canvas.width = canvas.height = 256;
+      const [x, y] = cell.split(','), sheet = loadSheet(src);
+      const draw = () => canvas.getContext('2d', { willReadFrequently: true }).drawImage(sheet.img, x * 256, y * 256, 256, 256, 0, 0, 256, 256);
+      if (sheet.img) draw(); else sheet.waiting.push(draw);
+    }
+    this.replaceChildren(canvas);
+  }
+  disconnectedCallback() {
+    if (this.firstChild) SPARE[this.dataset.sheet + this.dataset.cell].push(this.firstChild);
+    this.replaceChildren();
+  }
+});
+
 function drawPiece(set, type, color, backing) {
-  if (set.image) return `<span class="piece-svg picture side-${color}" style="background-image:url(${set.image});background-position:${'kqbnrp'.indexOf(type) * 20}% ${color === 'w' ? 0 : 100}%"></span>`;
+  if (set.image) return `<piece-picture class="piece-svg picture side-${color}" data-sheet="${set.image}" data-cell="${'kqbnrp'.indexOf(type)},${color === 'w' ? 0 : 1}"></piece-picture>`;
   const art = set[type], open = `<svg viewBox="0 0 45 45" class="piece-svg side-${color}">`;
   if (!art) return set[color + type].replace('piece-svg', `piece-svg side-${color}`);
   const back = d => backing ? `<path d="${d}" fill="${BACKING}" stroke="${BACKING}" stroke-width="2.4" stroke-linejoin="round"/>` : '';
@@ -406,7 +436,6 @@ function applyTheme(theme = allThemes()[currentThemeId()], pieces = arguments.le
   const shadow = 'drop-shadow(0 1px 1px #00000047)', halo = 'drop-shadow(0 0 1px #ffffffd9)';
   const glow = color => set.image ? 'none' : theme.glow && drawn ? `drop-shadow(0 0 2px ${color})` : shadow;
   const darkBoard = set.dark && contrast(set.dark, c.boardDark) < 2; // these black pieces need a light edge here
-  if (set.image) new Image().src = set.image;
   const vars = {
     font: font.css, head: font.head || font.css, fs: font.size + 'px', tiny: font.tiny + 'px', bold: font.bold,
     radius: Math.max(0, Math.min(14, +theme.corners || 0)) + 'px',
@@ -428,7 +457,7 @@ function applyTheme(theme = allThemes()[currentThemeId()], pieces = arguments.le
   const scene = Object.hasOwn(SCENES, theme.scene) ? theme.scene : '';
   document.documentElement.dataset.scene = scene;
   if (scene && !document.getElementById('scene-' + scene)) {
-    document.head.insertAdjacentHTML('beforeend', `<link id="scene-${scene}" rel="stylesheet" href="scene-${scene}.css?v=4.6" blocking="render">`);
+    document.head.insertAdjacentHTML('beforeend', `<link id="scene-${scene}" rel="stylesheet" href="scene-${scene}.css?v=4.7" blocking="render">`);
   }
   document.dispatchEvent(new Event('themechange')); // the app redraws its board and graphs
 }

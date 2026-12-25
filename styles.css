@@ -70,7 +70,8 @@ button { padding: 0; border: 0; background: none; color: inherit; cursor: pointe
 .square.in-check { background: radial-gradient(circle, #ff4b3a 0%, #a3261b 65%, #4a0e09 100%); }
 .piece { width: 100%; height: 100%; display: flex; align-items: center; justify-content: center; }
 .piece-svg { width: var(--piece-size); height: var(--piece-size); pointer-events: none; }
-.picture { display: block; flex: none; background-size: 600% 200%; }
+.picture { display: block; flex: none; }
+.picture canvas { display: block; width: 100%; height: 100%; }
 .piece .picture { transform: translateY(-3%); }
 .piece-svg.side-w { filter: var(--glow-w); } .piece-svg.side-b { filter: var(--glow-b); }
 .side-w { color: var(--piece-w); } .side-b { color: var(--piece-b); }
