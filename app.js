@@ -1,4 +1,4 @@
-const APP_VERSION = '4.9';
+const APP_VERSION = '4.10';
     // =========================================================================
     // 2. CLASSIFICATION METADATA & MINI OPENING BOOK
     // =========================================================================
@@ -135,6 +135,20 @@ const APP_VERSION = '4.9';
       ensureAudio();
       if (!audioCtx) return;
       const now = audioCtx.currentTime;
+      const notes = currentScene().sounds?.[type];
+      if (notes) {
+        for (const [wave, from, to, when, length, volume] of notes) {
+          const note = audioCtx.createOscillator(), level = audioCtx.createGain(), start = now + when;
+          note.connect(level); level.connect(audioCtx.destination);
+          note.type = wave;
+          note.frequency.setValueAtTime(from, start);
+          note.frequency.exponentialRampToValueAtTime(to, start + length);
+          level.gain.setValueAtTime(volume, start);
+          level.gain.exponentialRampToValueAtTime(0.001, start + length);
+          note.start(start); note.stop(start + length + 0.01);
+        }
+        return;
+      }
       const osc = audioCtx.createOscillator();
       const gain = audioCtx.createGain();
       osc.connect(gain);
