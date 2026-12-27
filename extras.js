@@ -40,10 +40,30 @@ async function addVaultLines(v) {
   const vault = loadJsonLS(LS_VAULT_KEY, []), saved = vault.find(x => x.id === v.id);
   if (saved) { Object.assign(saved, found); saveJsonLS(LS_VAULT_KEY, vault); }
 }
+function startVaultPractice(v) {
+  state.vaultSeen = new Set();
+  openVault(v);
+}
+// On a vault puzzle, before or right after solving it
+function inVaultPuzzle() {
+  return !!state.vaultSeen && !state.playReviewMode && !state.explore.active && (state.retryMode || state.retryFeedback === 'correct');
+}
+const dueVault = vault => vault.filter(x => (x.due || 0) <= Date.now()).sort((a, b) => (a.due || 0) - (b.due || 0));
+// Mistakes that are due come first, then the rest of the vault. Each comes up once per run.
+function nextVaultPuzzle() {
+  const vault = loadJsonLS(LS_VAULT_KEY, []);
+  return [...dueVault(vault), ...vault].find(x => !state.vaultSeen.has(x.id));
+}
+function advanceVault() {
+  const v = nextVaultPuzzle();
+  if (v) return openVault(v);
+  setTab('practice');
+  showToast('That was the last one. Well done!');
+}
 async function openVault(v) {
   const c = new Chess(v.fenBefore);
   const mv = c.move(v.playedSan);
-  if (!mv) return showToast('Could not open that position.');
+  if (!mv) { state.vaultSeen.add(v.id); return showToast('Could not open that position.'); }
   const token = ++state.analysisToken;
   state.isAnalyzing = false;
   document.getElementById('analysisBanner').classList.add('hidden');
@@ -52,6 +72,7 @@ async function openVault(v) {
     await addVaultLines(v);
     if (token !== state.analysisToken) return; // something else was opened meanwhile
   }
+  state.vaultSeen.add(v.id);
   Object.assign(state, { moves: [mv], fens: [v.fenBefore, c.fen()], currentPly: 1, spent: [], pgn: '', playReviewMode: false, flipped: mv.color === 'b', drillId: v.id,
     analysis: [{ evalBefore: v.evalBefore, evalAfter: v.evalBefore, bestMove: v.bestMove, topLines: v.topLines, classification: v.classification, comment: 'Find a stronger move.' }] });
   // Show the players from the game this puzzle came from
@@ -180,8 +201,8 @@ window.addEventListener('load', () => {
     } catch (_) { showToast('Could not get Lichess games.'); }
   });
   on('xDue', 'click', () => {
-    const v = loadJsonLS(LS_VAULT_KEY, []).filter(x => (x.due || 0) <= Date.now()).sort((a, b) => (a.due || 0) - (b.due || 0))[0];
-    v ? openVault(v) : showToast('Nothing due.');
+    const v = dueVault(loadJsonLS(LS_VAULT_KEY, []))[0];
+    v ? startVaultPractice(v) : showToast('Nothing due.');
   });
   const keys = [LS_GAMES_KEY, LS_VAULT_KEY, LS_SETTINGS_KEY, LS_MY_THEMES_KEY];
   on('btnWinRate', 'click', async e => {

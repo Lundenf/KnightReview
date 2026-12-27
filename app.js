@@ -1,4 +1,4 @@
-const APP_VERSION = '4.11';
+const APP_VERSION = '4.12';
     // =========================================================================
     // 2. CLASSIFICATION METADATA & MINI OPENING BOOK
     // =========================================================================
@@ -222,6 +222,7 @@ const APP_VERSION = '4.11';
         showLines: true,
         numLines: 1
       },
+      vaultSeen: null, // ids of the Mistake Vault puzzles opened in this practice run
       playReviewMode: false,
       playReviewQueue: [],
       playReviewIdx: 0,
@@ -400,7 +401,7 @@ const APP_VERSION = '4.11';
       }
 
       state.moves = history;
-      state.pgn = pgn; state.drillId = null;
+      state.pgn = pgn; state.drillId = state.vaultSeen = null;
       const clk = [...pgn.matchAll(/\[%clk (\d+):(\d+):([\d.]+)\]/g)].map(m => m[1] * 3600 + m[2] * 60 + +m[3]);
       const [base, inc = 0] = String(headers.TimeControl || '').split('+').map(Number);
       state.spent = clk.map((t, i) => { const prev = i > 1 ? clk[i - 2] : base; return prev ? Math.max(0, Math.round(prev - t + inc)) : null; });
@@ -1076,7 +1077,7 @@ const APP_VERSION = '4.11';
           <button type="button" class="remove" aria-label="Remove this mistake">&times;</button>
         `;
         row.children[0].addEventListener('click', () => {
-          openVault(v);
+          startVaultPractice(v);
         });
         row.children[1].addEventListener('click', () => {
           const all = loadJsonLS(LS_VAULT_KEY, []);
@@ -1241,6 +1242,13 @@ const APP_VERSION = '4.11';
             }
             evalStr = `${meta.label}, ${formatEval(info.evalAfter)}`;
             showActions = ['inaccuracy', 'mistake', 'miss', 'blunder'].includes(info.classification);
+            if (inVaultPuzzle()) {
+              const solved = state.retryFeedback === 'correct';
+              showRetryBtn = false;
+              showHintBtn = !solved;
+              showNextBtn = true;
+              nextBtnLabel = !nextVaultPuzzle() ? 'Finish' : solved ? 'Next mistake' : 'Skip';
+            }
           }
         } else {
           headline = `Move ${Math.ceil(state.currentPly / 2)}: ${move.san}`;
@@ -1680,6 +1688,7 @@ const APP_VERSION = '4.11';
       if (state.autoPlayTimer) stopAutoPlay();
       else if (state.explore.active) stepExploreForward();
       else if (state.playReviewMode && !state.playReviewDone) advancePlayReview();
+      else if (inVaultPuzzle()) advanceVault();
       else goToPly(state.currentPly + 1);
     }
 
@@ -2298,6 +2307,7 @@ const APP_VERSION = '4.11';
         const el = document.getElementById(id);
         if (el) el.addEventListener('click', () => {
           if (state.explore.active) exitExploreMode();
+          else if (inVaultPuzzle()) advanceVault();
           else advancePlayReview();
         });
       });
