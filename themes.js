@@ -271,7 +271,7 @@ const PIECE_SETS = {
       ..#########..`
   },
   toys: { label: 'Painted toys', dark: '#1d5140', image: 'pieces-toys.webp' },
-  court: { label: 'Royal court', dark: '#454f7c', image: 'pieces-kingdom.webp' },
+  court: { label: 'Royal court', dark: '#454f7c', image: 'pieces-kingdom.webp', size: '99%', lift: '0%' },
   circuit: {
     label: 'Light circuit', weight: [1.9, 1], solid: true, colors: { white: '#ff9d2e', black: '#35e6ff', arrow: '#ffffff' },
     p: [
@@ -515,7 +515,7 @@ function applyTheme(theme = allThemes()[currentThemeId()], pieces = arguments.le
     'sq-light': c.boardLight, 'sq-dark': c.boardDark, 'sq-last-light': c.lastMove, 'sq-last-dark': c.lastMoveDark,
     'coord-light': twoTone ? c.boardDark : c.dim, 'coord-dark': twoTone ? c.boardLight : c.dim,
     grid: themeSet.p ? c.line : 'transparent', dot: c.dot, arrow: c.arrow, 'arrow-stripe': c.arrowStripe || 'transparent', graph: c.graph,
-    'piece-size': set.image ? '106%' : drawn ? '90%' : '86%', 'piece-w': look.white, 'piece-b': look.black,
+    'piece-lift': set.lift || '-3%', 'piece-size': set.size || (set.image ? '106%' : drawn ? '90%' : '86%'), 'piece-w': look.white, 'piece-b': look.black,
     'glow-w': glow(look.white), 'glow-b': darkBoard ? `${halo} ${halo}` : glow(look.black)
   };
   for (const k in vars) document.documentElement.style.setProperty('--' + k, vars[k]);
@@ -527,7 +527,7 @@ function applyTheme(theme = allThemes()[currentThemeId()], pieces = arguments.le
   const scene = Object.hasOwn(SCENES, theme.scene) ? theme.scene : '';
   document.documentElement.dataset.scene = scene;
   if (scene && !document.getElementById('scene-' + scene)) {
-    document.head.insertAdjacentHTML('beforeend', `<link id="scene-${scene}" rel="stylesheet" href="scene-${scene}.css?v=4.12" blocking="render">`);
+    document.head.insertAdjacentHTML('beforeend', `<link id="scene-${scene}" rel="stylesheet" href="scene-${scene}.css?v=4.13" blocking="render">`);
   }
   document.dispatchEvent(new Event('themechange')); // the app redraws its board and graphs
 }

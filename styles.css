@@ -72,7 +72,7 @@ button { padding: 0; border: 0; background: none; color: inherit; cursor: pointe
 .piece-svg { width: var(--piece-size); height: var(--piece-size); pointer-events: none; }
 .picture { display: block; flex: none; }
 .picture canvas { display: block; width: 100%; height: 100%; }
-.piece .picture { transform: translateY(-3%); }
+.piece .picture { transform: translateY(var(--piece-lift)); }
 .piece-svg.side-w { filter: var(--glow-w); } .piece-svg.side-b { filter: var(--glow-b); }
 .side-w { color: var(--piece-w); } .side-b { color: var(--piece-b); }
 .coord-rank, .coord-file { position: absolute; font-size: var(--tiny); font-weight: var(--bold); line-height: 1; pointer-events: none; }
