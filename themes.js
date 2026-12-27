@@ -50,6 +50,39 @@ const THEMES = {
       arrow: '#d5293d', arrowStripe: '#ffffff', evalWhite: 'repeating-linear-gradient(-32deg, #d3273a 0 11px, #ffffff 11px 22px)', evalBlack: '#1d5140',
       graph: '#17649b'
     }
+  },
+  newspaper: {
+    name: 'Newspaper', font: 'book', corners: 0, pieces: 'classic', glow: false,
+    colors: {
+      background: '#f3f2ee', text: '#1b1b1b', accent: '#1b1b1b', highlight: '#1f50b5',
+      white: '#66655f', black: '#111111',
+      boardLight: '#ece9de', boardDark: '#9d9c94', lastMove: '#ffe169',
+      good: '#1d6b34', warn: '#855600', bad: '#bf1b1b',
+      active: '#dddcd5', line: '#c6c5be', border: '#1b1b1b', lastMoveDark: '#dcb93a',
+      dot: '#1f50b5b3', graph: '#6e6d66',
+      evalWhite: '#ffffff', evalBlack: '#1b1b1b'
+    }
+  },
+  midnight: {
+    name: 'Midnight', font: 'modern', corners: 10, pieces: 'classic', glow: false,
+    colors: {
+      background: '#000000', text: '#e6e9f4', accent: '#8fa8ff', highlight: '#b552ee',
+      white: '#ffffff', black: '#9aa3bd',
+      boardLight: '#b4bdd8', boardDark: '#6574a3', lastMove: '#e3c878',
+      good: '#86dca0', warn: '#f5cd5c', bad: '#ff9191',
+      dim: '#98a1bb', lastMoveDark: '#bd9a4c', dot: '#00000059', arrow: '#4320a8',
+      evalWhite: '#ccd3e8', evalBlack: '#3a4260'
+    }
+  },
+  walnut: {
+    name: 'Walnut library', font: 'book', corners: 4, pieces: 'classic', glow: false,
+    colors: {
+      background: '#2a1710', text: '#f6e7cf', accent: '#d9a45b', highlight: '#8fd0b4',
+      white: '#fff1da', black: '#e0905f',
+      boardLight: '#ecd3a6', boardDark: '#a8683c', lastMove: '#e9c04f',
+      good: '#a9cf7c', warn: '#f0c654', bad: '#ff9a80',
+      dim: '#c4ab8d', lastMoveDark: '#c9942c', dot: '#0d4a37a6', arrow: '#0d4a37', evalWhite: '#f3e2c0', evalBlack: '#7a4b2e'
+    }
   }
 };
 
@@ -87,7 +120,7 @@ const FONTS = {
   tech: { label: 'Tech', css: "'Share Tech Mono', monospace", web: 'Share+Tech+Mono', size: 15, tiny: 10, bold: 400 },
   rounded: { label: 'Rounded', css: 'Nunito, system-ui, sans-serif', web: 'Nunito:wght@400;800', size: 15, tiny: 10, bold: 800 },
   storybook: { label: 'Storybook', css: 'Nunito, system-ui, sans-serif', head: 'Grandstander, Nunito, sans-serif', web: 'Nunito:wght@400;800&family=Grandstander:wght@800', size: 15, tiny: 10, bold: 800 },
-  book: { label: 'Book', css: 'Georgia, serif', size: 15, tiny: 10, bold: 700 }
+  book: { label: 'Book', css: 'Georgia, serif', size: 14, tiny: 10, bold: 700 }
 };
 
 // A piece set is one of:
@@ -457,7 +490,7 @@ function applyTheme(theme = allThemes()[currentThemeId()], pieces = arguments.le
   const scene = Object.hasOwn(SCENES, theme.scene) ? theme.scene : '';
   document.documentElement.dataset.scene = scene;
   if (scene && !document.getElementById('scene-' + scene)) {
-    document.head.insertAdjacentHTML('beforeend', `<link id="scene-${scene}" rel="stylesheet" href="scene-${scene}.css?v=4.8" blocking="render">`);
+    document.head.insertAdjacentHTML('beforeend', `<link id="scene-${scene}" rel="stylesheet" href="scene-${scene}.css?v=4.9" blocking="render">`);
   }
   document.dispatchEvent(new Event('themechange')); // the app redraws its board and graphs
 }
