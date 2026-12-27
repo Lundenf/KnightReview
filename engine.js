@@ -286,6 +286,12 @@
     showToast(`Review complete with ${finalLabel}!`);
   };
 
+  // The same search a game review runs on each position
+  window.evaluateForReview = async function evaluateForReview(fen) {
+    const res = await sfEngine.evaluate(fen, state.settings.sfDepth);
+    return { evalBefore: res.cp, bestMove: res.bestMove, topLines: toTopLines(fen, res, 1) };
+  };
+
   // Expose live single-position evaluation for Analysis / Explore variations
   window.evaluateCustomPosition = async function evaluateCustomPosition(fen) {
     const d = Math.min(14, Math.max(8, state.settings.sfDepth - 1));
