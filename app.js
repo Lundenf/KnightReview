@@ -1,4 +1,4 @@
-const APP_VERSION = '4.7';
+const APP_VERSION = '4.8';
     // =========================================================================
     // 2. CLASSIFICATION METADATA & MINI OPENING BOOK
     // =========================================================================
@@ -959,6 +959,11 @@ const APP_VERSION = '4.7';
       renderSavedLibrary();
     }
 
+    // Only the first move of each engine line is needed to accept near-equal answers
+    function vaultTopLines(topLines) {
+      return (topLines || []).map(t => ({ cp: t.cp, line: t.line.slice(0, 1) }));
+    }
+
     function saveMistakesToVault() {
       if (!state.moves.length) return;
       const vault = loadJsonLS(LS_VAULT_KEY, []);
@@ -981,6 +986,7 @@ const APP_VERSION = '4.7';
           classification: info.classification,
           bestMove: info.bestMove,
           evalBefore: info.evalBefore,
+          topLines: vaultTopLines(info.topLines),
           fenBefore, box: 0, due: Date.now()
         });
         existingIds.add(id);
@@ -1633,6 +1639,7 @@ const APP_VERSION = '4.7';
       state.currentPly = clamped;
 
       if (clamped > 0) {
+        gradeVault(false); // leaving a vault puzzle this way shows its answer
         const m = state.moves[clamped - 1];
         const info = state.analysis[clamped - 1];
         if (info && info.classification === 'brilliant') playSound('brilliant');
@@ -1734,6 +1741,7 @@ const APP_VERSION = '4.7';
     }
 
     function stopPlayReview() {
+      gradeVault(false); // the coach shows the answer once practice stops
       state.playReviewMode = false;
       state.playReviewDone = false;
       state.retryMode = false;
@@ -2214,6 +2222,7 @@ const APP_VERSION = '4.7';
       state.showBestArrow = !state.showBestArrow;
       if (state.retryMode) {
         state.retryFeedback = state.showBestArrow ? 'hint' : null;
+        if (state.showBestArrow) gradeVault(false); // a hinted solve is not a clean solve
         renderCoachPanel();
       }
       syncHintButtons();
@@ -2294,6 +2303,7 @@ const APP_VERSION = '4.7';
         document.getElementById(id).addEventListener('click', () => {
           state.showBestArrow = true;
           state.retryFeedback = 'hint';
+          gradeVault(false); // a hinted solve is not a clean solve
           renderBoard();
           const info = state.analysis[state.currentPly - 1];
           if (info && info.bestMove) {

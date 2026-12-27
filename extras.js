@@ -26,15 +26,34 @@ function myErrors() {
   return state.analysis.map((a, i) => ({ a, i }))
     .filter(({ a, i }) => a && ['mistake', 'miss', 'blunder'].includes(a.classification) && isMyMove(i));
 }
-function openVault(v) {
+// Mistakes saved before 4.8 have no engine lines, so near-equal answers could not be accepted.
+// Look the position up once and keep the result. Without an engine, only the saved best move counts.
+async function addVaultLines(v) {
+  showToast('Checking this position...');
+  const res = await Promise.race([
+    evaluateForReview(v.fenBefore).catch(() => null),
+    new Promise(r => setTimeout(r, 12000, null))
+  ]);
+  if (!res || !res.bestMove) return;
+  const found = { evalBefore: res.evalBefore, bestMove: res.bestMove, topLines: vaultTopLines(res.topLines) };
+  Object.assign(v, found);
+  const vault = loadJsonLS(LS_VAULT_KEY, []), saved = vault.find(x => x.id === v.id);
+  if (saved) { Object.assign(saved, found); saveJsonLS(LS_VAULT_KEY, vault); }
+}
+async function openVault(v) {
   const c = new Chess(v.fenBefore);
   const mv = c.move(v.playedSan);
   if (!mv) return showToast('Could not open that position.');
-  state.analysisToken++; state.isAnalyzing = false;
+  const token = ++state.analysisToken;
+  state.isAnalyzing = false;
   document.getElementById('analysisBanner').classList.add('hidden');
   stopAutoPlay();
+  if (!v.topLines) {
+    await addVaultLines(v);
+    if (token !== state.analysisToken) return; // something else was opened meanwhile
+  }
   Object.assign(state, { moves: [mv], fens: [v.fenBefore, c.fen()], currentPly: 1, spent: [], pgn: '', playReviewMode: false, flipped: mv.color === 'b', drillId: v.id,
-    analysis: [{ evalBefore: v.evalBefore, evalAfter: v.evalBefore, bestMove: v.bestMove, classification: v.classification, comment: 'Find a stronger move.' }] });
+    analysis: [{ evalBefore: v.evalBefore, evalAfter: v.evalBefore, bestMove: v.bestMove, topLines: v.topLines, classification: v.classification, comment: 'Find a stronger move.' }] });
   // Show the players from the game this puzzle came from
   const [white, black] = v.title.split(' vs ');
   Object.assign(state.gameMeta, { white: white || 'White', black: black || 'Black', whiteRating: '', blackRating: '' });
