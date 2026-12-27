@@ -49,12 +49,12 @@ button { padding: 0; border: 0; background: none; color: inherit; cursor: pointe
 .player-acc { margin-left: auto; }
 .captured { display: flex; align-items: center; overflow: hidden; }
 .cap-icon { width: 19px; height: 19px; flex: none; margin-right: -2px; }
-.cap-icon.own-colors.side-b { filter: drop-shadow(0 0 1px rgba(255, 255, 255, .75)); }
+.cap-icon.own-colors.side-b { filter: drop-shadow(0 0 .5px #fffc) drop-shadow(0 0 1px #fffc); } /* seen even on a black page */
 .cap-icon .outline { stroke-width: 2.6; } .cap-icon .fine { display: none; } /* small size: outline only */
 .more-below { display: none; margin-left: auto; height: 28px; padding: 0 10px; color: var(--accent); text-decoration: underline; text-underline-offset: 3px; white-space: nowrap; }
 
 .board-frame { display: flex; gap: 6px; height: var(--board); user-select: none; -webkit-user-select: none; }
-.eval-bar { position: relative; width: 24px; flex: none; display: flex; flex-direction: column; overflow: hidden; border-radius: var(--radius); }
+.eval-bar { position: relative; width: 24px; flex: none; display: flex; flex-direction: column; overflow: hidden; border-radius: var(--radius); box-shadow: 0 0 0 1px var(--line); }
 .eval-fill { transition: height .35s cubic-bezier(.22, 1, .36, 1); }
 .eval-fill.rest { flex: 1; }
 .eval-score { position: absolute; left: 0; right: 0; text-align: center; font-size: calc(var(--tiny) - 1px); font-weight: var(--bold); letter-spacing: -.02em; }
