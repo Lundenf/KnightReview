@@ -51,6 +51,17 @@ const THEMES = {
       graph: '#17649b'
     }
   },
+  kingdom: {
+    name: 'Pixel kingdom', font: 'quest', corners: 0, pieces: 'court', glow: false, scene: 'kingdom',
+    colors: {
+      background: '#301e16', text: '#fbeed3', accent: '#f4b942', highlight: '#7ad3ff',
+      white: '#ffe2a0', black: '#a3bcff',
+      boardLight: '#d3c8ac', boardDark: '#84917a', lastMove: '#f3d264',
+      good: '#9ddc74', warn: '#ffd15c', bad: '#ff9080',
+      dim: '#d2b48f', active: '#54331f', line: '#5d3c28', border: '#96683f', lastMoveDark: '#cda63c',
+      dot: '#1a1c3399', arrow: '#c9344a', evalWhite: '#efe3c6', evalBlack: '#3a4470'
+    }
+  },
   newspaper: {
     name: 'Newspaper', font: 'book', corners: 0, pieces: 'classic', glow: false,
     colors: {
@@ -87,7 +98,8 @@ const THEMES = {
 };
 
 // Scenes turn a theme into a whole look. Each has a stylesheet, scene-<name>.css, loaded only when it is used.
-//   icons  replace the tab icons (24 x 24 line drawings)     words  replace the coach's comment for a move rating
+//   icons  replace the tab and tool icons (24 x 24 line drawings)     words  replace the coach's comment for a move rating
+//   sounds  replace the sounds. Each is a list of notes: [wave, start pitch, end pitch, when, how long, how loud], in Hz and seconds
 const SCENES = {
   snow: {
     icons: {
@@ -101,6 +113,29 @@ const SCENES = {
       mistake: () => 'That one goes on the naughty list. Try finding a stronger move!',
       miss: (move, best) => `You left a present unopened. ${best ? `${best} would have won a strong advantage.` : 'There was a much stronger move.'}`,
       blunder: (move, best) => `A lump of coal for that one. ${best ? `${best} kept things together.` : ''}`
+    }
+  },
+  kingdom: {
+    icons: {
+      'list': '<path d="M6 4h12v13a3 3 0 0 0 3 3H9a3 3 0 0 1-3-3zM6 4a2.500 2.500 0 0 0-3 2.500V8h3M10 8h5M10 12h5"/>',
+      'sparkles': '<path d="M4 3l13 13M4 3v3l11 11M20 3L7 16M20 3v3L9 17M14 19l5-5M10 19l-5-5M17 17l3.500 3.500M7 17l-3.500 3.500"/>',
+      'target': '<path d="M12 3l8 2v6c0 5-3 8-8 10-5-2-8-5-8-10V5zM12 3v18M4 11h16"/>',
+      'bar-chart-3': '<path d="M3 7l4 5 5-7 5 7 4-5-2 12H5z"/>',
+      'lightbulb': '<path d="M9.500 12h5L13 21h-2zM12 2c3 3 4 5 2.500 8h-5C8 7 10 6 12 2"/>'
+    },
+    words: {
+      brilliant: move => `${move} is brilliant! The bards will sing of this one.`,
+      great: move => `${move} was the only move to hold the field. Well fought!`,
+      mistake: () => 'Your guard slipped. Find a stronger move, brave knight!',
+      miss: (move, best) => `The gate stood open. ${best ? `${best} would have stormed it.` : 'There was a much stronger move.'}`,
+      blunder: (move, best) => `The castle is breached! ${best ? `${best} would have held the wall.` : ''}`
+    },
+    sounds: {
+      move: [['triangle', 210, 90, 0, .07, .2], ['square', 95, 60, 0, .04, .05]],
+      capture: [['square', 1250, 820, 0, .05, .05], ['square', 1870, 1400, .03, .16, .035], ['sawtooth', 220, 70, 0, .09, .1]],
+      check: [['square', 392, 392, 0, .11, .05], ['square', 587, 587, .12, .24, .05]],
+      brilliant: [['square', 523, 523, 0, .08, .05], ['square', 523, 523, .1, .05, .05], ['square', 659, 659, .16, .1, .05], ['square', 784, 784, .27, .3, .05], ['triangle', 262, 262, .27, .3, .12]],
+      error: [['square', 147, 139, 0, .12, .06], ['square', 104, 92, .13, .2, .06]]
     }
   }
 };
@@ -120,6 +155,7 @@ const FONTS = {
   tech: { label: 'Tech', css: "'Share Tech Mono', monospace", web: 'Share+Tech+Mono', size: 15, tiny: 10, bold: 400 },
   rounded: { label: 'Rounded', css: 'Nunito, system-ui, sans-serif', web: 'Nunito:wght@400;800', size: 15, tiny: 10, bold: 800 },
   storybook: { label: 'Storybook', css: 'Nunito, system-ui, sans-serif', head: 'Grandstander, Nunito, sans-serif', web: 'Nunito:wght@400;800&family=Grandstander:wght@800', size: 15, tiny: 10, bold: 800 },
+  quest: { label: 'Quest', css: 'VT323, monospace', head: "'Jacquard 24', VT323, monospace", web: 'VT323&family=Jacquard+24', size: 19, tiny: 14, bold: 400 },
   book: { label: 'Book', css: 'Georgia, serif', size: 14, tiny: 10, bold: 700 }
 };
 
@@ -235,6 +271,7 @@ const PIECE_SETS = {
       ..#########..`
   },
   toys: { label: 'Painted toys', dark: '#1d5140', image: 'pieces-toys.webp' },
+  court: { label: 'Royal court', dark: '#454f7c', image: 'pieces-kingdom.webp' },
   circuit: {
     label: 'Light circuit', weight: [1.9, 1], solid: true, colors: { white: '#ff9d2e', black: '#35e6ff', arrow: '#ffffff' },
     p: [
@@ -490,7 +527,7 @@ function applyTheme(theme = allThemes()[currentThemeId()], pieces = arguments.le
   const scene = Object.hasOwn(SCENES, theme.scene) ? theme.scene : '';
   document.documentElement.dataset.scene = scene;
   if (scene && !document.getElementById('scene-' + scene)) {
-    document.head.insertAdjacentHTML('beforeend', `<link id="scene-${scene}" rel="stylesheet" href="scene-${scene}.css?v=4.9" blocking="render">`);
+    document.head.insertAdjacentHTML('beforeend', `<link id="scene-${scene}" rel="stylesheet" href="scene-${scene}.css?v=4.10" blocking="render">`);
   }
   document.dispatchEvent(new Event('themechange')); // the app redraws its board and graphs
 }

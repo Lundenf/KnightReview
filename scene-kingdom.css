@@ -1,0 +1,121 @@
+/* The Pixel kingdom scene: loaded only when a theme in themes.js uses scene 'kingdom'.
+   Colors still come from the theme. Only the scenery itself (sky, stone, wood) has its own.
+
+   The hill is one tall picture. The castle gate stands 430 across and 66 down in it, and is placed at
+   --castle-x / --castle-y. The hill below it runs past the bottom of the screen. --px is the size of one drawn pixel. */
+[data-scene=kingdom] {
+  --px: 1.3334px; --strip: 94px; /* the gap above the board where the castle and moon show */
+  --ink: #1b0f0c; --stone: #3a3d60; --stone-lit: #6d72a0; --night: #14152a; --bark: #7b5030;
+  background: url(kingdom-woods.png) bottom / 480px auto repeat-x, url(kingdom-sky.png) top center / 960px auto repeat-x #74559a; image-rendering: pixelated;
+}
+[data-scene=kingdom] body { background: none; }
+
+/* Scenery, back to front: stars, clouds, moon, hill and castle, window light */
+[data-scene=kingdom]::before, [data-scene=kingdom]::after,
+[data-scene=kingdom] :is(body, main)::before, [data-scene=kingdom] body::after { content: ''; position: fixed; pointer-events: none; image-rendering: pixelated; }
+[data-scene=kingdom]::before { inset: 0 0 auto; height: 600px; z-index: -2; background: url(kingdom-stars.png) top center / 960px auto repeat-x; animation: kingdom-twinkle 5s steps(4) infinite alternate; }
+[data-scene=kingdom]::after { top: 0; left: -960px; right: 0; height: 600px; z-index: -1; background: url(kingdom-clouds.png) 0 0 / 960px auto repeat-x; animation: kingdom-drift 240s steps(960) infinite; }
+[data-scene=kingdom] body::before { width: calc(64 * var(--moon)); height: calc(64 * var(--moon)); left: calc(var(--moon-x) - 32 * var(--moon)); top: calc(var(--moon-y) - 32 * var(--moon)); z-index: 0; background: url(kingdom-moon.png) 0 0 / 100% 100%; }
+[data-scene=kingdom] body::after, [data-scene=kingdom] main::before { width: calc(1060 * var(--px)); left: calc(var(--castle-x) - 430 * var(--px)); top: calc(var(--castle-y) - 66 * var(--px)); background-size: 100% 100%; }
+[data-scene=kingdom] body::after { height: calc(640 * var(--px)); z-index: 0; background-image: url(kingdom-hill.png); }
+[data-scene=kingdom] main::before { height: calc(110 * var(--px)); z-index: -1; background-image: url(kingdom-lights.png); animation: kingdom-flicker 4s steps(1) infinite; }
+@keyframes kingdom-twinkle { to { opacity: .15; } }
+@keyframes kingdom-drift { to { transform: translateX(960px); } }
+@keyframes kingdom-flicker { 0%, 30%, 52%, 100% { opacity: 0; } 12%, 40%, 74% { opacity: .7; } 60% { opacity: .35; } }
+@media (prefers-reduced-motion: reduce) { [data-scene=kingdom]::before, [data-scene=kingdom]::after, [data-scene=kingdom] main::before { animation: none; } [data-scene=kingdom] main::before { opacity: 0; } }
+[data-scene=kingdom] :is(main, .bars) { position: relative; z-index: 1; }
+
+/* Lettering: pixel blackletter for titles and names, the plain pixel font for anything with moves in it */
+[data-scene=kingdom] h1 { font-size: 2em; line-height: .95; }
+[data-scene=kingdom] #coachHeadline { font-family: var(--font); font-size: 1.6em; }
+[data-scene=kingdom] .player-name { font-family: var(--head); font-size: 1.35em; line-height: 1; }
+[data-scene=kingdom] .page > h1 { color: #ffe2a0; text-shadow: 0 3px 0 var(--night), 3px 0 0 var(--night), -3px 0 0 var(--night), 0 -3px 0 var(--night); }
+
+/* Wooden signboards with notched corners */
+[data-scene=kingdom] :is(.coach, .graph, .moves, .card, .modal, .player, .tabs, .promo-card, #toast) { background: url(kingdom-planks.png) 0 0 / 144px 72px var(--bg); image-rendering: pixelated; }
+[data-scene=kingdom] :is(.coach, .graph, .moves, .card, .modal, .promo-card, #toast) {
+  border: 0; box-shadow: 0 -3px #a87345, 0 3px #54331f, -3px 0 var(--bark), 3px 0 var(--bark), 0 -6px var(--ink), 0 6px var(--ink), -6px 0 var(--ink), 6px 0 var(--ink),
+    -3px -3px var(--ink), 3px -3px var(--ink), -3px 3px var(--ink), 3px 3px var(--ink);
+}
+[data-scene=kingdom] :is(.coach, .graph, .moves, .card) { margin-inline: 4px; padding: 12px 14px; }
+[data-scene=kingdom] .page { gap: 20px; }
+[data-scene=kingdom] .coach .lines { padding-top: 0; border-top: 0; }
+[data-scene=kingdom] .player { position: relative; top: -6px; height: 32px; padding: 0 8px; border: 3px solid var(--ink); border-top-color: var(--bark); }
+[data-scene=kingdom] .board-frame + .player { top: 0; margin-top: 6px; }
+[data-scene=kingdom] .board-area { position: relative; }
+
+/* Stone and gold buttons */
+[data-scene=kingdom] :is(.tool, .btn, .pill) { border: 0 !important; background: var(--stone); color: #f3f1ff; box-shadow: inset 0 3px var(--stone-lit), inset 0 -3px #23264a, 0 0 0 3px var(--night); }
+[data-scene=kingdom] :is(.tool.next, .btn.primary, .btn.active, .pill.active, .tool.hint-on) { background: var(--accent); color: #2b1a24; box-shadow: inset 0 3px #ffe08c, inset 0 -4px #b8762a, 0 0 0 3px #2b1a24; }
+[data-scene=kingdom] :is(.tool, .btn, .pill):active { transform: translateY(2px); }
+[data-scene=kingdom] :is(.pills, .field-row, .actions) { gap: 12px 11px; }
+[data-scene=kingdom] :is(.actions, .pills) { padding: 3px; }
+[data-scene=kingdom] :focus-visible { outline-offset: 4px; }
+[data-scene=kingdom] :is(input[type=text], textarea, select) { border: 3px solid var(--ink); background: #1f120d; box-shadow: 0 3px var(--bark); }
+[data-scene=kingdom] .track { height: 10px; border: 2px solid var(--ink); background: #1f120d; }
+[data-scene=kingdom] .modal.menu button:hover { background: var(--active); }
+[data-scene=kingdom] .move-cell.active { box-shadow: inset 0 3px #ffe08c, inset 0 -3px #b8762a; }
+
+/* Tabs: a signboard with a crimson banner on the open one */
+[data-scene=kingdom] .bars { background: none; }
+[data-scene=kingdom] .tabs button[aria-current] { background: #b02a40; color: #fff; box-shadow: inset 0 3px #e0566a, inset 0 -3px #7a1830; }
+
+/* Board: flagstones in a stone frame */
+[data-scene=kingdom] :is(.board-wrap, .eval-bar) { box-shadow: 0 0 0 3px #1a1c33, 0 0 0 5px #7b7fae; }
+[data-scene=kingdom] .square:not(.in-check) { background-image: linear-gradient(135deg, #ffffff38 3px, transparent 3px), linear-gradient(-45deg, #00000026 3px, transparent 3px); }
+[data-scene=kingdom] .dark :is(.coord-rank, .coord-file) { color: #1f2620; }
+[data-scene=kingdom] .light :is(.coord-rank, .coord-file) { color: #54604c; }
+[data-scene=kingdom] .move-dot { border-radius: 0; width: 24%; height: 24%; }
+[data-scene=kingdom] .move-badge { border-radius: 0; box-shadow: 0 -2px #1a1c33, 0 2px #1a1c33, -2px 0 #1a1c33, 2px 0 #1a1c33; }
+
+/* Games: a crown is a win, a broken sword is a loss, a shield is a draw */
+[data-scene=kingdom] #fetchedGamesList .q { display: flex; align-items: center; justify-content: flex-end; gap: 6px; }
+[data-scene=kingdom] #fetchedGamesList .q::before { content: ''; width: 22px; height: 22px; background: center / contain no-repeat url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 11 11' shape-rendering='crispEdges'%3E%3Cpath d='M0 2h1v1h1v1h1V3h1V2h1V1h1v1h1v1h1v1h1V3h1V2h1v7H0z' fill='%23f4b942'/%3E%3Cpath d='M0 7h11v2H0z' fill='%23b8762a'/%3E%3Cpath d='M5 4h1v2H5z' fill='%23c9344a'/%3E%3C/svg%3E"); }
+[data-scene=kingdom] #fetchedGamesList .q[data-cls=blunder]::before { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 11 11' shape-rendering='crispEdges'%3E%3Cpath d='M9 0h2v2h-1v1H9v1H8V3H7V2h1V1h1zM5 4h1v1h1v1H6v1H5v1H4V7H3V6h1V5h1z' fill='%23c9d0ea'/%3E%3Cpath d='M1 5h1v1h1v1h1v1h1v1h1v1H5V9H3v1H2v1H0V9h1V8h1V6H1z' fill='%23a8683c'/%3E%3C/svg%3E"); }
+[data-scene=kingdom] #fetchedGamesList .q[data-cls=book]::before { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 11 11' shape-rendering='crispEdges'%3E%3Cpath d='M1 0h9v6H9v2H8v1H7v1H6v1H5v-1H4V9H3V8H2V6H1z' fill='%237b7fae'/%3E%3Cpath d='M5 1h1v8H5zM2 4h7v1H2z' fill='%23f4b942'/%3E%3C/svg%3E"); }
+
+/* Where the castle and moon stand. When a tab covers the board they sit lower, below the cards. */
+[data-scene=kingdom] body { --moon: 2px; --moon-x: 40px; --moon-y: calc(var(--castle-y) - 34px); --castle-x: calc(100vw - 76px); --castle-y: calc(var(--top) + var(--coach-h) - 18px); }
+
+@media (orientation: portrait) and (min-height: 741px) {
+  [data-scene=kingdom] .coach { height: calc(var(--coach-h) - var(--strip)); margin-bottom: calc(var(--strip) - 8px); }
+  [data-scene=kingdom] .tools { gap: 11px; padding: 0 3px; }
+  [data-scene=kingdom] .tabs { margin-top: 9px; padding: 0; border-top: 0; box-shadow: 0 0 0 3px var(--ink), 0 -6px var(--bark), 0 -9px var(--ink); }
+}
+@media (orientation: portrait) and (min-height: 741px) and (min-width: 560px) {
+  [data-scene=kingdom] { --px: 2px; --strip: 124px; --coach-h: 262px; }
+  [data-scene=kingdom] body { --moon: 3px; --moon-x: calc(50vw - var(--board) / 2 + 10px); --castle-x: calc(50vw + var(--board) / 2 - 80px); }
+}
+/* Closed and wide: the side rail is a stone wall */
+@media (orientation: landscape), (max-height: 740px) {
+  [data-scene=kingdom] .bars { border-left: 3px solid var(--night); background: linear-gradient(90deg, var(--stone-lit) 3px, transparent 3px), var(--stone); }
+  [data-scene=kingdom] .tools { gap: 10px; }
+  [data-scene=kingdom] .tabs { padding: 3px 0; box-shadow: 0 -3px var(--bark), 0 -6px var(--ink); }
+}
+@media (orientation: portrait) and (max-height: 740px), (orientation: landscape) and (max-width: 599px) {
+  [data-scene=kingdom] { --strip: 84px; --board: min(100vw - var(--rail) - 40px, 100dvh - 190px - var(--strip)); }
+  [data-scene=kingdom] body { --castle-x: calc(100vw - var(--rail) - 80px); --castle-y: calc(max(6px, env(safe-area-inset-top)) + var(--strip) - 8px); }
+  [data-scene=kingdom] .board-area { margin-top: var(--strip); }
+  [data-scene=kingdom] :is(.coach, .graph, .moves) { margin: 18px 8px 0; padding: 12px 14px; border: 0; }
+}
+@media (orientation: landscape) and (min-width: 600px) {
+  [data-scene=kingdom] { --px: 1.6667px; --strip: 100px; --graph-h: calc(140px + var(--strip)); }
+  [data-scene=kingdom] body { --half: 50vw; --moon-x: calc(var(--half) / 2 - var(--board) / 2 + 20px); --castle-x: calc(var(--half) / 2 + var(--board) / 2 - 60px); --castle-y: calc(max(8px, env(safe-area-inset-top)) + var(--strip) - 8px); }
+  [data-scene=kingdom] .board-area { margin-top: var(--strip); }
+  [data-scene=kingdom] .graph { width: calc(var(--board) + 24px); margin: 0 auto 6px; }
+  [data-scene=kingdom] .col-side { gap: 18px; padding-block: 14px; }
+  [data-scene=kingdom] .moves { border: 0; }
+}
+@media (orientation: landscape) and (min-width: 1100px) {
+  [data-scene=kingdom] { --px: 2px; --strip: 124px; }
+  [data-scene=kingdom] body { --half: 52vw; --moon: 3px; --castle-x: calc(var(--half) / 2 + var(--board) / 2 - 40px); }
+}
+/* A phone on its side has no room above the board, so the castle stands beside it */
+@media (orientation: landscape) and (max-height: 540px) and (min-width: 600px) {
+  [data-scene=kingdom] { --px: 1px; --strip: 0px; --graph-h: 0px; }
+  [data-scene=kingdom] body { --moon: 1px; --moon-x: 24px; --moon-y: 60px; --castle-x: calc(50vw - 24px); --castle-y: 90px; }
+}
+/* Tabs that cover the board */
+@media (orientation: portrait), (max-width: 599px) {
+  [data-scene=kingdom] body:not([data-tab=review]) { --castle-y: 66dvh; --moon-y: 48dvh; }
+}

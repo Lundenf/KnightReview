@@ -1,17 +1,27 @@
-const CACHE_NAME = 'knightreview-pwa-v31';
+const CACHE_NAME = 'knightreview-pwa-v32';
 const APP_SHELL = [
   './',
   './stockfish-19-lite-single.js',
   './stockfish-19-lite-single.wasm',
-  './styles.css?v=4.9',
-  './themes.js?v=4.9',
+  './styles.css?v=4.10',
+  './themes.js?v=4.10',
   './theme-maker.html',
-  './scene-snow.css?v=4.9',
+  './scene-snow.css?v=4.10',
   './pieces-toys.webp',
-  './chess.js?v=4.9',
-  './app.js?v=4.9',
-  './engine.js?v=4.9',
-  './extras.js?v=4.9',
+  './scene-kingdom.css?v=4.10',
+  './pieces-kingdom.webp',
+  './kingdom-sky.png',
+  './kingdom-stars.png',
+  './kingdom-clouds.png',
+  './kingdom-moon.png',
+  './kingdom-hill.png',
+  './kingdom-lights.png',
+  './kingdom-woods.png',
+  './kingdom-planks.png',
+  './chess.js?v=4.10',
+  './app.js?v=4.10',
+  './engine.js?v=4.10',
+  './extras.js?v=4.10',
   './index.html',
   './manifest.webmanifest',
   './icon-192.png',
@@ -20,7 +30,7 @@ const APP_SHELL = [
   './icon.svg'
 ];
 
-const CDN = ['https://fonts.googleapis.com/css2?family=VT323&display=swap', 'https://fonts.googleapis.com/css2?family=Nunito:wght@400;800&family=Grandstander:wght@800&display=swap', 'https://fonts.googleapis.com/css2?family=Inter:wght@400;600;800&display=swap', 'https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js'];
+const CDN = ['https://fonts.googleapis.com/css2?family=VT323&family=Jacquard+24&display=swap', 'https://fonts.googleapis.com/css2?family=VT323&display=swap', 'https://fonts.googleapis.com/css2?family=Nunito:wght@400;800&family=Grandstander:wght@800&display=swap', 'https://fonts.googleapis.com/css2?family=Inter:wght@400;600;800&display=swap', 'https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js'];
 self.addEventListener('install', (event) => {
   event.waitUntil(caches.open(CACHE_NAME).then((cache) => Promise.allSettled([
     ...APP_SHELL.map((u) => cache.add(u)),
