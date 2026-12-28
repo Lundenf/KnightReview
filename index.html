@@ -3,18 +3,47 @@
 <head>
   <meta charset="UTF-8" />
   <link rel="manifest" href="./manifest.webmanifest" />
+  <link rel="apple-touch-icon" href="./apple-touch-icon.png?v=4.15" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
   <title>KnightReview — Chess Game Review</title>
   <script>
-    if (navigator.standalone || matchMedia('(display-mode: standalone)').matches) document.documentElement.classList.add('installed');</script>
+    if (navigator.standalone || matchMedia('(display-mode: standalone)').matches) document.documentElement.classList.add('installed');
+    // iOS either draws the app behind the clock, or starts it below the clock and leaves no safe area. The second kind gets the class below-clock.
+    // Don't compare with the screen's size: iPhone Duo reports the folded screen (466 x 678) unfolded too
+    const checkClock = () => {
+      const d = document.documentElement;
+      d.style.paddingTop = 'env(safe-area-inset-top)';
+      const inset = parseFloat(getComputedStyle(d).paddingTop) || 0;
+      d.style.paddingTop = '';
+      d.classList.toggle('below-clock', d.classList.contains('installed') && !inset && innerHeight > innerWidth);
+    };
+    checkClock();
+    addEventListener('resize', checkClock);
+    addEventListener('pageshow', checkClock);
+    // The safe area can change after the last resize event, such as when unfolding, so watch it too
+    addEventListener('DOMContentLoaded', () => {
+      const probe = document.createElement('div');
+      probe.style.cssText = 'position:fixed;visibility:hidden;pointer-events:none;width:1px;height:env(safe-area-inset-top)';
+      document.body.append(probe);
+      new ResizeObserver(checkClock).observe(probe);
+    });
+    // On iPhone Duo, ask for the whole screen, behind the clock too. iOS reads this only when the app is added to the Home Screen.
+    // The Duo is known to report the folded size on both screens. The unfolded size is here in case that changes
+    if (['466x678', '669x951'].includes([screen.width, screen.height].sort((a, b) => a - b).join('x'))) {
+      document.head.insertAdjacentHTML('beforeend', '<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">');
+    }
+  </script>
   <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
-  <link rel="stylesheet" href="styles.css?v=4.13" />
-  <script src="themes.js?v=4.13"></script>
+  <link rel="stylesheet" href="styles.css?v=4.18" />
+  <script src="themes.js?v=4.18"></script>
 </head>
 <body data-tab="review" data-list="moves">
 
   <!-- For themes with scenery: a spare layer behind the app -->
   <div id="scenery" aria-hidden="true"></div>
+
+  <!-- Installed on iOS: a solid strip behind the clock (see styles.css) -->
+  <div id="topEdge" aria-hidden="true"></div>
 
   <main id="main">
 
@@ -50,7 +79,7 @@
       </section>
 
       <section class="graph" id="graph" aria-label="Advantage graph">
-        <div class="row-between dim"><span>Advantage</span><span>Tap to jump</span></div>
+        <div class="row-between dim"><span>Advantage</span><span><span class="touch-word">Tap to jump</span><span class="mouse-word">Click to jump</span></span></div>
         <div class="chart"><canvas id="evalChartMini"></canvas></div>
       </section>
     </div>
@@ -68,6 +97,7 @@
           <span id="coachEvalChip">0.0</span>
         </div>
         <p id="coachText">Open Games to load one, or move the pieces to explore.</p>
+        <button type="button" id="btnOpenGames" class="btn primary">Open Games</button>
         <div id="coachLines" class="lines hidden"></div>
         <div id="coachActionRow" class="actions hidden">
           <button type="button" id="btnRetryMove" class="btn primary">Retry move</button>
@@ -283,9 +313,9 @@
 
   <div id="toast" role="status"></div>
 
-  <script src="chess.js?v=4.13"></script>
-  <script src="app.js?v=4.13"></script>
-  <script src="engine.js?v=4.13"></script>
-  <script src="extras.js?v=4.13"></script>
+  <script src="chess.js?v=4.18"></script>
+  <script src="app.js?v=4.18"></script>
+  <script src="engine.js?v=4.18"></script>
+  <script src="extras.js?v=4.18"></script>
 </body>
 </html>

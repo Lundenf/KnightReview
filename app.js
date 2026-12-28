@@ -1,4 +1,4 @@
-const APP_VERSION = '4.13';
+const APP_VERSION = '4.18';
     // =========================================================================
     // 2. CLASSIFICATION METADATA & MINI OPENING BOOK
     // =========================================================================
@@ -1264,6 +1264,7 @@ const APP_VERSION = '4.13';
       chip.dataset.cls = quality;
       document.getElementById('coachActionRow').inert = !showActions;
       show('coachActionRow', showActions);
+      show('btnOpenGames', !state.moves.length && !state.explore.active);
       show('btnRetryMove', showRetryBtn);
       show('btnShowBestLine', showHintBtn);
       show('btnNextMistake', showNextBtn);
@@ -2259,6 +2260,8 @@ const APP_VERSION = '4.13';
       document.getElementById('btnShowDetails').addEventListener('click', () => {
         document.getElementById('graph').scrollIntoView({ block: 'start' });
       });
+
+      document.getElementById('btnOpenGames').addEventListener('click', () => setTab('games'));
 
       // More menu: any choice closes it
       const menu = document.getElementById('moreMenu');
