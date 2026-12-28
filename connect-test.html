@@ -44,7 +44,7 @@
   <main>
     <header>
       <h1>Connection test</h1>
-      <div class="dim">Checks whether two devices can play each other directly.</div>
+      <div class="dim">Checks whether two devices can play each other directly. Version 2.
     </header>
 
     <section>
@@ -72,12 +72,12 @@
       <p class="dim" id="detail"></p>
       <div class="row"><button type="button" class="primary" id="send" disabled>Send a test move</button></div>
       <p id="count" style="margin-top:12px"></p>
-      <h2 style="margin-top:16px">3. Lock the phone</h2>
+      <h2 style="margin-top:16px">3. Try it on cellular</h2>
       <ol class="dim">
-        <li>Lock it for 10 seconds, then come back and wait for "Connected".</li>
-        <li>Do the same for 1 minute, then 10 minutes.</li>
-        <li>Try switching to another app, and Wi-Fi to cellular.</li>
-        <li>While one device is away, send a move from the other. It should arrive afterwards.</li>
+        <li>Turn Wi-Fi off on the phone, then open the link or scan the square with it.</li>
+        <li>Set "This device is on" to Cellular.</li>
+        <li>Keep both pages open for 2 minutes, even if it says it could not connect.</li>
+        <li>If it connects, send a move each way, then lock the phone for a minute and come back.</li>
       </ol>
     </section>
 
@@ -91,7 +91,7 @@
 
   <script src="trystero-0.27.0.js"></script>
   <script src="qrcode.js"></script>
-  <script src="friend-link.js"></script>
+  <script src="friend-link.js?v=2"></script>
   <script>
     const $ = id => document.getElementById(id);
     const KEY = 'kr_connect_test';
@@ -129,6 +129,57 @@
       if (fresh.length) log(all ? `Caught up on ${fresh.length} missed move${fresh.length === 1 ? '' : 's'}` : 'Move arrived');
     }
 
+    // ---- Why an attempt fails. Only kinds and counts are kept, never an address ----
+    const kindOf = c => {
+      const [, , , , address = '', , , type] = c.replace(/^(a=)?candidate:/, '').split(' ');
+      return (type === 'host' ? 'local' : type === 'relay' ? 'relay' : 'public') + (address.endsWith('.local') ? '' : address.includes(':') ? ' v6' : ' v4');
+    };
+    const kindsIn = sdp => [...new Set((sdp?.match(/^a=candidate:.*$/gm) || []).map(kindOf))].sort().join(', ') || 'none';
+
+    // Does the network give this device one public address for everyone (good), or a new one for every contact (blocks direct play)?
+    async function checkNetwork() {
+      const pc = new RTCPeerConnection({ iceServers: window.TEST_ICE || ['stun.l.google.com:19302', 'stun1.l.google.com:19302', 'stun.cloudflare.com:3478'].map(s => ({ urls: 'stun:' + s })) });
+      const seen = { v4: new Set(), v6: new Set() };
+      pc.createDataChannel('check');
+      pc.onicecandidate = ({ candidate: c }) => {
+        if (!c?.candidate) return;
+        const [, , , , address, port, , type] = c.candidate.split(' ');
+        if (type === 'srflx') seen[address.includes(':') ? 'v6' : 'v4'].add(port);
+        else if (/^[23][0-9a-f]{3}:/i.test(address)) seen.v6.add(port); // a public v6 address of its own
+      };
+      await pc.setLocalDescription(await pc.createOffer());
+      await new Promise(done => setTimeout(done, 6000));
+      pc.close();
+      const v4 = seen.v4.size === 0 ? 'no public v4 address found' : seen.v4.size === 1 ? 'one public v4 address (good)' : `a new v4 address for every contact (${seen.v4.size} seen)`;
+      return `Network check: ${v4}, ${seen.v6.size ? 'has' : 'no'} public v6`;
+    }
+
+    // Follows each attempt that got an answer from the other device
+    class WatchedConnection extends RTCPeerConnection {
+      constructor(...args) {
+        super(...args);
+        let best = null, done = false, began = 0;
+        const timer = setInterval(async () => {
+          if (this.signalingState === 'closed') return finish();
+          if (!this.remoteDescription || !this.localDescription) return;
+          began ||= Date.now();
+          const state = this.iceConnectionState;
+          if (state === 'connected' || state === 'completed') { done = true; return clearInterval(timer); }
+          const pairs = [...(await this.getStats().catch(() => new Map())).values()].filter(s => s.type === 'candidate-pair');
+          const sum = key => pairs.reduce((n, p) => n + (p[key] || 0), 0);
+          if (pairs.length) best = { pairs: pairs.length, sent: sum('requestsSent'), got: sum('requestsReceived'), answers: sum('responsesReceived') };
+          if (state === 'failed') finish();
+        }, 500);
+        const finish = () => {
+          clearInterval(timer);
+          if (done || !began || !test || Date.now() - began < 3000) return;
+          done = true;
+          log(`Failed attempt, ${seconds(Date.now() - began)}\n    here: ${kindsIn(this.localDescription?.sdp)}\n    there: ${kindsIn(this.remoteDescription?.sdp)}\n    ` +
+            (best ? `${best.pairs} routes tried, knocks sent ${best.sent}, heard ${best.got}, answers ${best.answers}` : 'no routes to try'));
+        };
+      }
+    }
+
     async function status(name, detail) {
       const text = { looking: 'Looking for the other device', connected: 'Connected', lost: 'Connection lost, trying again', blocked: 'Could not connect directly' }[name];
       $('status').textContent = text;
@@ -162,7 +213,9 @@
       $('code').textContent = code;
       waitingSince = Date.now();
       log(saved ? 'Page was reloaded' : `Test ${code} on ${/iPhone|iPad|Android|Mac|Windows|Linux/.exec(navigator.userAgent)?.[0] || 'unknown device'}, ${$('network').value}`);
-      link = new FriendLink(code, { onStatus: status, onMessage: received, relays: window.TEST_RELAYS });
+      link = new FriendLink(code, { onStatus: status, onMessage: received, relays: window.TEST_RELAYS,
+        rtc: { rtcPolyfill: WatchedConnection, ...(window.TEST_ICE && { rtcConfig: { iceServers: window.TEST_ICE } }) } });
+      checkNetwork().then(log, () => log('Network check: not possible here'));
     }
 
     $('new').addEventListener('click', () => begin(FriendLink.newCode()));
@@ -189,7 +242,9 @@
       sessionStorage.removeItem(KEY);
       location.replace(location.pathname);
     });
-    $('network').addEventListener('change', () => { if (test) log(`Now on ${$('network').value}`); });
+    $('network').addEventListener('change', () => { if (!test) return;
+      log(`Now on ${$('network').value}`);
+      checkNetwork().then(log, () => {}); });
     $('copy').addEventListener('click', async () => {
       const text = $('log').textContent + '\n' + $('count').textContent;
       try { await navigator.clipboard.writeText(text); $('copy').textContent = 'Copied'; }
