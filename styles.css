@@ -107,7 +107,7 @@ button { padding: 0; border: 0; background: none; color: inherit; cursor: pointe
 .motifs { display: flex; flex-wrap: wrap; gap: 6px; }
 .motif { padding: 1px 8px; border: 1px solid; border-radius: var(--radius); font-size: .9em; }
 .motif.win { color: var(--good); } .motif.tactic { color: var(--warn); } .motif.danger { color: var(--bad); }
-.lines { order: 2; display: flex; flex-direction: column; gap: 4px; }
+.lines { position: relative; /* so that nothing in it, however it is placed, can stick out and widen the page: iOS then shrinks the whole app */ order: 2; display: flex; flex-direction: column; gap: 4px; }
 .line { display: grid; grid-template-columns: minmax(12.5ch, max-content) minmax(0, 1fr); gap: 0 4px; align-items: baseline; }
 .line-tag { color: var(--good); white-space: nowrap; }
 .line-tag.after { color: var(--bad); }
