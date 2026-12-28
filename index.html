@@ -8,20 +8,33 @@
   <title>KnightReview — Chess Game Review</title>
   <script>
     if (navigator.standalone || matchMedia('(display-mode: standalone)').matches) document.documentElement.classList.add('installed');
-    // iOS either draws the app behind the clock, or starts it below the clock and leaves no safe area. The second kind gets the class below-clock
+    // iOS either draws the app behind the clock, or starts it below the clock and leaves no safe area. The second kind gets the class below-clock.
+    // Don't compare with the screen's size: iPhone Duo reports the folded screen (466 x 678) unfolded too
     const checkClock = () => {
       const d = document.documentElement;
       d.style.paddingTop = 'env(safe-area-inset-top)';
       const inset = parseFloat(getComputedStyle(d).paddingTop) || 0;
       d.style.paddingTop = '';
-      d.classList.toggle('below-clock', d.classList.contains('installed') && !inset && innerHeight > innerWidth && innerHeight < Math.max(screen.width, screen.height) - 20);
+      d.classList.toggle('below-clock', d.classList.contains('installed') && !inset && innerHeight > innerWidth);
     };
     checkClock();
     addEventListener('resize', checkClock);
-    addEventListener('pageshow', checkClock);</script>
+    addEventListener('pageshow', checkClock);
+    // The safe area can change after the last resize event, such as when unfolding, so watch it too
+    addEventListener('DOMContentLoaded', () => {
+      const probe = document.createElement('div');
+      probe.style.cssText = 'position:fixed;visibility:hidden;pointer-events:none;width:1px;height:env(safe-area-inset-top)';
+      document.body.append(probe);
+      new ResizeObserver(checkClock).observe(probe);
+    });
+    // On iPhone Duo, ask for the whole screen, behind the clock too. iOS reads this only when the app is added to the Home Screen
+    if (Math.min(screen.width, screen.height) === 466 && Math.max(screen.width, screen.height) === 678) {
+      document.head.insertAdjacentHTML('beforeend', '<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">');
+    }
+  </script>
   <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
-  <link rel="stylesheet" href="styles.css?v=4.17" />
-  <script src="themes.js?v=4.17"></script>
+  <link rel="stylesheet" href="styles.css?v=4.18" />
+  <script src="themes.js?v=4.18"></script>
 </head>
 <body data-tab="review" data-list="moves">
 
@@ -299,9 +312,9 @@
 
   <div id="toast" role="status"></div>
 
-  <script src="chess.js?v=4.17"></script>
-  <script src="app.js?v=4.17"></script>
-  <script src="engine.js?v=4.17"></script>
-  <script src="extras.js?v=4.17"></script>
+  <script src="chess.js?v=4.18"></script>
+  <script src="app.js?v=4.18"></script>
+  <script src="engine.js?v=4.18"></script>
+  <script src="extras.js?v=4.18"></script>
 </body>
 </html>
