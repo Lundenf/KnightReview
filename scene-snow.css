@@ -120,3 +120,65 @@
 @media (orientation: portrait) and (min-height: 741px) and (max-width: 380px) {
   [data-scene=snow] .graph .chart { height: 96px; }
 }
+/* Desktop (same window as "Desktop" in styles.css) */
+@media (orientation: landscape) and (min-width: 760px) and (min-height: 541px) and (pointer: fine) {
+  /* The frame is drawn inside the card, so the scrolling column can't cut it off */
+  [data-scene=snow] :is(.coach, .graph, .moves, .card) { padding: 14px 18px; box-shadow: inset 0 0 0 2px var(--accent); outline-offset: -7px; }
+  [data-scene=snow] .moves { padding: 8px 18px 12px; }
+  [data-scene=snow] .graph { gap: 0; padding: 9px 16px; }
+  [data-scene=snow] .graph .row-between { font-size: .9em; }
+  /* Tabs on a strip of paper */
+  [data-scene=snow] .tabs { padding: 5px; border: 2px solid var(--accent); border-radius: 16px; background: var(--bg); }
+  [data-scene=snow] .tabs button { height: 40px; border-radius: 10px; }
+  [data-scene=snow] .tabs button:not([aria-current]):hover { color: var(--ink); }
+  /* The snow caps rise 11px: 12px between cards and caps */
+  [data-scene=snow] .col-side { padding: 12px 0 0; }
+  [data-scene=snow] .tools { padding-top: 23px; }
+  [data-scene=snow] .tool.next { box-shadow: inset 0 -3px 0 #8d1322; } /* ends level with the graph */
+  [data-scene=snow] .coach .actions { margin-top: 10px; }
+  [data-scene=snow] .card > .field-row:not(:has(input[type=text])), [data-scene=snow] .card > .btn { margin-top: 8px; }
+  [data-scene=snow] #chessComForm .field-row { margin-top: 10px; }
+  [data-scene=snow] :is(.card.feature > .btn, #btnWinRate) { margin-top: 6px; }
+  /* Long pages fade out above the controls */
+  [data-scene=snow] body:not([data-tab=review]) .col-side { padding-bottom: 14px; -webkit-mask: linear-gradient(#000 calc(100% - 14px), transparent); mask: linear-gradient(#000 calc(100% - 14px), transparent); }
+  /* Snow caps without gaps, as on phones */
+  [data-scene=snow] :is(.tool, .btn:not(:where(.modal .btn)))::before {
+    border-radius: 10px 10px 12px 12px / 10px 10px 15px 15px;
+    background: var(--snow) 50% 0 / 60px 26px repeat-x, linear-gradient(#fff, #fff) 0 5px / 100% 8px no-repeat;
+  }
+}
+/* Narrow windows: smaller margins, and one label column for both engine lines */
+@media (orientation: landscape) and (min-width: 760px) and (max-width: 1099px) and (min-height: 541px) and (pointer: fine) {
+  [data-scene=snow] :is(.coach, .card) { padding: 12px 14px; }
+  [data-scene=snow] .moves { padding: 8px 14px 10px; }
+  [data-scene=snow] .tabs { gap: 2px; padding: 3px; }
+  [data-scene=snow] .tabs button { font-size: .92em; }
+  [data-scene=snow] .tools { gap: 8px; }
+  [data-scene=snow] .coach { gap: 6px; }
+  [data-scene=snow] .coach .lines { display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: 0 6px; }
+  [data-scene=snow] .coach .line { grid-column: 1 / -1; grid-template-columns: subgrid; }
+  [data-scene=snow] .coach .line button { min-height: 24px; padding: 0 4px; }
+  [data-scene=snow] .opening { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  [data-scene=snow] #activeEngineBadge { display: none; }
+  [data-scene=snow] .coach:has(.lines:not(.hidden)) { min-height: calc(var(--fs) * 3 + 178px); }
+}
+/* Narrow and low: the moves need the height */
+@media (orientation: landscape) and (min-width: 760px) and (max-width: 1099px) and (min-height: 541px) and (max-height: 760px) and (pointer: fine) {
+  [data-scene=snow] .coach .btn { min-height: 38px; }
+  [data-scene=snow] .coach .line:not(:has([data-ex-idx])) > div { height: 24px; overflow: hidden; } /* one row: moves that don't fit are left out whole */
+  [data-scene=snow] .coach:has(.lines:not(.hidden)) { min-height: calc(var(--fs) * 3 + 154px); }
+  [data-scene=snow] .moves { gap: 4px; }
+  [data-scene=snow] .seg button { min-height: 34px; }
+  [data-scene=snow] .move-cell { min-height: 34px; }
+}
+/* Big monitors: taller hills and trees to match */
+@media (orientation: landscape) and (min-width: 1700px) and (min-height: 1100px) and (pointer: fine) {
+  [data-scene=snow] body { background-size: 100% 500px, 167px 273px, 167px 273px, auto; background-position: left bottom, left -14px bottom 379px, right -12px bottom 397px, 0 0; }
+  [data-scene=snow] .tabs button { height: 48px; }
+}
+/* Ultrawide monitors: three columns, see styles.css */
+@media (orientation: landscape) and (min-width: 2100px) and (min-aspect-ratio: 21/10) and (min-height: 541px) and (pointer: fine) {
+  [data-scene=snow] .coach { margin: 12px 0; padding: 14px 18px; }
+  [data-scene=snow] .graph { margin: 0; padding: 12px 18px; }
+  [data-scene=snow] .moves { padding: 12px 18px; }
+}
