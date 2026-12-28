@@ -4,6 +4,10 @@
   <meta charset="UTF-8" />
   <link rel="manifest" href="./manifest.webmanifest" />
   <link rel="apple-touch-icon" href="./apple-touch-icon.png?v=4.15" />
+  <!-- Ask iOS for the whole screen, behind the clock too. iOS reads these only when the app is added to the Home Screen, so they stay in the page itself -->
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
   <title>KnightReview — Chess Game Review</title>
   <script>
@@ -27,15 +31,10 @@
       document.body.append(probe);
       new ResizeObserver(checkClock).observe(probe);
     });
-    // On iPhone Duo, ask for the whole screen, behind the clock too. iOS reads this only when the app is added to the Home Screen.
-    // The Duo is known to report the folded size on both screens. The unfolded size is here in case that changes
-    if (['466x678', '669x951'].includes([screen.width, screen.height].sort((a, b) => a - b).join('x'))) {
-      document.head.insertAdjacentHTML('beforeend', '<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">');
-    }
   </script>
   <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
-  <link rel="stylesheet" href="styles.css?v=4.18" />
-  <script src="themes.js?v=4.18"></script>
+  <link rel="stylesheet" href="styles.css?v=4.19" />
+  <script src="themes.js?v=4.19"></script>
 </head>
 <body data-tab="review" data-list="moves">
 
@@ -313,9 +312,9 @@
 
   <div id="toast" role="status"></div>
 
-  <script src="chess.js?v=4.18"></script>
-  <script src="app.js?v=4.18"></script>
-  <script src="engine.js?v=4.18"></script>
-  <script src="extras.js?v=4.18"></script>
+  <script src="chess.js?v=4.19"></script>
+  <script src="app.js?v=4.19"></script>
+  <script src="engine.js?v=4.19"></script>
+  <script src="extras.js?v=4.19"></script>
 </body>
 </html>
