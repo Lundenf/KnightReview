@@ -357,7 +357,7 @@ window.addEventListener('load', () => {
     e.preventDefault();
     const code = readGameCode($('friendCode').value);
     if (code) start(code);
-    else showToast('That code doesn\'t look right. It has 8 letters and numbers.');
+    else showToast('That code doesn\'t look right. It has 4 letters and numbers.');
   });
   $('btnFriendContinue').addEventListener('click', () => {
     if (parkedGame?.online.wants) return playParkedRematch();
