@@ -507,6 +507,10 @@ function applyTheme(theme = allThemes()[currentThemeId()], pieces = arguments.le
     c.black = readable(look.black, [c.background], 4.5);
     if (set.colors && contrast(set.colors.arrow, c.boardLight) > 2) c.arrow = set.colors.arrow;
   }
+  // The coach's card: raised a little from the page, with a sunken panel for the engine lines. Its colors stay readable on both
+  const onDark = contrast(c.background, '#ffffff') > contrast(c.background, '#000000');
+  const card = { hi: mix(c.background, c.text, onDark ? .13 : .03), lo: mix(c.background, c.text, .07), in: onDark ? mix(c.background, '#000000', .26) : mix(c.background, '#ffffff', .65) };
+  const onCard = (color, min = 4.5) => readable(color, Object.values(card), min);
   const shadow = 'drop-shadow(0 1px 1px #00000047)', halo = 'drop-shadow(0 0 1px #ffffffd9)';
   const glow = color => set.image ? 'none' : theme.glow && drawn ? `drop-shadow(0 0 2px ${color})` : shadow;
   const darkBoard = set.dark && contrast(set.dark, c.boardDark) < 2; // these black pieces need a light edge here
@@ -518,6 +522,8 @@ function applyTheme(theme = allThemes()[currentThemeId()], pieces = arguments.le
     'white-side': c.white, 'black-side': c.black, 'eval-white': c.evalWhite, 'eval-black': c.evalBlack,
     'sq-light': c.boardLight, 'sq-dark': c.boardDark, 'sq-last-light': c.lastMove, 'sq-last-dark': c.lastMoveDark,
     'coord-light': twoTone ? c.boardDark : c.dim, 'coord-dark': twoTone ? c.boardLight : c.dim,
+    'card-hi': card.hi, 'card-lo': card.lo, 'card-in': card.in, 'card-text': onCard(mix(c.text, c.background, .12), 7), 'card-dim': onCard(c.dim),
+    'card-good': onCard(c.good), 'card-warn': onCard(c.warn), 'card-bad': onCard(c.bad), 'card-cool': onCard(c.highlight),
     grid: themeSet.p ? c.line : 'transparent', dot: c.dot, arrow: c.arrow, 'arrow-stripe': c.arrowStripe || 'transparent', graph: c.graph,
     'piece-lift': set.lift || '-3%', 'piece-size': set.size || (set.image ? '106%' : drawn ? '90%' : '86%'), 'piece-w': look.white, 'piece-b': look.black,
     'glow-w': glow(look.white), 'glow-b': darkBoard ? `${halo} ${halo}` : glow(look.black)
@@ -532,7 +538,7 @@ function applyTheme(theme = allThemes()[currentThemeId()], pieces = arguments.le
   document.documentElement.dataset.scene = scene;
   document.documentElement.dataset.ending = ENDINGS.includes(theme.ending) ? theme.ending : '';
   if (scene && !document.getElementById('scene-' + scene)) {
-    document.head.insertAdjacentHTML('beforeend', `<link id="scene-${scene}" rel="stylesheet" href="scene-${scene}.css?v=4.24" blocking="render">`);
+    document.head.insertAdjacentHTML('beforeend', `<link id="scene-${scene}" rel="stylesheet" href="scene-${scene}.css?v=4.25" blocking="render">`);
   }
   document.dispatchEvent(new Event('themechange')); // the app redraws its board and graphs
 }

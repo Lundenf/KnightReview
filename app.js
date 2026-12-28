@@ -1,4 +1,4 @@
-const APP_VERSION = '4.24';
+const APP_VERSION = '4.25';
     // =========================================================================
     // 2. CLASSIFICATION METADATA & MINI OPENING BOOK
     // =========================================================================
@@ -100,6 +100,11 @@ const APP_VERSION = '4.24';
       if (cp <= -90000) return '-M';
       const val = (cp / 100);
       return (val > 0 ? '+' : '') + val.toFixed(1);
+    }
+
+    // A score that a theme can show on a light or dark plate, for the side that is ahead
+    function scoreTag(score) {
+      return `<span class="score" data-lead="${/^-/.test(score) ? 'b' : /^\+|^0\.0$/.test(score) ? 'w' : ''}">${score}</span>`;
     }
 
     function estimateElo(accuracy) {
@@ -1208,7 +1213,7 @@ const APP_VERSION = '4.24';
 
     function renderCoachPanel() {
       if (state.friend) return renderFriendPanel();
-      let quality = '';
+      let quality = '', grade = '';
       let headline = state.moves.length ? 'Ready to review' : 'No game loaded';
       let text = state.moves.length
         ? (state.gameMeta.partial ? `Only the first ${state.moves.length} move${state.moves.length === 1 ? '' : 's'} could be read. Reading stopped at "${state.gameMeta.partial}", so this review won't be saved.` : 'Tap Next or pick any move to see engine insights.')
@@ -1309,7 +1314,8 @@ const APP_VERSION = '4.24';
             } else {
               text = buildCoachComment(move, info);
             }
-            evalStr = `${meta.label}, ${formatEval(info.evalAfter)}`;
+            evalStr = formatEval(info.evalAfter);
+            grade = meta.label;
             showActions = ['inaccuracy', 'mistake', 'miss', 'blunder'].includes(info.classification);
             if (inVaultPuzzle()) {
               const solved = state.retryFeedback === 'correct';
@@ -1329,7 +1335,15 @@ const APP_VERSION = '4.24';
       document.getElementById('coachHeadline').textContent = headline;
       document.getElementById('coachText').textContent = text;
       const chip = document.getElementById('coachEvalChip');
-      chip.textContent = evalStr;
+      chip.innerHTML = (grade ? `<span class="grade">${grade}<span class="comma">, </span></span>` : '') + scoreTag(evalStr);
+      // The same badge as on the board (hidden in themes with scenery)
+      const badge = document.getElementById('coachBadge'), mark = CLASS_META[quality];
+      badge.classList.toggle('hidden', !mark);
+      if (mark) {
+        badge.textContent = mark.symbol;
+        badge.style.background = mark.color;
+        badge.style.color = contrast('#ffffff', mark.color) >= 3 ? '#ffffff' : '#1b1b1b';
+      }
       chip.dataset.cls = quality;
       document.getElementById('coachActionRow').inert = !showActions;
       show('coachActionRow', showActions);
@@ -1393,7 +1407,7 @@ const APP_VERSION = '4.24';
           ex.history.forEach((step, idx) => {
             const activeCls = idx === ex.idx ? 'active' : '';
             const prefix = step.color === 'w' ? `${step.moveNum}.` : (idx === 0 ? `${step.moveNum}...` : '');
-            markup += `<button type="button" class="${activeCls}" data-ex-idx="${idx}">${prefix}${step.san}</button>`;
+            markup += `<button type="button" class="${activeCls}" data-ex-idx="${idx}"><span class="no">${prefix}</span>${step.san}</button>`;
           });
           markup += `</div></div>`;
         }
@@ -1402,10 +1416,10 @@ const APP_VERSION = '4.24';
           const lineArr = tl.line || [];
           if (!lineArr.length) return;
           const tagTxt = `Line ${li + 1}`;
-          markup += `<div class="line"><span class="line-tag">${li === 0 ? 'Best' : tagTxt} ${tl.cp != null ? formatEval(tl.cp) : ''}</span><div>`;
+          markup += `<div class="line"><span class="line-tag${li === 0 ? ' best' : ' other'}"><span class="tag-name">${li === 0 ? 'Best' : tagTxt} </span>${tl.cp != null ? scoreTag(formatEval(tl.cp)) : ''}</span><div>`;
           lineArr.slice(0, 5).forEach((step, idx) => {
             const prefix = step.color === 'w' ? `${step.moveNum}.` : (idx === 0 ? `${step.moveNum}...` : '');
-            markup += `<button type="button" ${ex.analyzing ? 'disabled ' : ''}data-ex-line="${li}" data-ex-play="${idx}" title="Play this move in your line">${prefix}${step.san}</button>`;
+            markup += `<button type="button" ${ex.analyzing ? 'disabled ' : ''}data-ex-line="${li}" data-ex-play="${idx}" title="Play this move in your line"><span class="no">${prefix}</span>${step.san}</button>`;
           });
           markup += `</div></div>`;
         });
@@ -1476,12 +1490,12 @@ const APP_VERSION = '4.24';
       const buildHtml = () => {
         let out = '';
         rows.forEach(row => {
-          out += `<div class="line"><span class="line-tag ${row.kind}">${row.tag} ${row.evalStr}</span><div>`;
+          out += `<div class="line"><span class="line-tag ${row.kind}${row.tag.startsWith('Line') ? ' other' : ''}"><span class="tag-name">${row.tag} </span>${scoreTag(row.evalStr)}</span><div>`;
           const key = row.lineKey || row.kind;
           row.line.forEach((step, idx) => {
             const prefix = step.color === 'w' ? `${step.moveNum}.` : (idx === 0 ? `${step.moveNum}...` : '');
             const disabledAttr = step.fenAfter ? '' : 'disabled style="cursor:default;opacity:0.85;"';
-            out += `<button type="button" data-pv-kind="${key}" data-pv-idx="${idx}" ${disabledAttr}>${prefix}${step.san}</button>`;
+            out += `<button type="button" data-pv-kind="${key}" data-pv-idx="${idx}" ${disabledAttr}><span class="no">${prefix}</span>${step.san}</button>`;
           });
           out += `</div></div>`;
         });
