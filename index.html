@@ -20,6 +20,9 @@
       const inset = parseFloat(getComputedStyle(d).paddingTop) || 0;
       d.style.paddingTop = '';
       d.classList.toggle('below-clock', d.classList.contains('installed') && !inset && innerHeight > innerWidth);
+      // An unfolded iPhone Duo has room for the coach's box to the left of the clock (a choice in Settings)
+      d.classList.toggle('clock-room', d.classList.contains('installed') && inset > 40 && innerHeight > innerWidth && innerWidth >= 560 && innerWidth <= 700);
+      window.placeCoach?.();
     };
     checkClock();
     addEventListener('resize', checkClock);
@@ -33,8 +36,8 @@
     });
   </script>
   <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
-  <link rel="stylesheet" href="styles.css?v=4.23" />
-  <script src="themes.js?v=4.23"></script>
+  <link rel="stylesheet" href="styles.css?v=4.24" />
+  <script src="themes.js?v=4.24"></script>
 </head>
 <body data-tab="review" data-list="moves">
 
@@ -384,6 +387,12 @@
           <button type="button" class="pill" data-num-lines="3">3</button>
         </div>
       </div>
+      <div class="row-between setting" id="coachBoxSetting">Coach box
+        <div class="pills" id="coachBoxButtons">
+          <button type="button" class="pill" data-coach-box="side">Side by side</button>
+          <button type="button" class="pill" data-coach-box="clock">Beside the clock</button>
+        </div>
+      </div>
       <div class="dim">Keyboard: ←/→ step, Home/End start/end, F flip, H hint, Space play, M mute, E exit variation</div>
       <div class="dim" id="xVersion"></div>
     </div>
@@ -394,13 +403,13 @@
 
   <div id="toast" role="status"></div>
 
-  <script src="chess.js?v=4.23"></script>
-  <script src="friend-game.js?v=4.23"></script>
-  <script src="app.js?v=4.23"></script>
-  <script src="engine.js?v=4.23"></script>
-  <script src="extras.js?v=4.23"></script>
-  <script src="friend.js?v=4.23"></script>
-  <script src="friend-online.js?v=4.23"></script>
-  <script src="friend-over.js?v=4.23"></script>
+  <script src="chess.js?v=4.24"></script>
+  <script src="friend-game.js?v=4.24"></script>
+  <script src="app.js?v=4.24"></script>
+  <script src="engine.js?v=4.24"></script>
+  <script src="extras.js?v=4.24"></script>
+  <script src="friend.js?v=4.24"></script>
+  <script src="friend-online.js?v=4.24"></script>
+  <script src="friend-over.js?v=4.24"></script>
 </body>
 </html>
