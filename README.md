@@ -54,6 +54,6 @@ Rules that keep themes from causing bugs:
 2. A theme picks 12 colors. The rest are worked out from them, and anything missing or mistyped falls back to Retro.
 3. Fonts come from the `FONTS` list, because their sizes are tuned to fit every screen.
 4. New pieces go in `PIECE_SETS`: copy `pixel` and move the `#` marks (13 x 13 per piece).
-5. Special themes with scenery (like Snow day, Pixel kingdom and Desktop 95) name a scene from `SCENES`. The scenery lives in its own `scene-<name>.css`, where every rule starts with `[data-scene=<name>]`, so it can't leak into other themes. It can also replace the tab icons, the coach's wording and the sounds, and make the pieces move in small jumps.
+5. Special themes with scenery (like Snow day, Pixel kingdom and Desktop 95) name a scene from `SCENES`. The scenery lives in its own `scene-<name>.css`, where every rule starts with `[data-scene=<name>]`, so it can't leak into other themes. It can also replace the tab icons, the coach's wording and the sounds.
 6. Picture pieces are one image: 6 columns (king, queen, bishop, knight, rook, pawn) and 2 rows (White, Black).
 7. A new file must also be added to `APP_SHELL` in `sw.js`, or it won't work offline.

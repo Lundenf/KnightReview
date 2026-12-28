@@ -4,9 +4,9 @@
 // renderBoard rebuilds the whole board, sometimes in the middle of a glide (when Stockfish answers, for example).
 // So the piece that moves is a copy on its own layer above the board, and the real one stays hidden until the copy is done.
 // It works out what moved by comparing the position on screen with the new one, so nothing has to tell it about a move.
-// A scene can pick the choppy style with motion: 'pixel' (see SCENES in themes.js).
+// A theme can pick the old computer style with motion: 'retro': copies of the piece follow it, and pixels fly up where it lands.
 // =========================================================================
-const GLIDE = { travel: 130, rest: 270, all: 400, lean: 14 }; // milliseconds, and degrees for a sideways move
+const GLIDE = { travel: 130, retroTravel: 190, settle: 140, landing: 270, lean: 14 }; // milliseconds, and degrees for a sideways move
 const calmMotion = matchMedia('(prefers-reduced-motion: reduce)');
 let shownBoard = null;    // the position and direction last drawn
 let glide = null;         // the glide on screen
@@ -89,7 +89,8 @@ function stopGlide() {
 }
 
 function startGlide({ trips, taken }, dropped) {
-  const layer = document.getElementById('glideLayer'), pixel = currentScene().motion === 'pixel';
+  const layer = document.getElementById('glideLayer'), retro = document.documentElement.dataset.motion === 'retro';
+  const travel = retro ? GLIDE.retroTravel : GLIDE.travel, rest = travel + GLIDE.settle;
   const side = document.getElementById('chessBoard').offsetWidth / 8;
   if (!side) return; // the board is behind another tab
   const at = sq => squareToCoords(sq, state.flipped);
@@ -104,49 +105,63 @@ function startGlide({ trips, taken }, dropped) {
   const run = (el, frames, options) => el.animate(frames, { fill: 'both', ...options });
   const piece = code => `<div class="piece">${PIECE_SVGS[code]}</div>`;
   const moving = trips.filter(t => t.to !== dropped);
-  glide = { layer, squares: moving.map(t => t.to), timer: setTimeout(stopGlide, GLIDE.all) };
+  glide = { layer, squares: moving.map(t => t.to), timer: setTimeout(stopGlide, travel + GLIDE.landing) };
 
   const target = trips[0].to, { row, col } = at(target);
-  const landing = target === dropped ? 0 : GLIDE.travel;
+  const landing = target === dropped ? 0 : travel;
   if (taken && target !== dropped) {
-    run(put(taken.sq, 'glider', piece(taken.piece)), [{ opacity: 1 }, { opacity: 0 }], { duration: GLIDE.travel, easing: pixel ? 'steps(2)' : 'ease-in' });
+    run(put(taken.sq, 'glider', piece(taken.piece)), [{ opacity: 1 }, { opacity: 0 }], { duration: travel, easing: 'ease-in' });
   }
-  run(put(target, `landing ${(row + col) % 2 ? 'dark' : 'light'}${pixel ? ' pixel' : ''}`, '<i></i>').firstChild,
-    [{ opacity: 0, transform: 'scale(.7)' }, { opacity: .5, transform: 'scale(.78)', offset: .1 }, { opacity: 0, transform: 'scale(1)' }],
-    { delay: landing, duration: GLIDE.all - GLIDE.travel, easing: pixel ? 'steps(4)' : 'ease-out' });
+  const spot = put(target, `landing ${(row + col) % 2 ? 'dark' : 'light'}`);
+  if (retro) {
+    // Eight square pixels fly out from under the piece
+    for (let i = 0; i < 8; i++) {
+      const bit = document.createElement('i'), turn = (i + .5) * Math.PI / 4, reach = side * (i % 2 ? .62 : .8);
+      const to = far => `translate(${Math.cos(turn) * reach * far}px, ${Math.sin(turn) * reach * far}px)`;
+      bit.className = `bit side-${trips[0].piece[0]}`;
+      spot.append(bit);
+      run(bit, [{ opacity: 0, transform: to(.45) }, { opacity: 1, transform: to(.6), offset: .15 }, { opacity: 0, transform: to(1) }],
+        { delay: Math.max(0, landing - 40), duration: GLIDE.landing, easing: 'ease-out' });
+    }
+  } else {
+    spot.innerHTML = '<i class="ring"></i>';
+    run(spot.firstChild, [{ opacity: 0, transform: 'scale(.7)' }, { opacity: .5, transform: 'scale(.78)', offset: .1 }, { opacity: 0, transform: 'scale(1)' }],
+      { delay: landing, duration: GLIDE.landing, easing: 'ease-out' });
+  }
 
   for (const t of moving.reverse()) { // the king goes in front of the rook
     const a = at(t.from), b = at(t.to), dx = (a.col - b.col) * side, dy = (a.row - b.row) * side, length = Math.hypot(dx, dy);
     const promotes = t.piece[1] === 'p' && t.becomes[1] !== 'p';
     const shown = promotes ? t.piece : t.becomes;
-    if (pixel) {
-      // Copies of the piece stay behind for a moment, like the mouse trails of old computers
-      [.25, .5, .75].forEach((part, i) => {
+    const path = [{ transform: `translate(${dx}px, ${dy}px)` }, { transform: 'none' }];
+    const glideTo = { duration: travel, easing: retro ? 'cubic-bezier(.3, .5, .3, 1)' : 'cubic-bezier(.2, .7, .3, 1)' };
+    if (retro) {
+      // Copies follow the piece a moment later each, like the mouse trails of old computers, and slip in under it
+      for (let i = 4; i > 0; i--) {
         const copy = put(t.to, 'glider', piece(shown));
-        copy.style.transform = `translate(${dx * (1 - part)}px, ${dy * (1 - part)}px)`;
-        run(copy, [{ opacity: .5 }, { opacity: 0 }], { delay: GLIDE.travel * (i + 2) / 4, duration: 150, easing: 'steps(3)', fill: 'forwards' });
-        copy.style.opacity = 0;
-      });
+        run(copy, path, { ...glideTo, delay: 17 * i });
+        run(copy.firstChild, [{ opacity: .6 - .11 * i }, { opacity: .6 - .11 * i, offset: .7 }, { opacity: 0 }], { duration: travel + 17 * i });
+      }
     }
-    const el = put(t.to, 'glider', (pixel ? '' : `<i class="streak side-${t.piece[0]}"></i>`) + piece(shown));
-    run(el, [{ transform: `translate(${dx}px, ${dy}px)` }, { transform: 'none' }], { duration: GLIDE.travel, easing: pixel ? 'steps(4)' : 'cubic-bezier(.2, .7, .3, 1)' });
+    const el = put(t.to, 'glider', (retro ? '' : `<i class="streak side-${t.piece[0]}"></i>`) + piece(shown));
+    run(el, path, glideTo);
     const body = el.querySelector('.piece');
     if (promotes) {
       setTimeout(() => {
         if (!body.isConnected) return; // another move came first
         body.innerHTML = PIECE_SVGS[t.becomes];
-        run(body, [{ transform: 'scale(.6)' }, { transform: 'scale(1.12)' }, { transform: 'none' }], { duration: 200, easing: pixel ? 'steps(2)' : 'ease-out' });
-      }, GLIDE.travel);
+        run(body, [{ transform: 'scale(.6)' }, { transform: 'scale(1.12)' }, { transform: 'none' }], { duration: 200, easing: 'ease-out' });
+      }, travel);
     }
-    if (pixel) continue;
+    if (retro) continue;
     const streak = el.querySelector('.streak');
     streak.style.width = Math.min(length, side * 2.2) + 'px';
     streak.style.rotate = Math.atan2(dy, dx) + 'rad';
-    run(streak, [{ scale: '0 1' }, { scale: '.85 1', offset: .4 }, { scale: '0 1' }], { duration: GLIDE.travel + 30 });
+    run(streak, [{ scale: '0 1' }, { scale: '.85 1', offset: .4 }, { scale: '0 1' }], { duration: travel + 30 });
     if (promotes) continue;
     // Lean into a sideways move, sway back on landing, then stand still
-    const lean = -GLIDE.lean * dx / length, tilt = (deg, ms) => ({ transform: `rotate(${deg}deg)`, offset: ms / GLIDE.rest });
-    run(body, [tilt(0, 0), tilt(lean, 25), tilt(lean, GLIDE.travel - 15), tilt(-lean * .7, GLIDE.travel + 25), tilt(0, GLIDE.rest)], { duration: GLIDE.rest });
+    const lean = -GLIDE.lean * dx / length, tilt = (deg, ms) => ({ transform: `rotate(${deg}deg)`, offset: ms / rest });
+    run(body, [tilt(0, 0), tilt(lean, 25), tilt(lean, travel - 15), tilt(-lean * .7, travel + 25), tilt(0, rest)], { duration: rest });
   }
   hideLanding();
 }

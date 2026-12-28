@@ -148,7 +148,7 @@
     function load(id) {
       const from = allThemes()[id], full = fullColors(from);
       editing = THEMES[id] ? null : id;
-      theme = { name: editing ? from.name : freeName('My theme'), font: from.font, corners: from.corners, pieces: from.pieces, glow: !!from.glow, ...(from.ending && { ending: from.ending }), colors: {} };
+      theme = { name: editing ? from.name : freeName('My theme'), font: from.font, corners: from.corners, pieces: from.pieces, glow: !!from.glow, ...(from.ending && { ending: from.ending }), ...(from.motion && { motion: from.motion }), colors: {} };
       for (const k in CORE_COLORS) $('c-' + k).value = theme.colors[k] = full[k];
       for (const k of ['name', 'font', 'corners', 'pieces']) $(k).value = theme[k];
       $('glow').checked = theme.glow;
