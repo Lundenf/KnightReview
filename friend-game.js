@@ -1,7 +1,7 @@
 // =========================================================================
 // A game between two people: turns, clocks, draws and results.
 // Nothing here touches the page or knows where a move came from. friend.js passes in moves tapped on this
-// device; moves from another device can go through the same play(), resign() and agreeDraw().
+// device; moves from another device can go through the same play(), resign(), leave() and agreeDraw().
 //
 //   const game = new FriendGame({ white: 'Ann', black: 'Ben', time: { base: 600, inc: 5 } });   // seconds, or no time
 //   game.play({ from: 'e2', to: 'e4' })   returns the move, or null if it isn't allowed
@@ -77,6 +77,9 @@ class FriendGame {
     return true;
   }
   resign(side = this.turn, now = Date.now()) { if (!this.tick(now)) this.finish(side === 'w' ? 'b' : 'w', 'resignation', now); }
+  // The side to move went away and didn't come back. If they do return with a move, reopen() plays on
+  leave(now = Date.now()) { if (!this.tick(now)) this.finish(this.turn === 'w' ? 'b' : 'w', 'left', now); }
+  reopen() { this.result = null; }
   agreeDraw(now = Date.now()) { if (!this.tick(now)) this.finish(null, 'agreement', now); }
   finish(winner, reason, now = Date.now()) {
     if (this.time) this.left[this.turn] = this.timeLeft(this.turn, now);

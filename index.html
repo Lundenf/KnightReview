@@ -33,8 +33,8 @@
     });
   </script>
   <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
-  <link rel="stylesheet" href="styles.css?v=4.21" />
-  <script src="themes.js?v=4.21"></script>
+  <link rel="stylesheet" href="styles.css?v=4.22" />
+  <script src="themes.js?v=4.22"></script>
 </head>
 <body data-tab="review" data-list="moves">
 
@@ -332,6 +332,21 @@
     </div>
   </div>
 
+  <!-- The end of a game with a friend (see friend-over.js) -->
+  <div id="gameOver" class="backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="overTitle" aria-describedby="overReason overText">
+    <div class="modal" tabindex="-1">
+      <div class="over-stage" aria-hidden="true"><div class="over-floor"></div><div id="overKings"></div></div>
+      <div class="over-body">
+        <h1 id="overTitle"></h1>
+        <div id="overReason"></div>
+        <p id="overText"></p>
+        <div class="over-score"><span id="overNameLeft"></span><b><span id="overPointsLeft"></span> – <span id="overPointsRight"></span></b><span id="overNameRight"></span></div>
+        <div class="dim" id="overNote"></div>
+        <div id="overActions"></div>
+      </div>
+    </div>
+  </div>
+
   <!-- Settings -->
   <div id="settingsModal" class="backdrop hidden" role="dialog" aria-modal="true" aria-label="Settings">
     <div class="modal">
@@ -378,12 +393,13 @@
 
   <div id="toast" role="status"></div>
 
-  <script src="chess.js?v=4.21"></script>
-  <script src="friend-game.js?v=4.21"></script>
-  <script src="app.js?v=4.21"></script>
-  <script src="engine.js?v=4.21"></script>
-  <script src="extras.js?v=4.21"></script>
-  <script src="friend.js?v=4.21"></script>
-  <script src="friend-online.js?v=4.21"></script>
+  <script src="chess.js?v=4.22"></script>
+  <script src="friend-game.js?v=4.22"></script>
+  <script src="app.js?v=4.22"></script>
+  <script src="engine.js?v=4.22"></script>
+  <script src="extras.js?v=4.22"></script>
+  <script src="friend.js?v=4.22"></script>
+  <script src="friend-online.js?v=4.22"></script>
+  <script src="friend-over.js?v=4.22"></script>
 </body>
 </html>
