@@ -109,6 +109,7 @@ function engineReply() {
 function listGames(games, lookup = false) {
   const box = document.getElementById('extraGames');
   box.innerHTML = '';
+  box.dataset.lookup = lookup ? '1' : '';
   games.forEach(pgn => {
     const tag = k => (pgn.match(new RegExp(`\\[${k} "([^"]*)"`)) || [])[1] || '?';
     const row = document.createElement('div');

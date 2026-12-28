@@ -159,6 +159,8 @@ select { width: auto; }
 .picker select { appearance: none; -webkit-appearance: none; display: block; width: 100%; padding-right: 36px; text-overflow: ellipsis; }
 .picker::after { content: ''; position: absolute; right: 16px; top: 50%; width: 8px; height: 8px; margin-top: -7px; border: solid var(--text); border-width: 0 2px 2px 0; transform: rotate(45deg); pointer-events: none; }
 textarea { resize: vertical; }
+/* Slimmer buttons where the wide pixel fonts would push Clear onto a second row (--pl: Desktop 95's pressed look) */
+@media (max-width: 559px), (orientation: landscape) and (max-width: 1000px) { .field-row.pgn-actions .btn { --pl: 8px; padding-inline: 8px; } }
 input[type=checkbox] { width: 22px; height: 22px; accent-color: var(--accent); }
 input[type=range] { width: 100%; height: 32px; accent-color: var(--accent); }
 .status { color: var(--dim); } .status.ok { color: var(--good); } .status.error { color: var(--bad); }

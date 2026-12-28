@@ -1,4 +1,4 @@
-const APP_VERSION = '4.30';
+const APP_VERSION = '4.31';
     // =========================================================================
     // 2. CLASSIFICATION METADATA & MINI OPENING BOOK
     // =========================================================================
@@ -2612,6 +2612,18 @@ const APP_VERSION = '4.30';
           listGames(games);
           showToast(`Found ${games.length} games. Pick one to review.`);
         } else loadGameFromPgn(raw);
+      });
+      const pgnInput = document.getElementById('pgnInput'), clearPgn = document.getElementById('btnClearPgn');
+      const syncClearPgn = () => { clearPgn.disabled = !pgnInput.value; };
+      pgnInput.addEventListener('input', syncClearPgn);
+      window.addEventListener('pageshow', syncClearPgn); // some browsers put the text back after a reload
+      clearPgn.addEventListener('click', () => {
+        pgnInput.value = '';
+        // The games found in the pasted text go with it. A looked-up player's games stay.
+        const list = document.getElementById('extraGames');
+        if (!list.dataset.lookup) list.innerHTML = '';
+        pgnInput.focus(); // ready for the next paste
+        syncClearPgn();
       });
 
     }
