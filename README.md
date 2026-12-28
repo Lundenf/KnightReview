@@ -6,6 +6,7 @@ Everything needed to host KnightReview on HTTPS and install it on your iPhone, i
 - `index.html` — Complete KnightReview app with iOS/Android PWA meta tags & service worker registration
 - `manifest.webmanifest` — Web App Manifest (standalone fullscreen, icons, dark theme colors)
 - `app.js`, `chess.js`, `engine.js`, `extras.js` — App, chess rules, Stockfish analysis, and vault/stats/theme extras
+- `friend-game.js`, `friend.js` — Two people playing on one device: the game itself (turns, clocks, draws), and its screen
 - `themes.js` — Every theme: colors, fonts and pieces
 - `scene-snow.css`, `pieces-toys.webp` — Scenery and pieces for the Snow day theme (loaded only when it is used)
 - `scene-kingdom.css`, `kingdom-*.png`, `pieces-kingdom.webp` — Scenery and pieces for the Pixel kingdom theme (loaded only when it is used)

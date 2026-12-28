@@ -1,4 +1,4 @@
-const APP_VERSION = '4.19';
+const APP_VERSION = '4.20';
     // =========================================================================
     // 2. CLASSIFICATION METADATA & MINI OPENING BOOK
     // =========================================================================
@@ -222,6 +222,7 @@ const APP_VERSION = '4.19';
         showLines: true,
         numLines: 1
       },
+      friend: null,    // the game with a friend being played right now (see friend.js)
       vaultSeen: null, // ids of the Mistake Vault puzzles opened in this practice run
       playReviewMode: false,
       playReviewQueue: [],
@@ -264,8 +265,10 @@ const APP_VERSION = '4.19';
       if (tab === 'stats' || tab === 'practice') renderStats();
       if (tab === 'practice') renderMistakeVault();
       if (tab === 'stats') renderWinRate();
+      if (tab === 'games') renderFriendCard();
       renderCharts();
       scrollMoveIntoView();
+      if (state.friend) pauseIfBoardHidden();
     }
 
     function setListView(view) {
@@ -421,7 +424,9 @@ const APP_VERSION = '4.19';
       state.whiteAccuracy = null;
       state.blackAccuracy = null;
 
+      if (state.friend) leaveFriendGame();
       state.gameMeta = {
+        mySide: headers.ReviewSide || '',
         white: metaOverride.white || headers.White || 'White',
         whiteRating: metaOverride.whiteRating || headers.WhiteElo || '',
         black: metaOverride.black || headers.Black || 'Black',
@@ -434,7 +439,7 @@ const APP_VERSION = '4.19';
       for (const k in state.gameMeta) state.gameMeta[k] = clean(state.gameMeta[k]);
 
       // Flip board automatically if user imported their own game as Black
-      if (metaOverride.flipForBlack) {
+      if (metaOverride.flipForBlack || headers.ReviewSide === 'b') {
         state.flipped = true;
       } else {
         state.flipped = false;
@@ -704,6 +709,7 @@ const APP_VERSION = '4.19';
         document.getElementById(pos + 'AccuracyBadge').textContent = p.acc;
         document.getElementById(pos + 'Captured').innerHTML = p.cap;
       });
+      if (state.friend) renderFriendClocks();
 
       document.getElementById('openingNameLabel').textContent = state.gameMeta.opening;
       document.getElementById('gameResultBadge').textContent = state.gameMeta.result === '*' ? '' : state.gameMeta.result;
@@ -720,6 +726,7 @@ const APP_VERSION = '4.19';
 
     // Which side the user played ('w' or 'b'), or null if neither name is theirs
     function mySide() {
+      if (state.gameMeta.mySide) return state.gameMeta.mySide; // a game with a friend
       let mine = [];
       try { mine = ['kr_last_user', 'kr_lichess_user'].map(k => localStorage.getItem(k)).filter(Boolean).map(n => n.toLowerCase()); } catch (_) {}
       if (mine.includes(state.gameMeta.white.toLowerCase())) return 'w';
@@ -968,7 +975,8 @@ const APP_VERSION = '4.19';
         whiteAcc: state.whiteAccuracy,
         blackAcc: state.blackAccuracy,
         pgn: state.pgn,
-        savedAt: Date.now(), opening: state.gameMeta.opening, phases: phaseCounts(), tactics: tacticCounts()
+        savedAt: Date.now(), opening: state.gameMeta.opening,
+        ...(state.whiteAccuracy !== null && { phases: phaseCounts(), tactics: tacticCounts() }) // only once it is reviewed
       });
       saveJsonLS(LS_GAMES_KEY, filtered.slice(0, 100));
       renderSavedLibrary();
@@ -1027,7 +1035,7 @@ const APP_VERSION = '4.19';
       games.forEach((g, idx) => {
         const row = document.createElement('div');
         row.className = 'item';
-        const accTxt = (g.whiteAcc !== null && g.blackAcc !== null) ? `${g.whiteAcc.toFixed(0)}% / ${g.blackAcc.toFixed(0)}%` : g.result;
+        const accTxt = (g.whiteAcc !== null && g.blackAcc !== null) ? `${g.whiteAcc.toFixed(0)}% / ${g.blackAcc.toFixed(0)}%` : 'Not reviewed yet';
         row.innerHTML = `
           <button type="button">
             <span>${g.white} vs ${g.black}</span><span class="end">${g.result === '*' ? '' : g.result}</span>
@@ -1140,6 +1148,7 @@ const APP_VERSION = '4.19';
     }
 
     function renderCoachPanel() {
+      if (state.friend) return renderFriendPanel();
       let quality = '';
       let headline = state.moves.length ? 'Ready to review' : 'No game loaded';
       let text = state.moves.length
@@ -1716,6 +1725,7 @@ const APP_VERSION = '4.19';
     }
 
     function toggleAutoPlay() {
+      if (state.friend) return;
       if (state.autoPlayTimer) {
         stopAutoPlay();
         return;
@@ -1749,6 +1759,7 @@ const APP_VERSION = '4.19';
     }
 
     function startPlayReview() {
+      if (state.friend) return showToast('Finish your game first, then review it.');
       stopAutoPlay();
       const mistakes = getMistakePlies();
       if (!mistakes.length) {
@@ -1925,6 +1936,7 @@ const APP_VERSION = '4.19';
     function onSquareClick(sqName, promo) {
       // Free Explore / Analysis Board mode whenever NOT in Retry / Play the Review
       if (!state.retryMode) {
+        if (state.friend && !friendCanMove()) return;
         const curFen = getCurrentExploreFen();
         const chess = new Chess(curFen);
         const sel = state.explore.selectedSq;
@@ -1955,6 +1967,7 @@ const APP_VERSION = '4.19';
             renderBoard();
             return;
           }
+          if (state.friend) return playFriendMove({ from: sel, to: sqName, promotion: promo });
           stopAutoPlay();
           if (!state.explore.active) {
             state.explore.active = true;
@@ -2175,6 +2188,7 @@ const APP_VERSION = '4.19';
     function startPieceDrag(ev, fromSq, piece, turnColor) {
       if (ev.button && ev.button !== 0) return;
       if (!piece || piece.color !== turnColor) return;
+      if (state.friend && !friendIsLive()) return;
       // Clean up any leftover ghost before starting a new gesture
       clearDragGhosts();
       const pointerId = ev.pointerId;
@@ -2243,6 +2257,7 @@ const APP_VERSION = '4.19';
     }
 
     function toggleHintArrow() {
+      if (state.friend) return; // no engine help while two people play
       state.showBestArrow = !state.showBestArrow;
       if (state.retryMode) {
         state.retryFeedback = state.showBestArrow ? 'hint' : null;
@@ -2258,7 +2273,7 @@ const APP_VERSION = '4.19';
       document.querySelectorAll('.tabs [data-tab]').forEach(btn => btn.addEventListener('click', () => setTab(btn.dataset.tab)));
       document.querySelectorAll('[data-list-view]').forEach(btn => btn.addEventListener('click', () => setListView(btn.dataset.listView)));
       document.getElementById('btnShowDetails').addEventListener('click', () => {
-        document.getElementById('graph').scrollIntoView({ block: 'start' });
+        document.getElementById(state.friend ? 'moves' : 'graph').scrollIntoView({ block: 'start' });
       });
 
       document.getElementById('btnOpenGames').addEventListener('click', () => setTab('games'));

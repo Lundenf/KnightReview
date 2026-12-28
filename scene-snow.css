@@ -40,6 +40,9 @@
   background: var(--snow) 0 0 / 60px 26px round;
 }
 [data-scene=snow] .field-row:not(:where(.modal .field-row)) { row-gap: 16px; }
+[data-scene=snow] .friend-actions { margin-top: 9px; }
+[data-scene=snow] .friend-buttons { row-gap: 16px; }
+[data-scene=snow].live #btnNext { border-color: var(--edge); background: var(--ice); color: var(--dim); box-shadow: none; }
 [data-scene=snow] .bars { background: none; }
 [data-scene=snow] .tabs { border-top: 2px dashed var(--line); }
 [data-scene=snow] .tabs button { font-weight: 700; }

@@ -33,8 +33,8 @@
     });
   </script>
   <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
-  <link rel="stylesheet" href="styles.css?v=4.19" />
-  <script src="themes.js?v=4.19"></script>
+  <link rel="stylesheet" href="styles.css?v=4.20" />
+  <script src="themes.js?v=4.20"></script>
 </head>
 <body data-tab="review" data-list="moves">
 
@@ -97,6 +97,7 @@
         </div>
         <p id="coachText">Open Games to load one, or move the pieces to explore.</p>
         <button type="button" id="btnOpenGames" class="btn primary">Open Games</button>
+        <div id="friendActions" class="friend-actions"></div>
         <div id="coachLines" class="lines hidden"></div>
         <div id="coachActionRow" class="actions hidden">
           <button type="button" id="btnRetryMove" class="btn primary">Retry move</button>
@@ -133,6 +134,13 @@
       <!-- GAMES -->
       <section class="page" id="tab-games" aria-label="Games">
         <h1>Games</h1>
+        <div class="card feature">
+          <div><h2>Play a friend</h2><span class="dim" id="friendInfo"></span></div>
+          <div class="friend-buttons">
+            <button type="button" id="btnFriendContinue" class="btn primary hidden">Continue</button>
+            <button type="button" id="btnFriendNew" class="btn primary">New game</button>
+          </div>
+        </div>
         <div class="card">
           <form id="chessComForm">
             <label for="chessComUsername">Chess.com username</label>
@@ -254,15 +262,49 @@
   <!-- More menu -->
   <div id="moreMenu" class="backdrop hidden" role="dialog" aria-modal="true" aria-label="More">
     <div class="modal menu">
-      <button type="button" data-action="play">Auto-play the game</button>
+      <button type="button" id="btnFriendMenu" class="solo">Play a friend</button>
+      <button type="button" data-action="play" class="solo">Auto-play the game</button>
       <button type="button" data-action="first">Go to start</button>
       <button type="button" data-action="last">Go to end</button>
-      <button type="button" id="xPlay">Play this position vs engine</button>
-      <button type="button" id="btnReanalyze">Re-analyze game</button>
+      <button type="button" id="xPlay" class="solo">Play this position vs engine</button>
+      <button type="button" id="btnReanalyze" class="solo">Re-analyze game</button>
       <button type="button" id="btnCopyFen">Copy FEN</button>
       <button type="button" id="btnExportPgn">Copy annotated PGN</button>
       <button type="button" id="btnToggleMute">Sound: on</button>
       <button type="button" id="btnOpenSettings">Settings</button>
+    </div>
+  </div>
+
+  <!-- New game with a friend -->
+  <div id="friendSetup" class="backdrop hidden" role="dialog" aria-modal="true" aria-label="Play a friend">
+    <div class="modal">
+      <div class="row-between"><h1>Play a friend</h1><button type="button" id="btnFriendCancel" class="btn">Cancel</button></div>
+      <div class="friend-names">
+        <label>Your name<input type="text" id="friendMe" maxlength="16" autocomplete="off" /></label>
+        <label>Friend's name<input type="text" id="friendThem" maxlength="16" autocomplete="off" /></label>
+      </div>
+      <div>
+        <h2>You play</h2>
+        <div class="pills" id="friendSide">
+          <button type="button" class="pill" data-value="w">White</button>
+          <button type="button" class="pill" data-value="b">Black</button>
+          <button type="button" class="pill" data-value="r">Random</button>
+        </div>
+      </div>
+      <div>
+        <h2>Time for each player</h2>
+        <div class="pills" id="friendTime">
+          <button type="button" class="pill" data-value="">No clock</button>
+          <button type="button" class="pill" data-value="180+2">3 min + 2 s</button>
+          <button type="button" class="pill" data-value="300+0">5 min</button>
+          <button type="button" class="pill" data-value="600+0">10 min</button>
+          <button type="button" class="pill" data-value="900+10">15 min + 10 s</button>
+          <button type="button" class="pill" data-value="1800+0">30 min</button>
+        </div>
+      </div>
+      <label class="row-between setting">Turn the board after each move <input type="checkbox" id="friendTurn" /></label>
+      <div class="dim" id="friendReplaces"></div>
+      <button type="button" id="btnFriendStart" class="btn primary">Start game</button>
     </div>
   </div>
 
@@ -312,9 +354,11 @@
 
   <div id="toast" role="status"></div>
 
-  <script src="chess.js?v=4.19"></script>
-  <script src="app.js?v=4.19"></script>
-  <script src="engine.js?v=4.19"></script>
-  <script src="extras.js?v=4.19"></script>
+  <script src="chess.js?v=4.20"></script>
+  <script src="friend-game.js?v=4.20"></script>
+  <script src="app.js?v=4.20"></script>
+  <script src="engine.js?v=4.20"></script>
+  <script src="extras.js?v=4.20"></script>
+  <script src="friend.js?v=4.20"></script>
 </body>
 </html>
