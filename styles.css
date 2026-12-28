@@ -144,6 +144,10 @@ input[type=text], textarea, select {
   font-size: max(16px, var(--fs));
 }
 select { width: auto; }
+/* A menu in Settings, with its own arrow: iOS leaves the arrow out once a menu has a background */
+.picker { position: relative; flex: 0 1 230px; min-width: 0; }
+.picker select { appearance: none; -webkit-appearance: none; display: block; width: 100%; padding-right: 36px; text-overflow: ellipsis; }
+.picker::after { content: ''; position: absolute; right: 16px; top: 50%; width: 8px; height: 8px; margin-top: -7px; border: solid var(--text); border-width: 0 2px 2px 0; transform: rotate(45deg); pointer-events: none; }
 textarea { resize: vertical; }
 input[type=checkbox] { width: 22px; height: 22px; accent-color: var(--accent); }
 input[type=range] { width: 100%; height: 32px; accent-color: var(--accent); }
