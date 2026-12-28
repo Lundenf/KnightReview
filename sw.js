@@ -1,14 +1,14 @@
-const CACHE_NAME = 'knightreview-pwa-v36';
+const CACHE_NAME = 'knightreview-pwa-v38';
 const APP_SHELL = [
   './',
   './stockfish-19-lite-single.js',
   './stockfish-19-lite-single.wasm',
-  './styles.css?v=4.15',
-  './themes.js?v=4.15',
+  './styles.css?v=4.17',
+  './themes.js?v=4.17',
   './theme-maker.html',
-  './scene-snow.css?v=4.15',
+  './scene-snow.css?v=4.17',
   './pieces-toys.webp',
-  './scene-kingdom.css?v=4.15',
+  './scene-kingdom.css?v=4.17',
   './pieces-kingdom.webp',
   './kingdom-sky.png',
   './kingdom-stars.png',
@@ -18,16 +18,16 @@ const APP_SHELL = [
   './kingdom-castle.png',
   './kingdom-woods.png',
   './kingdom-planks.png',
-  './chess.js?v=4.15',
-  './app.js?v=4.15',
-  './engine.js?v=4.15',
-  './extras.js?v=4.15',
+  './chess.js?v=4.17',
+  './app.js?v=4.17',
+  './engine.js?v=4.17',
+  './extras.js?v=4.17',
   './index.html',
   './manifest.webmanifest',
-  './icon-192.png',
-  './icon-512.png',
-  './apple-touch-icon.png',
-  './icon.svg'
+  './icon-192.png?v=4.15',
+  './icon-512.png?v=4.15',
+  './apple-touch-icon.png?v=4.15',
+  './icon.svg?v=4.15'
 ];
 
 const CDN = ['https://fonts.googleapis.com/css2?family=VT323&family=Jacquard+24&display=swap', 'https://fonts.googleapis.com/css2?family=VT323&display=swap', 'https://fonts.googleapis.com/css2?family=Nunito:wght@400;800&family=Grandstander:wght@800&display=swap', 'https://fonts.googleapis.com/css2?family=Inter:wght@400;600;800&display=swap', 'https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js'];

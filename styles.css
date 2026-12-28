@@ -195,6 +195,8 @@ summary { min-height: 44px; display: flex; align-items: center; color: var(--acc
 @media (pointer: coarse) {
   html.installed { --top: max(74px, env(safe-area-inset-top) - 8px); --rail-top: max(170px, env(safe-area-inset-top)); }
 }
+/* The app starts below the clock already, so it needs no room for it. iOS paints the clock's bar in the page's background color */
+@media (orientation: portrait) and (min-height: 741px) and (pointer: coarse) { html.installed.below-clock { --top: 2px; } }
 /* iOS opens Home Screen apps one status bar too short (WebKit bugs 301108, 313800). A page as tall as the
    screen makes iOS hand over the full height. The app itself stays 100dvh, so nothing is cut off if it doesn't. */
 html.installed { height: min(100lvh, 100dvh + env(safe-area-inset-top)); }
@@ -249,6 +251,7 @@ body:not([data-tab=stats]) #tab-stats { display: none; }
   .tabs button { flex: 1; }
   body:not([data-tab=review]) .tools { display: none; } /* the lists get the space, and the tabs stay put */
   body:not([data-tab=review]) .bars { height: calc(var(--bars-h) - 58px); }
+  .modal > div > h2 { margin-bottom: 8px; }
   /* Dialogs open below the clock: under it, iOS takes the taps, so Done did nothing. Settings can be taller than the screen, so its title and Done stay in view */
   .backdrop { padding: max(16px, var(--top)) 16px max(16px, env(safe-area-inset-bottom)); }
   .modal > .row-between:first-child { position: sticky; top: -16px; z-index: 1; flex: none; margin: -16px -16px -6px; padding: 14px 16px 8px; background: inherit; }
@@ -297,7 +300,6 @@ body:not([data-tab=stats]) #tab-stats { display: none; }
   .coach .line:not(:has([data-ex-idx])) > div { height: 24px; overflow: hidden; } /* one row: moves that don't fit are left out whole */
   .coach #btnOpenGames { display: inline-flex; grid-column: 1 / -1; margin-top: 4px; }
   .tools { gap: 6px; }
-  .modal > div > h2 { margin-bottom: 8px; }
   #themeMaker { padding: 0; }
   #themeMaker iframe { padding-top: max(8px, var(--top)); }
 }
@@ -309,10 +311,12 @@ body:not([data-tab=stats]) #tab-stats { display: none; }
 #topEdge { display: none; }
 @media (orientation: portrait) and (min-height: 741px) and (max-width: 559px) {
   html.installed #topEdge { display: block; position: fixed; inset: 0 0 auto; height: max(12px, env(safe-area-inset-top)); z-index: 80; background: var(--edge-color, var(--bg)); }
+  html.below-clock { --top: 16px !important; } /* clear of the strip, which is 12px here */
+  html.below-clock #topEdge::after { display: none; }
   #topEdge::after { content: ''; position: absolute; inset: 100% 0 auto; height: 30px; background: linear-gradient(var(--edge-color, var(--bg)), transparent); } /* no hard edge */
 }
 /* The mini has no height left for the graph: it starts below the buttons */
-@media (orientation: portrait) and (min-height: 741px) and (max-height: 830px) and (max-width: 559px) {
+@media (orientation: portrait) and (min-height: 741px) and (max-width: 380px) {
   :root { --peek: 0px; --coach-h: calc(var(--room) - var(--board)); }
   .graph .chart { height: 96px; }
 }
