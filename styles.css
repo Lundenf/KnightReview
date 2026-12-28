@@ -372,4 +372,53 @@ body:not([data-tab=stats]) #tab-stats { display: none; }
   .col-board { width: 52vw; }
   .col-side { max-width: 620px; }
 }
+/* Desktop: a window with a mouse or trackpad (never a phone or tablet). Tabs sit above the coach side and the board's
+   controls below it, close to the board, and everything stays together in the middle of a big screen. */
+@media (orientation: landscape) and (min-width: 760px) and (min-height: 541px) and (pointer: fine) {
+  :root {
+    --pad: clamp(14px, 1.8vw, 28px); --pad-y: clamp(10px, 2dvh, 28px); --gap: clamp(16px, 1.8vw, 32px); /* around everything, and between the halves */
+    --side-min: clamp(320px, 33vw, 520px); --side-max: 640px;
+    --graph-h: clamp(84px, 14dvh, 134px); --graph-max: 190px;
+    --board: min(100vw - 2 * var(--pad) - var(--gap) - 30px - var(--side-min), 100dvh - 2 * var(--pad-y) - 56px - var(--graph-h));
+  }
+  body {
+    display: grid; justify-content: center; align-content: center; column-gap: var(--gap); padding: var(--pad-y) var(--pad);
+    grid-template-columns: calc(var(--board) + 30px) minmax(0, var(--side-max));
+    grid-template-rows: auto minmax(0, 1fr) auto;
+  }
+  main, .bars { display: contents; }
+  .col, .tabs, .tools { position: relative; z-index: 1; }
+  /* No taller than the board and its graph need, so the two halves always end together */
+  .col-board { grid-area: 1 / 1 / 4 / 2; width: auto; height: min(100dvh - 2 * var(--pad-y), var(--board) + 56px + 12px + var(--graph-max)); padding: 0; gap: 12px; }
+  .graph { max-height: none; }
+  .tabs { grid-area: 1 / 2; flex-direction: row; gap: 6px; padding-bottom: 12px; border-bottom: 1px solid var(--line); }
+  .tabs button { flex: 1; width: auto; min-width: 0; height: 42px; flex-direction: row; gap: clamp(4px, .6vw, 8px); font-size: 1em; }
+  .tabs svg { flex: none; }
+  .col-side { grid-area: 2 / 2; max-width: none; min-height: 0; height: auto; padding: 14px 0; }
+  .tools { grid-area: 3 / 2; flex-direction: row; gap: 8px; }
+  .tools .tool { flex: 1; width: auto; height: 48px; border: 1px solid var(--edge); }
+  .tools .prev { flex: 2; order: 0; margin: 0; } .tools .next { flex: 3; order: 0; }
+  #btnMore { order: 1; }
+  /* As tall as its fullest text, so the move list stays put while you step through a game */
+  .coach:has(.lines:not(.hidden)) { min-height: calc(var(--fs) * 3 + 138px); }
+  .move-cell { min-height: 38px; }
+  /* Settings uses the width, and its title and Done stay in view when it has to scroll */
+  .modal:not(.menu) { max-width: 580px; padding: 20px 24px; }
+  .modal > .row-between:first-child { position: sticky; top: -20px; z-index: 1; flex: none; margin: -20px -24px -6px; padding: 18px 24px 10px; background: inherit; }
+  .modal > div > h2 { margin-bottom: 8px; }
+  #toast { bottom: 24px; }
+}
+@media (orientation: landscape) and (min-width: 760px) and (max-width: 1099px) and (min-height: 541px) and (pointer: fine) {
+  .tabs svg { width: 18px; height: 18px; }
+}
+/* Big monitors: larger text to match the larger board */
+@media (orientation: landscape) and (min-width: 1700px) and (min-height: 1100px) and (pointer: fine) {
+  :root { --side-max: 780px; --graph-h: 170px; --graph-max: 240px; }
+  body, button, input, select, textarea { font-size: calc(var(--fs) * 1.25); }
+  .coach:has(.lines:not(.hidden)) { min-height: calc(var(--fs) * 3.75 + 150px); }
+  .player { height: 34px; }
+  :root { --board: min(100vw - 2 * var(--pad) - var(--gap) - 30px - var(--side-min), 100dvh - 2 * var(--pad-y) - 68px - var(--graph-h)); }
+  .tabs button { height: 50px; } .tools .tool { height: 56px; }
+  .coord-rank, .coord-file { font-size: calc(var(--tiny) * 1.4); }
+}
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
