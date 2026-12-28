@@ -1,6 +1,6 @@
 /* The Snow day scene: loaded only when a theme in themes.js uses scene 'snow'.
    Colors still come from the theme. Only the scenery itself (sky, snow, trees, coal) has its own. */
-[data-scene=snow] { background: #f7fcfe; --ink: #0f2c40; --ice: #c5e1ef;
+[data-scene=snow] { background: linear-gradient(#f7fcfe, #f7fcfe) #2a78ad; --ink: #0f2c40; --ice: #c5e1ef;
   --snow: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='60' height='26' viewBox='0 0 60 26'%3E%3Cpath d='M0 5Q14 1 30 4T60 5V13Q57 17 53 17T46 14Q43 24 36 24T27 14Q24 19 19 19T11 14Q8 20 4 19Q0 18 0 13Z' fill='%237fa9c0' opacity='.45' transform='translate(0 2)'/%3E%3Cpath d='M0 5Q14 1 30 4T60 5V13Q57 17 53 17T46 14Q43 23 36 23T27 14Q24 18 19 18T11 14Q8 19 4 18Q0 17 0 13Z' fill='%23fff'/%3E%3Cpath d='M0 5Q14 1 30 4T60 5' fill='none' stroke='%23b4d3e2' stroke-width='1.2'/%3E%3C/svg%3E"); }
 
 /* Sky, snowdrifts and trees */
@@ -8,7 +8,7 @@
   background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='669' height='330' viewBox='0 0 669 330' preserveAspectRatio='none'%3E%3Cpath d='M0 40Q90 0 200 50T430 35T669 30V330H0Z' fill='%23dcf0f8'/%3E%3Cpath d='M0 110Q150 60 330 112T669 90V330H0Z' fill='%23f7fcfe'/%3E%3C/svg%3E") bottom / 100% 330px no-repeat,
     url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='110' height='180' viewBox='0 0 110 180'%3E%3Cg transform='translate(38 150) scale(1.15)'%3E%3Cpath d='M-4 0h8v12h-8z' fill='%235b3a26'/%3E%3Cpath d='M0-90L22-56H12L30-28H16L38 2H-38L-16-28H-30L-12-56H-22Z' fill='%232c6a57'/%3E%3Cpath d='M0-90L22-56Q14-60 10-55Q4-62-2-56Q-10-62-22-56ZM-30-28L-19-45Q-8-36 0-42Q10-34 19-45L30-28Q18-34 10-27Q0-35-8-28Q-18-34-30-28ZM-38 2L-24-17Q-10-6 0-13Q12-5 24-17L38 2Q22-5 12 2Q0-6-12 2Q-24-5-38 2Z' fill='%23fff'/%3E%3C/g%3E%3C/svg%3E") left -14px bottom 250px no-repeat,
     url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='110' height='180' viewBox='0 0 110 180'%3E%3Cg transform='translate(66 150) scale(1.4)'%3E%3Cpath d='M-4 0h8v12h-8z' fill='%235b3a26'/%3E%3Cpath d='M0-90L22-56H12L30-28H16L38 2H-38L-16-28H-30L-12-56H-22Z' fill='%23235a4a'/%3E%3Cpath d='M0-90L22-56Q14-60 10-55Q4-62-2-56Q-10-62-22-56ZM-30-28L-19-45Q-8-36 0-42Q10-34 19-45L30-28Q18-34 10-27Q0-35-8-28Q-18-34-30-28ZM-38 2L-24-17Q-10-6 0-13Q12-5 24-17L38 2Q22-5 12 2Q0-6-12 2Q-24-5-38 2Z' fill='%23fff'/%3E%3C/g%3E%3Cg transform='translate(26 164) scale(0.8)'%3E%3Cpath d='M-4 0h8v12h-8z' fill='%235b3a26'/%3E%3Cpath d='M0-90L22-56H12L30-28H16L38 2H-38L-16-28H-30L-12-56H-22Z' fill='%232c6a57'/%3E%3Cpath d='M0-90L22-56Q14-60 10-55Q4-62-2-56Q-10-62-22-56ZM-30-28L-19-45Q-8-36 0-42Q10-34 19-45L30-28Q18-34 10-27Q0-35-8-28Q-18-34-30-28ZM-38 2L-24-17Q-10-6 0-13Q12-5 24-17L38 2Q22-5 12 2Q0-6-12 2Q-24-5-38 2Z' fill='%23fff'/%3E%3C/g%3E%3C/svg%3E") right -12px bottom 262px no-repeat,
-    linear-gradient(var(--sky, #2a78ad), #5fadd6 90px, #b9e2f3 72%) #b9e2f3;
+    linear-gradient(var(--sky, #2a78ad), #5fadd6 90px, #b9e2f3 72%) var(--sky, #2a78ad); /* the color also fills the bar behind the clock */
 }
 /* Falling snow: small slow flakes, then big fast ones, behind everything */
 [data-scene=snow] body::before, [data-scene=snow] body::after {
@@ -72,4 +72,113 @@
   [data-scene=snow] { --sky: #5fadd6; }
   [data-scene=snow] .bars { border-left: 0; background: #eaf5fa; }
   [data-scene=snow] .tools { gap: 10px; }
+}
+/* Phones: the frame is drawn inside the card, so nothing sticks out under the clock or above the buttons */
+@media (orientation: portrait) and (min-height: 741px) and (max-width: 559px) {
+  [data-scene=snow] { --edge-color: #2a78ad; --coach-text: 168px; --bars-h: calc(128px + max(0px, env(safe-area-inset-bottom) - 14px)); }
+  [data-scene=snow] :is(.coach, .graph, .moves, .card) { padding: 16px; box-shadow: inset 0 0 0 2px var(--accent); outline-offset: -7px; }
+  [data-scene=snow] .coach { padding: 14px 16px 12px; gap: 4px 10px; }
+  [data-scene=snow] .coach .actions { margin-top: 5px; }
+  [data-scene=snow] .coach #btnOpenGames { margin-top: 14px; }
+  [data-scene=snow] .graph { padding: 9px 12px; }
+  [data-scene=snow] .graph .chart { height: calc(var(--peek) - 26px); }
+  [data-scene=snow] .moves { margin: 12px 0 14px; }
+  [data-scene=snow] #chessComForm .field-row { margin-top: 10px; }
+  [data-scene=snow] .line { grid-template-columns: minmax(9ch, max-content) minmax(0, 1fr); }
+  [data-scene=snow] .coach .line button { padding: 0 3px; }
+  /* The snow caps rise 11px, so the bars leave 14px for them */
+  [data-scene=snow] .bars { padding-top: 14px; }
+  [data-scene=snow] :is(.tools, .tools .tool) { height: 48px; }
+  /* Never "round" here: it widens the tile but not the drawing in it, which leaves gaps. Tiles keep their own size and
+     touch, and a strip of snow lies behind the joins. The round lower corners finish a drip cut off at the end */
+  [data-scene=snow] :is(.tool, .btn:not(:where(.modal .btn)))::before {
+    border-radius: 10px 10px 12px 12px / 10px 10px 15px 15px;
+    background: var(--snow) 50% 0 / 60px 26px repeat-x, linear-gradient(#fff, #fff) 0 5px / 100% 8px no-repeat;
+  }
+}
+/* Narrow phones need smaller text to keep the long lines */
+@media (orientation: portrait) and (min-height: 741px) and (max-width: 410px) {
+  [data-scene=snow] .coach { padding: 13px 14px 10px; }
+  [data-scene=snow] .coach-head { gap: 2px 6px; }
+  [data-scene=snow] .coach h1 { font-size: 1.4em; }
+  [data-scene=snow] #coachEvalChip { font-size: 1em; }
+  [data-scene=snow] .motif { padding: 0 6px; font-size: .82em; }
+  [data-scene=snow] #coachText { font-size: .94em; }
+  [data-scene=snow] .coach .line :is(button, .line-tag) { font-size: .9em; }
+  [data-scene=snow] .coach .line button { min-height: 24px; padding: 0 2px; }
+}
+@media (orientation: portrait) and (min-height: 741px) and (max-width: 380px) {
+  [data-scene=snow] .coach .line :is(button, .line-tag) { font-size: .86em; }
+  [data-scene=snow] .coach .line button { padding: 0 1px; }
+}
+@media (orientation: portrait) and (min-height: 741px) and (max-width: 410px) {
+  [data-scene=snow] { --coach-text: 150px; }
+  [data-scene=snow] .graph { padding: 7px 12px; }
+  [data-scene=snow] .graph .chart { height: calc(var(--peek) - 22px); }
+  [data-scene=snow] .graph .row-between { display: none; }
+}
+@media (orientation: portrait) and (min-height: 741px) and (max-width: 380px) {
+  [data-scene=snow] .graph .chart { height: 96px; }
+}
+/* Desktop (same window as "Desktop" in styles.css) */
+@media (orientation: landscape) and (min-width: 760px) and (min-height: 541px) and (pointer: fine) {
+  /* The frame is drawn inside the card, so the scrolling column can't cut it off */
+  [data-scene=snow] :is(.coach, .graph, .moves, .card) { padding: 14px 18px; box-shadow: inset 0 0 0 2px var(--accent); outline-offset: -7px; }
+  [data-scene=snow] .moves { padding: 8px 18px 12px; }
+  [data-scene=snow] .graph { gap: 0; padding: 9px 16px; }
+  [data-scene=snow] .graph .row-between { font-size: .9em; }
+  /* Tabs on a strip of paper */
+  [data-scene=snow] .tabs { padding: 5px; border: 2px solid var(--accent); border-radius: 16px; background: var(--bg); }
+  [data-scene=snow] .tabs button { height: 40px; border-radius: 10px; }
+  [data-scene=snow] .tabs button:not([aria-current]):hover { color: var(--ink); }
+  /* The snow caps rise 11px: 12px between cards and caps */
+  [data-scene=snow] .col-side { padding: 12px 0 0; }
+  [data-scene=snow] .tools { padding-top: 23px; }
+  [data-scene=snow] .tool.next { box-shadow: inset 0 -3px 0 #8d1322; } /* ends level with the graph */
+  [data-scene=snow] .coach .actions { margin-top: 10px; }
+  [data-scene=snow] .card > .field-row:not(:has(input[type=text])), [data-scene=snow] .card > .btn { margin-top: 8px; }
+  [data-scene=snow] #chessComForm .field-row { margin-top: 10px; }
+  [data-scene=snow] :is(.card.feature > .btn, #btnWinRate) { margin-top: 6px; }
+  /* Long pages fade out above the controls */
+  [data-scene=snow] body:not([data-tab=review]) .col-side { padding-bottom: 14px; -webkit-mask: linear-gradient(#000 calc(100% - 14px), transparent); mask: linear-gradient(#000 calc(100% - 14px), transparent); }
+  /* Snow caps without gaps, as on phones */
+  [data-scene=snow] :is(.tool, .btn:not(:where(.modal .btn)))::before {
+    border-radius: 10px 10px 12px 12px / 10px 10px 15px 15px;
+    background: var(--snow) 50% 0 / 60px 26px repeat-x, linear-gradient(#fff, #fff) 0 5px / 100% 8px no-repeat;
+  }
+}
+/* Narrow windows: smaller margins, and one label column for both engine lines */
+@media (orientation: landscape) and (min-width: 760px) and (max-width: 1099px) and (min-height: 541px) and (pointer: fine) {
+  [data-scene=snow] :is(.coach, .card) { padding: 12px 14px; }
+  [data-scene=snow] .moves { padding: 8px 14px 10px; }
+  [data-scene=snow] .tabs { gap: 2px; padding: 3px; }
+  [data-scene=snow] .tabs button { font-size: .92em; }
+  [data-scene=snow] .tools { gap: 8px; }
+  [data-scene=snow] .coach { gap: 6px; }
+  [data-scene=snow] .coach .lines { display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: 0 6px; }
+  [data-scene=snow] .coach .line { grid-column: 1 / -1; grid-template-columns: subgrid; }
+  [data-scene=snow] .coach .line button { min-height: 24px; padding: 0 4px; }
+  [data-scene=snow] .opening { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  [data-scene=snow] #activeEngineBadge { display: none; }
+  [data-scene=snow] .coach:has(.lines:not(.hidden)) { min-height: calc(var(--fs) * 3 + 178px); }
+}
+/* Narrow and low: the moves need the height */
+@media (orientation: landscape) and (min-width: 760px) and (max-width: 1099px) and (min-height: 541px) and (max-height: 760px) and (pointer: fine) {
+  [data-scene=snow] .coach .btn { min-height: 38px; }
+  [data-scene=snow] .coach .line:not(:has([data-ex-idx])) > div { height: 24px; overflow: hidden; } /* one row: moves that don't fit are left out whole */
+  [data-scene=snow] .coach:has(.lines:not(.hidden)) { min-height: calc(var(--fs) * 3 + 154px); }
+  [data-scene=snow] .moves { gap: 4px; }
+  [data-scene=snow] .seg button { min-height: 34px; }
+  [data-scene=snow] .move-cell { min-height: 34px; }
+}
+/* Big monitors: taller hills and trees to match */
+@media (orientation: landscape) and (min-width: 1700px) and (min-height: 1100px) and (pointer: fine) {
+  [data-scene=snow] body { background-size: 100% 500px, 167px 273px, 167px 273px, auto; background-position: left bottom, left -14px bottom 379px, right -12px bottom 397px, 0 0; }
+  [data-scene=snow] .tabs button { height: 48px; }
+}
+/* Ultrawide monitors: three columns, see styles.css */
+@media (orientation: landscape) and (min-width: 2100px) and (min-aspect-ratio: 21/10) and (min-height: 541px) and (pointer: fine) {
+  [data-scene=snow] .coach { margin: 12px 0; padding: 14px 18px; }
+  [data-scene=snow] .graph { margin: 0; padding: 12px 18px; }
+  [data-scene=snow] .moves { padding: 12px 18px; }
 }
