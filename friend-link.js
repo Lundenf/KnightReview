@@ -5,6 +5,7 @@
 //
 //   const link = new FriendLink('K7QM-2XWP', { onStatus, onMessage });
 //   link.send({ any: 'data' })    returns false if nobody is connected
+//   link.refuse()                 if the wrong device connected
 //   link.close()
 //
 // onStatus(status, detail): 'looking', 'connected' (detail: { again }), 'lost' or 'blocked'. After 'lost' it keeps trying.
@@ -37,6 +38,7 @@ class FriendLink {
     this.heard = 0;         // when it last gave a sign of life
     this.before = false;    // connected at least once?
     this.closed = false;
+    this.refused = new Set();
     this.asked = 0;         // when we last asked for a sign of life, until it is answered
     this.joining = null;
     this.onShow = () => { if (!document.hidden) this.wake(); };
@@ -76,12 +78,19 @@ class FriendLink {
     room.onError(mine(e => { if (e.code === 'peer-connect-failed' && !this.peer) { this.onStatus('blocked'); this.join(); } }));
   }
   found(peer) {
+    if (this.refused.has(peer)) return;
     const again = this.before;
     this.peer = peer; // the newest one: a friend who comes back may still have an old connection hanging around
     this.heard = Date.now();
     this.asked = 0;
     this.before = true;
     this.onStatus('connected', { again });
+  }
+  // Turns away the device we are connected to, and looks for the right one again
+  refuse() {
+    const peer = this.peer;
+    this.refused.add(peer);
+    setTimeout(() => { if (this.peer === peer) { this.lose(); this.join(); } }, 300); // let the last message out first
   }
   lose() {
     if (!this.peer) return;

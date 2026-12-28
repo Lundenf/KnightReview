@@ -14,7 +14,8 @@ Everything needed to host KnightReview on HTTPS and install it on your iPhone, i
 - `styles.css` — All styles and the three layouts
 - `stockfish-19-lite-single.js` / `.wasm` — Stockfish engine
 - `connect-test.html` — Checks whether two devices can connect directly. Not linked from the app
-- `friend-link.js` — The direct connection between two devices, used by the test page (uses `trystero-0.27.0.js`; `qrcode.js` draws the QR code)
+- `friend-online.js` — Play a friend on two devices: inviting, joining, and keeping both boards the same
+- `friend-link.js` — The direct connection between two devices (uses `trystero-0.27.0.js`; `qrcode.js` draws the QR code)
 - `sw.js` — Service worker (caches app shell & CDN assets including Stockfish; network-first for Chess.com API)
 - `icon-192.png`, `icon-512.png`, `apple-touch-icon.png`, `icon.svg` — App icons
 
