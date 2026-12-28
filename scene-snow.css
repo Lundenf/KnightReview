@@ -99,6 +99,9 @@
     background: var(--snow) 50% 0 / 60px 26px repeat-x, linear-gradient(#fff, #fff) 0 5px / 100% 8px no-repeat;
   }
 }
+@media (orientation: portrait) and (min-height: 880px) and (max-width: 559px) {
+  [data-scene=snow][data-lines="3"]:not(.playing) { --more: 34px; } /* its text needs no more, and the graph keeps the rest */
+}
 /* Narrow phones need smaller text to keep the long lines */
 @media (orientation: portrait) and (min-height: 741px) and (max-width: 410px) {
   [data-scene=snow] .coach { padding: 13px 14px 10px; }

@@ -1,4 +1,4 @@
-const APP_VERSION = '4.22';
+const APP_VERSION = '4.23';
     // =========================================================================
     // 2. CLASSIFICATION METADATA & MINI OPENING BOOK
     // =========================================================================
@@ -118,7 +118,6 @@ const APP_VERSION = '4.22';
     // 4. WEB AUDIO SOUND EFFECTS (Zero External Audio Files)
     // =========================================================================
     let audioCtx = null;
-    let isMuted = false;
 
     function ensureAudio() {
       if (!audioCtx) {
@@ -131,7 +130,7 @@ const APP_VERSION = '4.22';
     }
 
     function playSound(type) {
-      if (isMuted) return;
+      if (state.settings.muted) return;
       ensureAudio();
       if (!audioCtx) return;
       const now = audioCtx.currentTime;
@@ -220,7 +219,8 @@ const APP_VERSION = '4.22';
         sfDepth: 12,
         showCoords: true,
         showLines: true,
-        numLines: 1
+        numLines: 1,
+        muted: false
       },
       friend: null,    // the game with a friend being played right now (see friend.js)
       vaultSeen: null, // ids of the Mistake Vault puzzles opened in this practice run
@@ -228,6 +228,7 @@ const APP_VERSION = '4.22';
       playReviewQueue: [],
       playReviewIdx: 0,
       playReviewSolved: {},
+      playReviewHinted: {}, // mistakes where the best move was shown; they don't count as solved
       playReviewAttempts: 0,
       playReviewDone: false,
       autoPlayTimer: null,
@@ -378,10 +379,15 @@ const APP_VERSION = '4.22';
       const chess = new Chess();
       const ok = chess.load_pgn(pgn);
       if (!ok) {
-        showToast('Could not parse that PGN. Please check the format.');
+        const start = chess.header().FEN;
+        showToast(start && !Chess.validFen(start) ? 'That game starts from a position that is not valid.' : 'Could not parse that PGN. Please check the format.');
         return false;
       }
       const headers = chess.header() || {};
+      if (headers.Variant && !/^(standard|normal|chess|from position)$/i.test(headers.Variant.trim())) {
+        showToast(`${headers.Variant} games can't be reviewed, only standard chess.`);
+        return false;
+      }
       const history = chess.history({ verbose: true });
       if (history.length === 0) {
         showToast('That game has no moves to review.');
@@ -408,7 +414,6 @@ const APP_VERSION = '4.22';
       const clk = [...pgn.matchAll(/\[%clk (\d+):(\d+):([\d.]+)\]/g)].map(m => m[1] * 3600 + m[2] * 60 + +m[3]);
       const [base, inc = 0] = String(headers.TimeControl || '').split('+').map(Number);
       state.spent = clk.map((t, i) => { const prev = i > 1 ? clk[i - 2] : base; return prev ? Math.max(0, Math.round(prev - t + inc)) : null; });
-      if (chess.badToken) setTimeout(() => showToast(`Stopped at unreadable move: ${chess.badToken}`), 2800);
       state.fens = fens;
       state.analysis = new Array(history.length).fill(null);
       state.currentPly = 0;
@@ -418,6 +423,7 @@ const APP_VERSION = '4.22';
       state.playReviewQueue = [];
       state.playReviewIdx = 0;
       state.playReviewSolved = {};
+      state.playReviewHinted = {};
       state.playReviewAttempts = 0;
       state.playReviewDone = false;
       resetExploreState();
@@ -437,17 +443,18 @@ const APP_VERSION = '4.22';
       };
 
       for (const k in state.gameMeta) state.gameMeta[k] = clean(state.gameMeta[k]);
+      state.gameMeta.partial = chess.badToken; // the move where reading stopped, if it did
+      // Someone else's game: its mistakes are not the user's
+      state.gameMeta.others = !!metaOverride.others || (!!metaOverride.lookup && !!(myName('chess') || myName('lichess')) && !mySide());
 
-      // Flip board automatically if user imported their own game as Black
-      if (metaOverride.flipForBlack || headers.ReviewSide === 'b') {
-        state.flipped = true;
-      } else {
-        state.flipped = false;
-      }
+      // Put the user's side at the bottom
+      state.flipped = !!metaOverride.flipForBlack || mySide() === 'b';
 
+      const saved = !state.gameMeta.partial && loadJsonLS(LS_GAMES_KEY, []).find(g => g.review && g.sig === gameSig());
+      if (saved) showSavedReview(saved.review);
       renderAll();
       setTab('review');
-      runFullAnalysis();
+      if (!saved) runFullAnalysis();
       return true;
     }
 
@@ -490,6 +497,7 @@ const APP_VERSION = '4.22';
       const arrowEl = document.getElementById('arrowLayer');
       boardEl.innerHTML = '';
       arrowEl.innerHTML = '';
+      if (promotionFen && promotionFen !== getDisplayFen()) closePromotionPicker();
 
       const inExplore = state.explore.active;
       const exploreStep = inExplore && state.explore.idx >= 0 ? state.explore.history[state.explore.idx] : null;
@@ -724,11 +732,19 @@ const APP_VERSION = '4.22';
           : '-- / --';
     }
 
+    // The user's own account names. Looking up another player doesn't change them.
+    const ME_KEYS = { chess: 'kr_last_user', lichess: 'kr_lichess_user' };
+    function myName(site) {
+      try { return (localStorage.getItem(ME_KEYS[site]) || '').toLowerCase(); } catch (_) { return ''; }
+    }
+    function setMyName(site, name) {
+      try { localStorage.setItem(ME_KEYS[site], name); } catch (_) {}
+    }
+
     // Which side the user played ('w' or 'b'), or null if neither name is theirs
     function mySide() {
       if (state.gameMeta.mySide) return state.gameMeta.mySide; // a game with a friend
-      let mine = [];
-      try { mine = ['kr_last_user', 'kr_lichess_user'].map(k => localStorage.getItem(k)).filter(Boolean).map(n => n.toLowerCase()); } catch (_) {}
+      const mine = [myName('chess'), myName('lichess')].filter(Boolean);
       if (mine.includes(state.gameMeta.white.toLowerCase())) return 'w';
       if (mine.includes(state.gameMeta.black.toLowerCase())) return 'b';
       return null;
@@ -950,6 +966,7 @@ const APP_VERSION = '4.22';
     // =========================================================================
     const LS_GAMES_KEY = 'kr_saved_games_v1';
     const LS_VAULT_KEY = 'kr_mistake_vault_v1';
+    const LS_REMOVED_KEY = 'kr_vault_removed_v1'; // ids of mistakes the user took out of the vault, so they don't come back
     const LS_SETTINGS_KEY = 'kr_settings_v1';
 
     function loadJsonLS(key, fallback) {
@@ -959,13 +976,31 @@ const APP_VERSION = '4.22';
       } catch (_) { return fallback; }
     }
     function saveJsonLS(key, val) {
-      try { localStorage.setItem(key, JSON.stringify(val)); } catch (_) {}
+      // When storage is full, the oldest saved games lose their engine results and are reviewed again when opened
+      const text = JSON.stringify(val), games = key === LS_GAMES_KEY ? val : null;
+      for (;;) {
+        try { localStorage.setItem(key, games ? JSON.stringify(games) : text); return true; } catch (_) {}
+        const all = games || loadJsonLS(LS_GAMES_KEY, []), oldest = all.findLast(g => g.review);
+        if (!oldest) return false;
+        delete oldest.review;
+        if (!games) try { localStorage.setItem(LS_GAMES_KEY, JSON.stringify(all)); } catch (_) { return false; }
+      }
     }
 
-    function saveCurrentGameToLibrary() {
-      if (!state.moves.length || !state.pgn) return;
+    function saveGames(games) {
+      const ok = saveJsonLS(LS_GAMES_KEY, games.slice(0, 100));
+      if (!ok) showToast('Storage is full, so this could not be saved.');
+      return ok;
+    }
+
+    const gameSig = () => `${state.gameMeta.white}|${state.gameMeta.black}|${state.moves.map(m => m.san).join('')}`;
+
+    // review: the engine's results (see packReview in engine.js), or nothing if the game isn't reviewed yet
+    function saveCurrentGameToLibrary(review) {
+      if (!state.moves.length || !state.pgn || state.gameMeta.partial) return;
       const games = loadJsonLS(LS_GAMES_KEY, []);
-      const sig = `${state.gameMeta.white}|${state.gameMeta.black}|${state.moves.map(m => m.san).join('')}`;
+      const sig = gameSig(), others = state.gameMeta.others;
+      if (state.whiteAccuracy === null && games.some(g => g.sig === sig && g.whiteAcc !== null)) return; // keep the reviewed one
       const filtered = games.filter(g => g.sig !== sig);
       filtered.unshift({
         sig,
@@ -976,9 +1011,10 @@ const APP_VERSION = '4.22';
         blackAcc: state.blackAccuracy,
         pgn: state.pgn,
         savedAt: Date.now(), opening: state.gameMeta.opening,
-        ...(state.whiteAccuracy !== null && { phases: phaseCounts(), tactics: tacticCounts() }) // only once it is reviewed
+        ...(others && { others }), ...(review && { review }),
+        ...(state.whiteAccuracy !== null && !others && { phases: phaseCounts(), tactics: tacticCounts() }) // only once it is reviewed
       });
-      saveJsonLS(LS_GAMES_KEY, filtered.slice(0, 100));
+      saveGames(filtered);
       renderSavedLibrary();
     }
 
@@ -988,9 +1024,9 @@ const APP_VERSION = '4.22';
     }
 
     function saveMistakesToVault() {
-      if (!state.moves.length) return;
+      if (!state.moves.length || state.gameMeta.others || state.gameMeta.partial) return;
       const vault = loadJsonLS(LS_VAULT_KEY, []);
-      const existingIds = new Set(vault.map(v => v.id));
+      const existingIds = new Set([...vault.map(v => v.id), ...loadJsonLS(LS_REMOVED_KEY, [])]);
       let added = 0;
       state.analysis.forEach((info, idx) => {
         if (!info || !info.bestMove) return;
@@ -1021,6 +1057,12 @@ const APP_VERSION = '4.22';
       }
     }
 
+    function forgetMistakes(ids) {
+      saveJsonLS(LS_VAULT_KEY, loadJsonLS(LS_VAULT_KEY, []).filter(v => !ids.includes(v.id)));
+      saveJsonLS(LS_REMOVED_KEY, [...new Set([...ids, ...loadJsonLS(LS_REMOVED_KEY, [])])].slice(0, 2000));
+      renderMistakeVault();
+    }
+
     function renderSavedLibrary() {
       const list = document.getElementById('savedGamesList');
       const count = document.getElementById('savedGamesCount');
@@ -1032,7 +1074,7 @@ const APP_VERSION = '4.22';
         return;
       }
       list.innerHTML = '';
-      games.forEach((g, idx) => {
+      games.forEach(g => {
         const row = document.createElement('div');
         row.className = 'item';
         const accTxt = (g.whiteAcc !== null && g.blackAcc !== null) ? `${g.whiteAcc.toFixed(0)}% / ${g.blackAcc.toFixed(0)}%` : 'Not reviewed yet';
@@ -1044,13 +1086,11 @@ const APP_VERSION = '4.22';
           <button type="button" class="remove" aria-label="Remove ${g.white} vs ${g.black}">&times;</button>
         `;
         row.children[0].addEventListener('click', () => {
-          loadGameFromPgn(g.pgn, { white: g.white, black: g.black, result: g.result });
-          setTab('review');
+          loadGameFromPgn(g.pgn, { white: g.white, black: g.black, result: g.result, others: g.others });
         });
         row.children[1].addEventListener('click', () => {
           const all = loadJsonLS(LS_GAMES_KEY, []);
-          all.splice(idx, 1);
-          saveJsonLS(LS_GAMES_KEY, all);
+          saveJsonLS(LS_GAMES_KEY, all.filter(x => x.sig !== g.sig));
           renderSavedLibrary();
         });
         list.appendChild(row);
@@ -1073,7 +1113,7 @@ const APP_VERSION = '4.22';
         return;
       }
       list.innerHTML = '';
-      vault.forEach((v, idx) => {
+      vault.forEach(v => {
         const meta = CLASS_META[v.classification] || CLASS_META.mistake;
         const row = document.createElement('div');
         row.className = 'item';
@@ -1088,10 +1128,7 @@ const APP_VERSION = '4.22';
           startVaultPractice(v);
         });
         row.children[1].addEventListener('click', () => {
-          const all = loadJsonLS(LS_VAULT_KEY, []);
-          all.splice(idx, 1);
-          saveJsonLS(LS_VAULT_KEY, all);
-          renderMistakeVault();
+          forgetMistakes([v.id]);
         });
         list.appendChild(row);
       });
@@ -1103,6 +1140,7 @@ const APP_VERSION = '4.22';
     function applySettings() {
       const s = state.settings;
       document.body.classList.toggle('hide-coords', !s.showCoords);
+      document.getElementById('btnToggleMute').textContent = `Sound: ${s.muted ? 'off' : 'on'}`;
       s.sfDepth = parseInt(s.sfDepth, 10) || 12;
 
       const slider = document.getElementById('sfDepthSlider');
@@ -1119,32 +1157,41 @@ const APP_VERSION = '4.22';
       document.querySelectorAll('#themeSwatches .btn').forEach(btn => {
         btn.classList.toggle('active', btn.dataset.theme === s.theme);
       });
+      // The coach's box grows with the number of engine lines (see --more in styles.css)
+      if (s.showLines && s.numLines > 1) document.documentElement.dataset.lines = Math.min(3, s.numLines);
+      else delete document.documentElement.dataset.lines;
       renderEngineLines();
     }
 
     // =========================================================================
     // PROMOTION PICKER
     // =========================================================================
+    let promotionFen = null; // the position the picker was opened on
+    function closePromotionPicker() {
+      const overlay = document.getElementById('promoOverlay');
+      overlay.classList.add('hidden');
+      overlay.innerHTML = '';
+      promotionFen = null;
+    }
+
+    // Tapping beside the pieces, pressing Escape, or going to another position (see renderBoard) cancels
     function showPromotionPicker(color, onPick) {
       const overlay = document.getElementById('promoOverlay');
-      if (!overlay) { onPick('q'); return; }
-      const pieces = ['q', 'r', 'b', 'n'];
-      overlay.innerHTML = `<div class="promo-card">${pieces.map(p => `<button type="button" class="promo-btn" data-promo="${p}" aria-label="Promote to ${PIECE_NAMES[p]}">${PIECE_SVGS[color + p]}</button>`).join('')}</div>`;
+      overlay.innerHTML = `<div class="promo-card">${['q', 'r', 'b', 'n'].map(p => `<button type="button" class="promo-btn" data-promo="${p}" aria-label="Promote to ${PIECE_NAMES[p]}">${PIECE_SVGS[color + p]}</button>`).join('')}</div>`;
       overlay.classList.remove('hidden');
+      promotionFen = getDisplayFen();
+      overlay.onclick = closePromotionPicker;
       overlay.querySelectorAll('[data-promo]').forEach(btn => {
         btn.addEventListener('click', e => {
           e.stopPropagation();
-          overlay.classList.add('hidden');
-          overlay.innerHTML = '';
+          closePromotionPicker();
           onPick(btn.dataset.promo);
         });
       });
     }
 
     function needsPromotion(chessObj, from, to) {
-      const p = chessObj.get(from);
-      if (!p || p.type !== 'p') return false;
-      return (p.color === 'w' && to[1] === '8') || (p.color === 'b' && to[1] === '1');
+      return chessObj.moves({ square: from, verbose: true }).some(m => m.to === to && m.promotion);
     }
 
     function renderCoachPanel() {
@@ -1152,7 +1199,7 @@ const APP_VERSION = '4.22';
       let quality = '';
       let headline = state.moves.length ? 'Ready to review' : 'No game loaded';
       let text = state.moves.length
-        ? 'Tap Next or pick any move to see engine insights.'
+        ? (state.gameMeta.partial ? `Only the first ${state.moves.length} move${state.moves.length === 1 ? '' : 's'} could be read. Reading stopped at "${state.gameMeta.partial}", so this review won't be saved.` : 'Tap Next or pick any move to see engine insights.')
         : 'Open Games to load one, or move the pieces to explore.';
       let evalStr = '0.0';
       let showActions = false;
@@ -1189,10 +1236,11 @@ const APP_VERSION = '4.22';
       } else if (state.playReviewMode && state.playReviewDone) {
         const total = state.playReviewQueue.length;
         const solved = state.playReviewQueue.filter(p => state.playReviewSolved[p]).length;
+        const hinted = state.playReviewQueue.some(p => state.playReviewHinted[p]);
         headline = `Practice Complete (${solved}/${total})`;
         text = solved === total && total > 0
           ? 'Perfect run! You found every stronger move in this game.'
-          : `You solved ${solved} of ${total} mistakes. Tap Replay to run through them again!`;
+          : `You solved ${solved} of ${total} mistakes${hinted ? ' without seeing the best move' : ''}. Tap Replay to run through them again!`;
         evalStr = `${solved}/${total}`;
         showActions = true;
         showRetryBtn = false;
@@ -1306,7 +1354,7 @@ const APP_VERSION = '4.22';
       const basePly = inLab ? state.explore.basePly : (kind === 'after' ? state.currentPly : state.currentPly - 1);
       const history = inLab ? state.explore.history.slice(0, state.explore.idx + 1).concat(steps) : steps;
       resetExploreState();
-      state.retryMode = false; state.playReviewMode = false; state.solvedBestFen = null;
+      state.retryMode = false;
       Object.assign(state.explore, { active: true, basePly, returnPly, history, idx: history.length - 1 });
       playSound('move');
       renderBoard(); renderPlayerBars(); renderCoachPanel(); renderMovesTable();
@@ -1345,7 +1393,7 @@ const APP_VERSION = '4.22';
           markup += `<div class="line"><span class="line-tag">${li === 0 ? 'Best' : tagTxt} ${tl.cp != null ? formatEval(tl.cp) : ''}</span><div>`;
           lineArr.slice(0, 5).forEach((step, idx) => {
             const prefix = step.color === 'w' ? `${step.moveNum}.` : (idx === 0 ? `${step.moveNum}...` : '');
-            markup += `<button type="button" data-ex-line="${li}" data-ex-play="${idx}" title="Play this move in your line">${prefix}${step.san}</button>`;
+            markup += `<button type="button" ${ex.analyzing ? 'disabled ' : ''}data-ex-line="${li}" data-ex-play="${idx}" title="Play this move in your line">${prefix}${step.san}</button>`;
           });
           markup += `</div></div>`;
         });
@@ -1663,7 +1711,10 @@ const APP_VERSION = '4.22';
     function goToPly(ply) {
       restoreArrow();
       const clamped = Math.max(0, Math.min(state.moves.length, ply));
-      if (clamped === state.currentPly && !state.retryMode) return;
+      if (clamped === state.currentPly && !state.retryMode && !state.playReviewMode && !state.explore.active && !state.solvedBestFen) return;
+      // Going to a move ends practice
+      if (state.playReviewMode && !state.playReviewDone) showToast('Practice stopped.');
+      state.playReviewMode = state.playReviewDone = false;
       clearDragGhosts();
       state.retryMode = false;
       clearRetry();
@@ -1747,6 +1798,7 @@ const APP_VERSION = '4.22';
 
     function startRetryMode() {
       if (state.currentPly === 0) return;
+      stopAutoPlay();
       resetExploreState();
       state.retryMode = true;
       clearRetry();
@@ -1760,10 +1812,11 @@ const APP_VERSION = '4.22';
 
     function startPlayReview() {
       if (state.friend) return showToast('Finish your game first, then review it.');
+      if (state.isAnalyzing) return showToast('Wait for the review to finish first.');
       stopAutoPlay();
       const mistakes = getMistakePlies();
       if (!mistakes.length) {
-        showToast(state.isAnalyzing ? 'Wait for analysis to finish first!' : 'Clean game — no mistakes to practice!');
+        showToast('Clean game — no mistakes to practice!');
         return;
       }
       setTab('review');
@@ -1771,6 +1824,7 @@ const APP_VERSION = '4.22';
       state.playReviewMode = true;
       state.playReviewQueue = mistakes;
       state.playReviewSolved = {};
+      state.playReviewHinted = {};
       state.playReviewDone = false;
       goToPlayReviewIndex(0);
     }
@@ -1847,6 +1901,7 @@ const APP_VERSION = '4.22';
       if (state.explore.active && state.explore.idx >= 0 && state.explore.history[state.explore.idx]) {
         return state.explore.history[state.explore.idx].fenAfter;
       }
+      if (!state.explore.active && state.solvedBestFen) return state.solvedBestFen;
       return state.fens[state.explore.active ? state.explore.basePly : state.currentPly] || new Chess().fen();
     }
 
@@ -1870,7 +1925,9 @@ const APP_VERSION = '4.22';
         renderBoard();
         evaluateExplorePosition();
       } else {
+        const engineSide = state.vsEngine; // taking back the first move doesn't end a game against the engine
         exitExploreMode();
+        state.vsEngine = engineSide;
       }
     }
 
@@ -1890,10 +1947,10 @@ const APP_VERSION = '4.22';
       const token = ++state.explore.token;
       const fen = getCurrentExploreFen();
       const c = new Chess(fen);
+      state.explore.bestMove = null;
       if (c.in_checkmate()) {
         state.explore.evalCp = c.turn() === 'w' ? -99999 : 99999;
-        state.explore.bestMove = null;
-        state.explore.pvLine = [];
+        state.explore.pvLine = state.explore.topLines = [];
         state.explore.analyzing = false;
         state.explore.engineLabel = 'Mate';
         renderEvalBar(); renderBoard(); renderCoachPanel();
@@ -1901,8 +1958,7 @@ const APP_VERSION = '4.22';
       }
       if (c.in_draw() || c.in_stalemate()) {
         state.explore.evalCp = 0;
-        state.explore.bestMove = null;
-        state.explore.pvLine = [];
+        state.explore.pvLine = state.explore.topLines = [];
         state.explore.analyzing = false;
         state.explore.engineLabel = 'Draw';
         renderEvalBar(); renderBoard(); renderCoachPanel();
@@ -1973,7 +2029,11 @@ const APP_VERSION = '4.22';
             state.explore.active = true;
             state.explore.basePly = state.currentPly;
             state.explore.history = [];
-            state.explore.idx = -1;
+            if (state.solvedBestFen) { // carry on from the solved puzzle, not from the move played in the game
+              state.explore.returnPly = state.currentPly;
+              state.explore.basePly = state.currentPly - 1;
+              state.explore.history = [{ ...state.solvedStep }];
+            }
           } else {
             state.explore.history = state.explore.history.slice(0, state.explore.idx + 1);
           }
@@ -2023,7 +2083,7 @@ const APP_VERSION = '4.22';
         return;
       }
 
-      if (!promo && needsPromotion(chess, state.retrySelectedSq, sqName) && chess.moves({ verbose: true }).some(m => m.from === state.retrySelectedSq && m.to === sqName)) {
+      if (!promo && needsPromotion(chess, state.retrySelectedSq, sqName)) {
         showPromotionPicker(chess.turn(), p => onSquareClick(sqName, p));
         return;
       }
@@ -2047,8 +2107,9 @@ const APP_VERSION = '4.22';
         state.retryMode = false;
         state.retrySelectedSq = null;
         state.solvedBestFen = chess.fen();
+        state.solvedStep = { from: attempt.from, to: attempt.to, san: attempt.san, fenAfter: chess.fen(), color: attempt.color, moveNum: +fenBefore.split(' ')[5] || 1 };
         if (state.playReviewMode) {
-          state.playReviewSolved[state.currentPly] = true;
+          state.playReviewSolved[state.currentPly] = !state.playReviewHinted[state.currentPly];
         }
         showToast(`Great find! ${attempt.san} is a top move.`);
       } else {
@@ -2070,8 +2131,8 @@ const APP_VERSION = '4.22';
     // 10. CHESS.COM PUBLIC API IMPORT
     // =========================================================================
     async function fetchChessComGames(username) {
-      const clean = username.trim().toLowerCase();
-      if (!clean) return;
+      const user = username.trim().toLowerCase();
+      if (!user) return;
 
       const status = document.getElementById('fetchStatusMsg');
       const wrap = document.getElementById('fetchedGamesWrap');
@@ -2079,18 +2140,18 @@ const APP_VERSION = '4.22';
       const btn = document.getElementById('btnFetchGames');
 
       status.className = 'status';
-      status.textContent = `Looking up "${clean}" on Chess.com...`;
+      status.textContent = `Looking up "${user}" on Chess.com...`;
       btn.disabled = true;
 
       try {
-        const archRes = await fetch(`https://api.chess.com/pub/player/${encodeURIComponent(clean)}/games/archives`);
+        const archRes = await fetch(`https://api.chess.com/pub/player/${encodeURIComponent(user)}/games/archives`);
         if (!archRes.ok) {
-          throw new Error(archRes.status === 404 ? `Player "${clean}" not found on Chess.com.` : `Chess.com returned error ${archRes.status}.`);
+          throw new Error(archRes.status === 404 ? `Player "${user}" not found on Chess.com.` : `Chess.com returned error ${archRes.status}.`);
         }
         const archData = await archRes.json();
         const archives = archData.archives || [];
         if (archives.length === 0) {
-          throw new Error(`No public games found for "${clean}".`);
+          throw new Error(`No public games found for "${user}".`);
         }
 
         // Pull latest 1-2 monthly archives so user gets plenty of games
@@ -2107,20 +2168,18 @@ const APP_VERSION = '4.22';
         }
 
         allGames = allGames
-          .filter(g => g.pgn)
+          .filter(g => g.pgn && (g.rules || 'chess') === 'chess') // no Chess960, Crazyhouse and the like
           .sort((a, b) => (b.end_time || 0) - (a.end_time || 0));
-        saveWinRate(clean, allGames); // every downloaded game counts; the list below shows the newest 30
-        allGames = allGames.slice(0, 30);
-
         if (allGames.length === 0) {
-          throw new Error(`No standard PGN games available for "${clean}".`);
+          throw new Error(`No standard chess games found for "${user}" lately.`);
         }
 
-        state.fetchedGames = allGames.map(g => ({ ...g, _user: clean }));
-        try { localStorage.setItem('kr_last_user', clean); } catch (_) {}
+        // The list shows the newest 30; every downloaded game counts for the win rate
+        state.fetchedGames = allGames.slice(0, 30).map(g => ({ ...g, _user: user }));
 
         status.className = 'status ok';
-        status.textContent = `Loaded ${state.fetchedGames.length} recent games for ${clean}.`;
+        status.textContent = `Loaded ${state.fetchedGames.length} recent games for ${user}.`;
+        askWhose(status, 'chess', user, () => saveWinRate(user, allGames));
         wrap.classList.remove('hidden');
         renderFetchedGamesList();
       } catch (err) {
@@ -2130,6 +2189,23 @@ const APP_VERSION = '4.22';
       } finally {
         btn.disabled = false;
       }
+    }
+
+    // Whose account is this? The first one looked up is taken to be the user's own. After that, another player's
+    // games stay out of the user's mistakes and win rate, unless the user says the account is theirs.
+    function askWhose(status, site, user, whenMine = () => {}) {
+      if (!myName(site)) setMyName(site, user);
+      if (myName(site) === user.toLowerCase()) return whenMine();
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'btn';
+      btn.textContent = 'This is me';
+      btn.onclick = () => {
+        setMyName(site, user);
+        status.textContent = `Your account is now ${user}.`;
+        whenMine();
+      };
+      status.append(` Your own account is ${myName(site)}. `, btn);
     }
 
     function renderFetchedGamesList() {
@@ -2167,7 +2243,8 @@ const APP_VERSION = '4.22';
             black: g.black.username,
             blackRating: String(g.black.rating || ''),
             timeClass: g.time_class || 'rapid',
-            flipForBlack: !isWhite
+            flipForBlack: !isWhite,
+            lookup: true
           });
         });
         list.appendChild(row);
@@ -2256,12 +2333,18 @@ const APP_VERSION = '4.22';
       });
     }
 
+    // A solve after seeing the best move is not a clean solve
+    function markHinted() {
+      gradeVault(false);
+      if (state.playReviewMode) state.playReviewHinted[state.currentPly] = true;
+    }
+
     function toggleHintArrow() {
       if (state.friend) return; // no engine help while two people play
       state.showBestArrow = !state.showBestArrow;
       if (state.retryMode) {
         state.retryFeedback = state.showBestArrow ? 'hint' : null;
-        if (state.showBestArrow) gradeVault(false); // a hinted solve is not a clean solve
+        if (state.showBestArrow) markHinted();
         renderCoachPanel();
       }
       syncHintButtons();
@@ -2288,9 +2371,10 @@ const APP_VERSION = '4.22';
 
       const muteBtn = document.getElementById('btnToggleMute');
       muteBtn.addEventListener('click', () => {
-        isMuted = !isMuted;
-        muteBtn.textContent = `Sound: ${isMuted ? 'off' : 'on'}`;
-        showToast(isMuted ? 'Sound muted' : 'Sound on');
+        state.settings.muted = !state.settings.muted;
+        saveJsonLS(LS_SETTINGS_KEY, state.settings);
+        applySettings();
+        showToast(state.settings.muted ? 'Sound muted' : 'Sound on');
       });
 
       // Upright on a big screen, the coach's buttons sit next to the arrows
@@ -2345,8 +2429,9 @@ const APP_VERSION = '4.22';
         document.getElementById(id).addEventListener('click', () => {
           state.showBestArrow = true;
           state.retryFeedback = 'hint';
-          gradeVault(false); // a hinted solve is not a clean solve
+          markHinted();
           renderBoard();
+          renderCoachPanel();
           const info = state.analysis[state.currentPly - 1];
           if (info && info.bestMove) {
             showToast(`Best move: ${info.bestMove.san}`);
@@ -2354,7 +2439,7 @@ const APP_VERSION = '4.22';
         });
       });
 
-      document.getElementById('btnReanalyze').addEventListener('click', () => runFullAnalysis());
+      document.getElementById('btnReanalyze').addEventListener('click', () => state.pgn ? runFullAnalysis() : showToast('Open a game first.'));
 
       // Settings modal & persistence
       const openSettings = () => document.getElementById('settingsModal').classList.remove('hidden');
@@ -2418,16 +2503,16 @@ const APP_VERSION = '4.22';
       const clearVaultBtn = document.getElementById('btnClearVault');
       if (clearVaultBtn) {
         clearVaultBtn.addEventListener('click', () => {
-          const n = loadJsonLS(LS_VAULT_KEY, []).length;
+          const ids = loadJsonLS(LS_VAULT_KEY, []).map(v => v.id), n = ids.length;
           if (!n || !confirm(`Delete all ${n} saved mistake${n === 1 ? '' : 's'}? This can't be undone.`)) return;
-          saveJsonLS(LS_VAULT_KEY, []);
-          renderMistakeVault();
+          forgetMistakes(ids);
           showToast('Mistake Vault cleared');
         });
       }
 
       // Keyboard shortcuts (desktop / unfolded iPad / external keyboard)
       document.addEventListener('keydown', e => {
+        if (e.key === 'Escape' && promotionFen) return closePromotionPicker();
         const open = document.querySelector('.backdrop:not(.hidden)');
         if (open) { if (e.key === 'Escape') open.classList.add('hidden'); return; }
         if (e.ctrlKey || e.metaKey || e.altKey) return;
@@ -2451,6 +2536,7 @@ const APP_VERSION = '4.22';
           if (state.explore.active) exitExploreMode();
           else if (state.playReviewMode) stopPlayReview();
         } else if (e.key === ' ') {
+          if (e.target.matches(':focus-visible') && e.target.closest('button, a, summary, label')) return; // Space presses it
           e.preventDefault();
           toggleAutoPlay();
         }

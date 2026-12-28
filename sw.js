@@ -1,14 +1,21 @@
-const CACHE_NAME = 'knightreview-pwa-v45';
+// The app's files are stored on the device, and the app always opens from there, so a slow or dead connection can't hold it up.
+// A new version is downloaded in the background. It replaces the old one only once every file has arrived, so what is
+// stored always works offline. The page then loads it (see watchForUpdates in extras.js).
+//
+// For a new version, change VERSION here, APP_VERSION in app.js, and every ?v= in index.html and theme-maker.html.
+const VERSION = '4.23';
+const CACHE_NAME = 'knightreview-' + VERSION;
+const OUTSIDE = 'knightreview-outside'; // fonts, the graph library and opening names, kept across versions
 const APP_SHELL = [
   './',
   './stockfish-19-lite-single.js',
   './stockfish-19-lite-single.wasm',
-  './styles.css?v=4.22',
-  './themes.js?v=4.22',
+  './styles.css',
+  './themes.js',
   './theme-maker.html',
-  './scene-snow.css?v=4.22',
+  './scene-snow.css',
   './pieces-toys.webp',
-  './scene-kingdom.css?v=4.22',
+  './scene-kingdom.css',
   './pieces-kingdom.webp',
   './kingdom-sky.png',
   './kingdom-stars.png',
@@ -18,79 +25,105 @@ const APP_SHELL = [
   './kingdom-castle.png',
   './kingdom-woods.png',
   './kingdom-planks.png',
-  './chess.js?v=4.22',
-  './app.js?v=4.22',
-  './engine.js?v=4.22',
-  './extras.js?v=4.22',
-  './friend-game.js?v=4.22',
-  './friend.js?v=4.22',
-  './friend-online.js?v=4.22',
-  './friend-over.js?v=4.22',
-  './friend-link.js?v=4.22',
+  './chess.js',
+  './app.js',
+  './engine.js',
+  './extras.js',
+  './friend-game.js',
+  './friend.js',
+  './friend-online.js',
+  './friend-over.js',
+  './friend-link.js',
   './trystero-0.27.0.js',
   './qrcode.js',
   './index.html',
   './manifest.webmanifest',
-  './icon-192.png?v=4.15',
-  './icon-512.png?v=4.15',
-  './apple-touch-icon.png?v=4.15',
-  './icon.svg?v=4.15'
+  './icon-192.png',
+  './icon-512.png',
+  './apple-touch-icon.png',
+  './icon.svg'
 ];
 
 const CDN = ['https://fonts.googleapis.com/css2?family=VT323&family=Jacquard+24&display=swap', 'https://fonts.googleapis.com/css2?family=VT323&display=swap', 'https://fonts.googleapis.com/css2?family=Nunito:wght@400;800&family=Grandstander:wght@800&display=swap', 'https://fonts.googleapis.com/css2?family=Inter:wght@400;600;800&display=swap', 'https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js'];
+
 self.addEventListener('install', (event) => {
-  event.waitUntil(caches.open(CACHE_NAME).then((cache) => Promise.allSettled([
-    ...APP_SHELL.map((u) => cache.add(u)),
-    ...[...'abcde'].map((f) => cache.add(`https://cdn.jsdelivr.net/gh/lichess-org/chess-openings@master/${f}.tsv`)),
-    ...CDN.map((u) => fetch(u, { mode: 'no-cors' }).then((r) => cache.put(u, r)))
-  ])));
-  self.skipWaiting();
+  event.waitUntil((async () => {
+    const cache = await caches.open(CACHE_NAME);
+    try {
+      // 'no-cache' asks the server instead of using the browser's own copy, which can be from the last version
+      await Promise.all(APP_SHELL.map((u) => cache.add(new Request(u, { cache: 'no-cache' }))));
+      // A server that has only just been updated can still hand out a file from the last version
+      for (const u of ['./index.html', './app.js']) {
+        if (!(await (await cache.match(u)).text()).includes(VERSION)) throw new Error('Files from two versions');
+      }
+    } catch (e) {
+      await caches.delete(CACHE_NAME);
+      throw e; // the version in use stays, and the next time the app opens it tries again
+    }
+    await self.skipWaiting();
+    // Nice to have, so nothing waits for these
+    const outside = await caches.open(OUTSIDE);
+    const missing = async (u, get) => { if (!await outside.match(u)) await outside.put(u, await get()); };
+    Promise.allSettled([
+      ...[...'abcde'].map((f) => `https://cdn.jsdelivr.net/gh/lichess-org/chess-openings@master/${f}.tsv`)
+        .map((u) => missing(u, async () => { const r = await fetch(u); if (!r.ok) throw r.status; return r; })),
+      ...CDN.map((u) => missing(u, () => fetch(u, { mode: 'no-cors' })))
+    ]);
+  })());
 });
 
 self.addEventListener('activate', (event) => {
-  event.waitUntil(
-    caches.keys().then((keys) =>
-      Promise.all(keys.filter((k) => k !== CACHE_NAME).map((k) => caches.delete(k)))
-    )
-  );
-  self.clients.claim();
+  event.waitUntil((async () => {
+    // Other apps on the same address keep theirs
+    const old = (await caches.keys()).filter((k) => k.startsWith('knightreview') && k !== CACHE_NAME && k !== OUTSIDE);
+    await Promise.all(old.map((k) => caches.delete(k)));
+    await self.clients.claim();
+  })());
 });
+
+// The page asks which version it is talking to
+self.addEventListener('message', (event) => { if (event.data === 'version') event.ports[0]?.postMessage(VERSION); });
 
 self.addEventListener('fetch', (event) => {
   const req = event.request;
   if (req.method !== 'GET') return;
   const url = new URL(req.url);
 
-  // Network-first for HTML navigation & Chess.com API so updates always show immediately
-  const isHtml = req.mode === 'navigate' || url.pathname.endsWith('.html') || url.pathname === '/';
-  if (isHtml || url.origin === self.location.origin || url.hostname.includes('chess.com') || url.hostname === 'lichess.org') {
-    event.respondWith(
-      fetch(req)
-        .then((res) => {
-          if (res && res.ok) {
-            const copy = res.clone();
-            caches.open(CACHE_NAME).then((cache) => cache.put(req, copy)).catch(() => {});
-          }
-          return res;
-        })
-        .catch(() => caches.match(req))
-    );
+  // The app itself: from the device. What isn't stored comes from the network
+  if (url.origin === self.location.origin) {
+    event.respondWith((async () => {
+      const cache = await caches.open(CACHE_NAME);
+      return await cache.match(req, { ignoreSearch: true }) || fetch(req);
+    })());
     return;
   }
 
-  // Stale-while-revalidate for CDN libraries, fonts & openings
-  event.respondWith(
-    caches.match(req).then((cached) => {
-      const fetchPromise = fetch(req)
-        .then((res) => {
-          if (res && (res.ok || res.type === 'opaque')) {
-            const copy = res.clone();
-            caches.open(CACHE_NAME).then((cache) => cache.put(req, copy)).catch(() => {});
-          }
-          return res;
-        })
-        .catch(() => cached);
-      return cached || fetchPromise;
-    })
-  );
+  // Chess.com and Lichess: the newest games, or the last answer when offline
+  if (url.hostname.endsWith('chess.com') || url.hostname === 'lichess.org') {
+    event.respondWith((async () => {
+      const cache = await caches.open(CACHE_NAME);
+      try {
+        const res = await fetch(req);
+        if (res.ok) cache.put(req, res.clone()).catch(() => {});
+        return res;
+      } catch (e) {
+        const last = await cache.match(req);
+        if (last) return last;
+        throw e;
+      }
+    })());
+    return;
+  }
+
+  // Libraries, fonts and openings: the stored copy right away, refreshed for next time
+  event.respondWith((async () => {
+    const cache = await caches.open(OUTSIDE), cached = await cache.match(req);
+    const fresh = fetch(req).then((res) => {
+      if (res.ok || res.type === 'opaque') cache.put(req, res.clone()).catch(() => {});
+      return res;
+    });
+    if (!cached) return fresh;
+    fresh.catch(() => {});
+    return cached;
+  })());
 });

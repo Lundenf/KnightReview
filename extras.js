@@ -1,4 +1,4 @@
-const DAY = 864e5;
+const DAY = 864e5, VAULT_DAYS = [0, 1, 3, 7, 16, 35];
 ['e4 e5 Nf3 Nc6 Bb5 a6 Ba4 Nf6 O-O Be7','e4 e5 Nf3 Nc6 Bc4 Bc5 c3 Nf6 d3 d6','e4 c5 Nf3 d6 d4 cxd4 Nxd4 Nf6 Nc3 a6','e4 c5 Nf3 Nc6 d4 cxd4 Nxd4 Nf6 Nc3 e5','e4 e6 d4 d5 Nc3 Nf6 Bg5 Be7','e4 c6 d4 d5 Nc3 dxe4 Nxe4 Bf5','d4 d5 c4 e6 Nc3 Nf6 Bg5 Be7','d4 d5 c4 c6 Nf3 Nf6 Nc3 dxc4','d4 Nf6 c4 g6 Nc3 Bg7 e4 d6 Nf3 O-O','d4 d5 Bf4 Nf6 e3 c5 c3 Nc6'].forEach(line => {
   let key = '', name = 'Opening';
   line.split(' ').forEach(san => { key = (key + ' ' + san).trim(); name = OPENING_BOOK[key] || (OPENING_BOOK[key] = name); });
@@ -64,6 +64,8 @@ async function openVault(v) {
   const c = new Chess(v.fenBefore);
   const mv = c.move(v.playedSan);
   if (!mv) { state.vaultSeen.add(v.id); return showToast('Could not open that position.'); }
+  const stopped = state.isAnalyzing && state.pgn;
+  if (stopped) saveCurrentGameToLibrary();
   const token = ++state.analysisToken;
   state.isAnalyzing = false;
   document.getElementById('analysisBanner').classList.add('hidden');
@@ -78,17 +80,19 @@ async function openVault(v) {
     analysis: [{ evalBefore: v.evalBefore, evalAfter: v.evalBefore, bestMove: v.bestMove, topLines: v.topLines, classification: v.classification, comment: 'Find a stronger move.' }] });
   // Show the players from the game this puzzle came from
   const [white, black] = v.title.split(' vs ');
-  Object.assign(state.gameMeta, { mySide: '', white: white || 'White', black: black || 'Black', whiteRating: '', blackRating: '' });
+  Object.assign(state.gameMeta, { mySide: '', partial: null, others: false, white: white || 'White', black: black || 'Black', whiteRating: '', blackRating: '' });
   state.whiteAccuracy = state.blackAccuracy = null;
   startRetryMode(); setTab('review'); renderAll();
+  if (stopped) showToast('Review stopped. That game is in Saved games.');
 }
+// Only a mistake that is due moves on the schedule; practising one early changes nothing
 function gradeVault(ok) {
   if (!state.drillId) return;
   const vault = loadJsonLS(LS_VAULT_KEY, []), v = vault.find(x => x.id === state.drillId);
   state.drillId = null;
-  if (!v) return;
+  if (!v || (v.due || 0) > Date.now()) return;
   v.box = ok ? Math.min((v.box || 0) + 1, 5) : 0;
-  v.due = Date.now() + [0, 1, 3, 7, 16, 35][v.box] * DAY;
+  v.due = Date.now() + VAULT_DAYS[v.box] * DAY;
   saveJsonLS(LS_VAULT_KEY, vault);
 }
 function engineReply() {
@@ -101,7 +105,8 @@ function engineReply() {
   e.history.push({ from: m.from, to: m.to, san: m.san, fenAfter: c.fen(), color, moveNum });
   e.idx++; playSound('move'); renderBoard(); evaluateExplorePosition();
 }
-function listGames(games) {
+// lookup: these are the games of a player who was looked up
+function listGames(games, lookup = false) {
   const box = document.getElementById('extraGames');
   box.innerHTML = '';
   games.forEach(pgn => {
@@ -112,7 +117,7 @@ function listGames(games) {
     const b = row.firstElementChild;
     b.children[0].textContent = `${tag('White')} vs ${tag('Black')}`;
     b.children[1].textContent = tag('Result');
-    b.onclick = () => loadGameFromPgn(pgn);
+    b.onclick = () => loadGameFromPgn(pgn, { lookup });
     box.appendChild(row);
   });
   box.scrollIntoView({ behavior: 'smooth', block: 'center' });
@@ -147,7 +152,7 @@ function openingFamily(g) {
   return clean(family.replace(/-/g, ' ').replace('Caro Kann', 'Caro-Kann').replace(/\b(King|Queen|Bishop|Bird|Petrov|Alekhine)s\b/g, "$1's"));
 }
 function saveWinRate(user, games) {
-  const rows = games.filter(g => !g.rules || g.rules === 'chess').map(g => {
+  const rows = games.map(g => {
     const side = g.white.username.toLowerCase() === user ? 'white' : 'black';
     return { side, result: gameOutcome(g[side].result), opening: openingFamily(g), time: g.end_time || 0 };
   });
@@ -183,6 +188,112 @@ function renderWinRate() {
   };
   body.innerHTML = `<div class="tiles">${tile('Overall', rows)}${tile('As White', rows.filter(r => r.side === 'white'))}${tile('As Black', rows.filter(r => r.side === 'black'))}</div>${section('white')}${section('black')}`;
 }
+// ---- Backup ----
+const isObject = v => !!v && typeof v === 'object' && !Array.isArray(v);
+const BACKUP_TEXT = [LS_THEME_KEY, LS_PIECES_KEY, ...Object.values(ME_KEYS)]; // stored as plain text, the rest as JSON
+const backupKeys = () => [LS_GAMES_KEY, LS_VAULT_KEY, LS_REMOVED_KEY, LS_SETTINGS_KEY, LS_MY_THEMES_KEY, LS_WINRATE_KEY, LS_FRIEND_KEY, LS_FRIEND_SETUP_KEY];
+function downloadBackup() {
+  const payload = Object.fromEntries(backupKeys().map(k => [k, loadJsonLS(k, null)]));
+  try { BACKUP_TEXT.forEach(k => { payload[k] = localStorage.getItem(k); }); } catch (_) {}
+  const url = URL.createObjectURL(new Blob([JSON.stringify(payload)], { type: 'application/json' }));
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = 'knightreview-backup.json';
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
+
+const goodGame = g => isObject(g) && [g.sig, g.pgn, g.white, g.black, g.result].every(s => typeof s === 'string')
+  && [g.whiteAcc, g.blackAcc].every(n => n === null || Number.isFinite(n))
+  && [g.phases, g.tactics].every(o => o === undefined || (isObject(o) && Object.values(o).every(Number.isFinite)))
+  && (g.review === undefined || (isObject(g.review) && Array.isArray(g.review.evals) && g.review.evals.every(Array.isArray)));
+const goodMistake = v => isObject(v) && [v.id, v.title, v.fenBefore, v.playedSan].every(s => typeof s === 'string')
+  && Chess.validFen(v.fenBefore) && isObject(v.bestMove) && !!CLASS_META[v.classification];
+
+// Two copies, one per key: the better one wins
+function mergeBy(key, lists, better) {
+  const all = new Map();
+  lists.flat().forEach(x => { const now = all.get(x[key]); if (!now || better(x, now)) all.set(x[key], x); });
+  return [...all.values()];
+}
+
+// Adds a backup to what is here. Nothing saved here is lost.
+async function restoreBackup(file) {
+  let data;
+  try { data = JSON.parse(await file.text(), (k, v) => typeof v === 'string' && k !== 'pgn' ? clean(v) : v); } catch (_) {}
+  const list = (key, good) => (isObject(data) && Array.isArray(data[key]) ? data[key].filter(good) : []);
+  const games = list(LS_GAMES_KEY, goodGame), vault = list(LS_VAULT_KEY, goodMistake);
+  if (!isObject(data) || ![...backupKeys(), ...BACKUP_TEXT].some(k => k in data)) return showToast("That file isn't a KnightReview backup.");
+  const count = (n, one) => `${n} ${one}${n === 1 ? '' : 's'}`;
+  if (!confirm(`Add ${count(games.length, 'game')} and ${count(vault.length, 'mistake')} from this backup? The ones already here stay. The settings, theme and usernames come from the backup.`)) return;
+
+  const mergedGames = mergeBy('sig', [loadJsonLS(LS_GAMES_KEY, []), games], (a, b) => !!a.review > !!b.review || (!!a.review === !!b.review && (a.savedAt || 0) > (b.savedAt || 0)))
+    .sort((a, b) => (b.savedAt || 0) - (a.savedAt || 0));
+  const practised = v => (v.due || 0) - (VAULT_DAYS[v.box] || 0) * DAY; // the copy practised last knows best
+  const mergedVault = mergeBy('id', [loadJsonLS(LS_VAULT_KEY, []), vault], (a, b) => practised(a) > practised(b)).slice(0, 500);
+  let ok = saveJsonLS(LS_VAULT_KEY, mergedVault);
+  const here = new Set(mergedVault.map(v => v.id));
+  saveJsonLS(LS_REMOVED_KEY, [...new Set([...loadJsonLS(LS_REMOVED_KEY, []), ...list(LS_REMOVED_KEY, x => typeof x === 'string')])].filter(id => !here.has(id)));
+
+  if (isObject(data[LS_SETTINGS_KEY])) saveJsonLS(LS_SETTINGS_KEY, { ...loadJsonLS(LS_SETTINGS_KEY, {}), ...data[LS_SETTINGS_KEY] });
+  // Two different themes with the same id both stay
+  const themes = loadJsonLS(LS_MY_THEMES_KEY, {}), renamed = {};
+  for (const [id, theme] of Object.entries(isObject(data[LS_MY_THEMES_KEY]) ? data[LS_MY_THEMES_KEY] : {})) {
+    if (!isObject(theme) || !/^my-/.test(id)) continue;
+    let free = id;
+    for (let n = 2; themes[free] && JSON.stringify(themes[free]) !== JSON.stringify(theme); n++) free = `${id}-${n}`;
+    themes[free] = theme;
+    renamed[id] = free;
+  }
+  saveJsonLS(LS_MY_THEMES_KEY, themes);
+  const rate = data[LS_WINRATE_KEY], newest = r => r?.rows?.[0]?.time || 0;
+  if (isObject(rate) && typeof rate.user === 'string' && Array.isArray(rate.rows) && rate.rows.every(r => isObject(r) && typeof r.opening === 'string')
+    && newest(rate) > newest(loadJsonLS(LS_WINRATE_KEY, null))) saveJsonLS(LS_WINRATE_KEY, rate);
+  if (isObject(data[LS_FRIEND_SETUP_KEY])) saveJsonLS(LS_FRIEND_SETUP_KEY, data[LS_FRIEND_SETUP_KEY]);
+  if (!state.friend && !loadJsonLS(LS_FRIEND_KEY, null) && isObject(data[LS_FRIEND_KEY])) saveJsonLS(LS_FRIEND_KEY, data[LS_FRIEND_KEY]);
+  try {
+    for (const k of BACKUP_TEXT) if (typeof data[k] === 'string' && data[k]) localStorage.setItem(k, k === LS_THEME_KEY ? renamed[data[k]] || data[k] : data[k]);
+  } catch (_) { ok = false; }
+  ok = saveGames(mergedGames) && ok; // last: this one can make room for itself
+  if (ok) location.reload();
+  else showToast('Storage is full, so not everything could be restored.');
+}
+
+// ---- Updates ----
+// The app opens from the copy stored on the device (see sw.js). When a newer one has arrived, load it right away
+// if nothing is going on, else the next time the app is opened.
+function watchForUpdates() {
+  const sw = navigator.serviceWorker;
+  if (!sw) return;
+  let touched = false;
+  for (const ev of ['pointerdown', 'keydown']) window.addEventListener(ev, () => { touched = true; }, { capture: true, once: true });
+  const idle = () => !location.hash && !document.querySelector('.backdrop:not(.hidden), #themeMaker:not(.hidden)')
+    && (!touched || !!state.friend?.online?.outdated || (!state.moves.length && !state.explore.active && !state.friend && document.body.dataset.tab === 'review'));
+  let reloaded = '';
+  try { reloaded = sessionStorage.getItem('kr_updated_to'); } catch (_) {}
+  const check = () => {
+    if (!sw.controller) return;
+    const { port1, port2 } = new MessageChannel();
+    port1.onmessage = ({ data: version }) => {
+      if (version === APP_VERSION || version === reloaded || !idle()) return;
+      try { sessionStorage.setItem('kr_updated_to', version); } catch (_) { return; }
+      location.reload();
+    };
+    sw.controller.postMessage('version', [port2]);
+  };
+  check();
+  sw.addEventListener('controllerchange', check);
+  sw.register('./sw.js').then(reg => {
+    // An app on the Home Screen can stay open for days
+    let last = Date.now();
+    document.addEventListener('visibilitychange', () => {
+      if (document.hidden || Date.now() - last < 36e5) return;
+      last = Date.now();
+      reg.update().catch(() => {});
+    });
+  }).catch(() => {});
+}
+
 window.addEventListener('load', () => {
   const on = (id, ev, fn) => document.getElementById(id).addEventListener(ev, fn);
   on('xPlay', 'click', () => {
@@ -193,49 +304,44 @@ window.addEventListener('load', () => {
   });
   on('xFile', 'change', async e => e.target.files[0] && listGames(splitPgn(await e.target.files[0].text())));
   on('xLichess', 'click', async () => {
-    const user = document.getElementById('xUser').value.trim();
+    const user = document.getElementById('xUser').value.trim(), status = document.getElementById('lichessStatus');
+    if (!user) return document.getElementById('xUser').focus();
+    status.className = 'status';
+    status.textContent = `Looking up "${user}" on Lichess...`;
     try {
-      const r = await fetch(`https://lichess.org/api/games/user/${encodeURIComponent(user)}?max=20&clocks=true`);
-      if (!r.ok) throw 0;
-      try { localStorage.setItem('kr_lichess_user', user); } catch (_) {}
-      listGames(splitPgn(await r.text()));
-    } catch (_) { showToast('Could not get Lichess games.'); }
+      const r = await fetch(`https://lichess.org/api/games/user/${encodeURIComponent(user)}?max=20&clocks=true&perfType=ultraBullet,bullet,blitz,rapid,classical,correspondence`);
+      if (!r.ok) throw r.status;
+      const games = splitPgn(await r.text());
+      status.className = 'status ok';
+      status.textContent = games.length ? `Loaded ${games.length} recent games for ${user}.` : `No standard chess games found for "${user}".`;
+      if (!games.length) return;
+      askWhose(status, 'lichess', user);
+      listGames(games, true);
+    } catch (e) {
+      status.className = 'status error';
+      status.textContent = e === 404 ? `Player "${user}" not found on Lichess.` : 'Could not get Lichess games.';
+    }
   });
   on('xDue', 'click', () => {
     const v = dueVault(loadJsonLS(LS_VAULT_KEY, []))[0];
     v ? startVaultPractice(v) : showToast('Nothing due.');
   });
-  const keys = [LS_GAMES_KEY, LS_VAULT_KEY, LS_SETTINGS_KEY, LS_MY_THEMES_KEY];
   on('btnWinRate', 'click', async e => {
-    const user = document.getElementById('chessComUsername').value.trim();
+    const user = myName('chess');
     if (!user) { setTab('games'); return document.getElementById('chessComUsername').focus(); }
     e.target.disabled = true;
     await fetchChessComGames(user);
     e.target.disabled = false;
     showToast(document.getElementById('fetchStatusMsg').textContent);
   });
-  on('xBackup', 'click', () => {
-    const payload = Object.fromEntries(keys.map(k => [k, loadJsonLS(k, null)]));
-    try { payload.kr_theme = localStorage.getItem(LS_THEME_KEY); payload.kr_pieces = localStorage.getItem(LS_PIECES_KEY); } catch (_) {}
-    const url = URL.createObjectURL(new Blob([JSON.stringify(payload)], { type: 'application/json' }));
-    const a = document.createElement('a');
-    a.href = url;
-    a.download = 'knightreview-backup.json';
-    a.click();
-    setTimeout(() => URL.revokeObjectURL(url), 1000);
-  });
+  on('xBackup', 'click', downloadBackup);
   on('xRestore', 'change', async e => {
-    try {
-      const data = JSON.parse(await e.target.files[0].text(), (k, v) => typeof v === 'string' && k !== 'pgn' ? clean(v) : v);
-      keys.forEach(k => data[k] && saveJsonLS(k, data[k]));
-      if (data.kr_pieces) try { localStorage.setItem(LS_PIECES_KEY, data.kr_pieces); } catch (_) {}
-      if (data.kr_theme) try { localStorage.setItem(LS_THEME_KEY, data.kr_theme); } catch (_) {}
-      location.reload();
-    } catch (_) { showToast('That backup could not be read.'); }
+    const file = e.target.files[0];
+    if (file) await restoreBackup(file);
+    e.target.value = ''; // so the same file can be picked again
   });
   renderStats();
-
-  if ('serviceWorker' in navigator) navigator.serviceWorker.register('./sw.js').catch(() => {});
+  watchForUpdates();
 });
 
 let openingCount = Object.keys(OPENING_BOOK).length;

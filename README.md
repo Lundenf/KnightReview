@@ -17,7 +17,7 @@ Everything needed to host KnightReview on HTTPS and install it on your iPhone, i
 - `friend-online.js` — Play a friend on two devices: inviting, joining, and keeping both boards the same
 - `friend-link.js` — The direct connection between two devices (uses `trystero-0.27.0.js`; `qrcode.js` draws the QR code)
 - `friend-over.js` — The screen at the end of a game with a friend: victory, defeat, or a draw
-- `sw.js` — Service worker (caches app shell & CDN assets including Stockfish; network-first for Chess.com API)
+- `sw.js` — Service worker (keeps a complete copy of one version for offline use, and swaps it only when every file of the next one has arrived; network-first for Chess.com and Lichess)
 - `icon-192.png`, `icon-512.png`, `apple-touch-icon.png`, `icon.svg` — App icons
 
 ## Quick Deploy (30 seconds, free HTTPS)
@@ -36,6 +36,11 @@ Section 7 of `styles.css` holds all three:
 - **Portrait** (iPhone Duo unfolded upright, and regular phones): coach on top, large board, controls and tabs at the bottom
 - **Closed** (iPhone Duo outer display): board, then coach, with controls and tabs in a rail on the right
 - **Wide** (iPhone Duo unfolded sideways, tablets, computers): board on the left half, coach and moves on the right half, nothing on the fold
+
+## Releasing a new version
+Change the version number in all of these together, or people keep the old version or lose themes offline:
+- `VERSION` in `sw.js` and `APP_VERSION` in `app.js`
+- every `?v=` in `index.html`, `theme-maker.html` and `themes.js` (the icon keeps its own)
 
 ## Making a theme
 **In the app:** Settings → Make a theme. Start from an existing theme, change what you like, and tap Save. It checks that everything is readable and previews it live. The theme is stored on that device and included in backups.

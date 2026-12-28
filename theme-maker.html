@@ -4,8 +4,8 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
   <title>KnightReview: Make a theme</title>
-  <link rel="stylesheet" href="styles.css?v=4.22" />
-  <script src="themes.js?v=4.22"></script>
+  <link rel="stylesheet" href="styles.css?v=4.23" />
+  <script src="themes.js?v=4.23"></script>
   <style>
     :root { --board: min(100vw - 56px, 38dvh, 420px) !important; }
     body { flex-direction: column; }
@@ -80,7 +80,20 @@
     const $ = id => document.getElementById(id);
     const inApp = window.parent !== window;
     const slug = name => name.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
-    let theme;
+    let theme, editing = null; // editing: the id of the own theme being changed, or null for a new one
+    // The name with the first free number after it, so that saving never replaces another theme
+    const freeName = name => {
+      const taken = Object.entries(allThemes()).filter(([id]) => id !== editing).map(([, t]) => t.name);
+      let free = name;
+      for (let n = 2; taken.includes(free); n++) free = `${name} ${n}`;
+      return free;
+    };
+    const freeId = name => {
+      const id = 'my-' + (slug(name) || 'theme'), mine = myThemes();
+      let free = id;
+      for (let n = 2; mine[free]; n++) free = `${id}-${n}`;
+      return free;
+    };
 
     const options = (el, list) => { el.innerHTML = ''; for (const id in list) el.add(new Option(list[id].label || list[id].name, id)); };
     options($('font'), FONTS);
@@ -129,12 +142,13 @@
       const found = problems();
       $('checks').innerHTML = found.length ? found.map(p => `<p>${p.msg}</p>`).join('') : '<p class="ok">Everything is easy to read.</p>';
       $('fix').classList.toggle('hidden', !found.some(p => p.key));
-      $('remove').classList.toggle('hidden', !myThemes()['my-' + slug(theme.name)]);
+      $('remove').classList.toggle('hidden', !editing);
     }
 
     function load(id) {
       const from = allThemes()[id], full = fullColors(from);
-      theme = { name: THEMES[id] ? 'My theme' : from.name, font: from.font, corners: from.corners, pieces: from.pieces, glow: !!from.glow, ...(from.ending && { ending: from.ending }), colors: {} };
+      editing = THEMES[id] ? null : id;
+      theme = { name: editing ? from.name : freeName('My theme'), font: from.font, corners: from.corners, pieces: from.pieces, glow: !!from.glow, ...(from.ending && { ending: from.ending }), colors: {} };
       for (const k in CORE_COLORS) $('c-' + k).value = theme.colors[k] = full[k];
       for (const k of ['name', 'font', 'corners', 'pieces']) $(k).value = theme[k];
       $('glow').checked = theme.glow;
@@ -157,8 +171,8 @@
     };
     $('form').addEventListener('submit', e => {
       e.preventDefault();
-      theme.name = $('name').value.trim() || 'My theme';
-      const id = 'my-' + (slug(theme.name) || 'theme');
+      theme.name = freeName($('name').value.trim() || 'My theme');
+      const id = editing || freeId(theme.name);
       try { localStorage.setItem(LS_MY_THEMES_KEY, JSON.stringify({ ...myThemes(), [id]: theme })); }
       catch (_) { $('note').textContent = 'This device would not save the theme.'; return; }
       setPieces(null); // show the theme with the pieces it was made with
@@ -171,9 +185,9 @@
         () => { $('note').textContent = 'Could not copy on this device.'; });
     };
     $('remove').onclick = () => {
-      if (!confirm(`Delete ${theme.name}?`)) return;
       const mine = myThemes();
-      delete mine['my-' + slug(theme.name)];
+      if (!confirm(`Delete ${mine[editing].name}?`)) return;
+      delete mine[editing];
       localStorage.setItem(LS_MY_THEMES_KEY, JSON.stringify(mine));
       leave();
     };

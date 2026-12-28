@@ -381,7 +381,7 @@
         let match = null;
         if (typeof input === 'string') {
           const clean = input.replace(/[+#!?]+/g, '').replace(/0-0-0/g, 'O-O-O').replace(/0-0/g, 'O-O');
-          match = legal.find(m => m.san.replace(/[+#]+/g, '') === clean);
+          match = legal.find(m => m.san.replace(/[+#]+/g, '') === clean) || this._readLoosely(clean, legal);
         } else if (input && input.from && input.to) {
           match = legal.find(m => m.from === input.from && m.to === input.to &&
             (!m.promotion || m.promotion === (input.promotion || 'q')));
@@ -389,6 +389,44 @@
         if (!match) return null;
         this._applyRaw(match);
         return { ...match };
+      }
+
+      // Other ways to write a move: a8Q, exd6e.p., e2e4, Ng1-f3, or Ngf3 when Nf3 is enough. Null unless exactly one move fits.
+      _readLoosely(text, legal) {
+        const m = /^([KQRBN])?([a-h])?([1-8])?[x:-]?([a-h][1-8])(?:[=\/]?([QRBN]))?(?:e\.?p\.?)?$/.exec(text);
+        if (!m) return null;
+        const [, piece, file, rank, to, promotion] = m;
+        const fits = legal.filter(x => x.to === to && x.piece === (piece || 'p').toLowerCase()
+          && (!file || x.from[0] === file) && (!rank || x.from[1] === rank)
+          && (x.promotion || '') === (promotion || '').toLowerCase());
+        return fits.length === 1 ? fits[0] : null;
+      }
+
+      // The moves without {comments}, ; comments, % lines and (variations). An unclosed comment or variation leaves a mark that is no move.
+      static _mainLine(text) {
+        let out = '', depth = 0;
+        for (let i = 0; i < text.length; i++) {
+          const ch = text[i];
+          if (ch === '{') {
+            const end = text.indexOf('}', i);
+            if (end < 0) return out + ' {';
+            i = end; out += ' ';
+          } else if (ch === ';' || (ch === '%' && (i === 0 || text[i - 1] === '\n'))) {
+            const end = text.indexOf('\n', i);
+            if (end < 0) break;
+            i = end; out += ' ';
+          } else if (ch === '(') { depth++; out += ' '; }
+          else if (ch === ')') depth = Math.max(0, depth - 1);
+          else if (!depth) out += ch;
+        }
+        return depth ? out + ' (' : out;
+      }
+
+      static validFen(fen) {
+        const [board, turn = 'w'] = String(fen).trim().split(/\s+/), rows = board.split('/');
+        return rows.length === 8 && /^[wb]$/.test(turn)
+          && rows.every(r => /^[1-8pnbrqk]+$/i.test(r) && [...r].reduce((n, ch) => n + (+ch || 1), 0) === 8)
+          && (board.match(/K/g) || []).length === 1 && (board.match(/k/g) || []).length === 1;
       }
 
       history(opts = {}) {
@@ -402,31 +440,27 @@
       load_pgn(pgn) {
         this._headers = {};
         this.load(this.START_FEN);
+        this.badToken = null; // where reading stopped, if it stopped early
         if (!pgn || typeof pgn !== 'string') return false;
 
-        // Parse headers
-        const headerRe = /\[(\w+)\s+"([^"]*)"\]/g;
-        let hm;
-        while ((hm = headerRe.exec(pgn)) !== null) {
-          this._headers[hm[1]] = hm[2];
+        // Headers: [Name "value"] at the start of a line, before the moves
+        let body = pgn.replace(/^\uFEFF/, '');
+        const headerRe = /^\s*\[(\w+)\s+"((?:\\.|[^"\\])*)"\s*\]/;
+        for (let hm; (hm = headerRe.exec(body)); body = body.slice(hm[0].length)) this._headers[hm[1]] = hm[2].replace(/\\(.)/g, '$1');
+
+        if (this._headers.FEN) {
+          if (!Chess.validFen(this._headers.FEN)) return false;
+          this.load(this._headers.FEN);
         }
 
-        if (this._headers.FEN) this.load(this._headers.FEN);
-        this.badToken = null;
-
-        // Strip headers, comments, clocks, NAGs, variations
-        let body = pgn.replace(/\[[^\]]*\]/g, ' ');
-        body = body.replace(/\{[^}]*\}/g, ' ');
-        body = body.replace(/;[^\n]*/g, ' ');
-        // Remove nested variations safely
-        while (/\([^()]*\)/.test(body)) body = body.replace(/\([^()]*\)/g, ' ');
-        body = body.replace(/\$\d+/g, ' ');
-        body = body.replace(/\d+\.(\.\.)?/g, ' ');
-
-        const tokens = body.trim().split(/\s+/).filter(Boolean);
+        // Leave out comments and variations. Some programs write a promotion as a8(Q)
+        const text = Chess._mainLine(body.replace(/([a-h][18])\(([QRBN])\)/g, '$1=$2'));
+        const tokens = text.replace(/\$\d+/g, ' ').replace(/[\u2013\u2014\u2212]/g, '-').replace(/\u2026/g, '...')
+          .replace(/\d+\s*\.+/g, ' ').trim().split(/\s+/).filter(Boolean);
         let played = 0;
         for (const tok of tokens) {
-          if (/^(1-0|0-1|1\/2-1\/2|\*)$/.test(tok)) break; // result: the game ends here
+          if (/^(1-0|0-1|1\/2(-1\/2)?|\*)$/.test(tok)) break; // result: the game ends here
+          if (/^(\.+|e\.?p\.?|[!?+#=]+)$/.test(tok)) continue; // not a move
           if (!this.move(tok)) { this.badToken = tok; break; }
           played++;
         }
