@@ -3,7 +3,7 @@
 // stored always works offline. The page then loads it (see watchForUpdates in extras.js).
 //
 // For a new version, change VERSION here, APP_VERSION in app.js, and every ?v= in index.html and theme-maker.html.
-const VERSION = '4.26';
+const VERSION = '4.27';
 const CACHE_NAME = 'knightreview-' + VERSION;
 const OUTSIDE = 'knightreview-outside'; // fonts, the graph library and opening names, kept across versions
 const APP_SHELL = [
@@ -25,6 +25,17 @@ const APP_SHELL = [
   './kingdom-castle.png',
   './kingdom-woods.png',
   './kingdom-planks.png',
+  './scene-desktop95.css',
+  './pieces-desktop95.webp',
+  './desktop95-hill.webp',
+  './desktop95-hill-wide.webp',
+  './desktop95-icons.png',
+  './desktop95-buttons.png',
+  './desktop95-shortcuts.png',
+  './desktop95-tray.png',
+  './desktop95-strip.svg',
+  './desktop95-sans.woff2',
+  './desktop95-sans-bold.woff2',
   './chess.js',
   './app.js',
   './engine.js',
@@ -44,7 +55,7 @@ const APP_SHELL = [
   './icon.svg'
 ];
 
-const CDN = ['https://fonts.googleapis.com/css2?family=VT323&family=Jacquard+24&display=swap', 'https://fonts.googleapis.com/css2?family=VT323&display=swap', 'https://fonts.googleapis.com/css2?family=Nunito:wght@400;800&family=Grandstander:wght@800&display=swap', 'https://fonts.googleapis.com/css2?family=Inter:wght@400;600;800&display=swap', 'https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js'];
+const CDN = ['https://fonts.googleapis.com/css2?family=VT323&family=Jacquard+24&display=swap', 'https://fonts.googleapis.com/css2?family=VT323&display=swap', 'https://fonts.googleapis.com/css2?family=Nunito:wght@400;800&family=Grandstander:wght@800&display=swap', 'https://fonts.googleapis.com/css2?family=Inter:wght@400;600;800&display=swap', 'https://fonts.googleapis.com/css2?family=Arimo:wght@400;700&display=swap', 'https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js'];
 
 self.addEventListener('install', (event) => {
   event.waitUntil((async () => {

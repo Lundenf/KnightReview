@@ -63,6 +63,17 @@ const THEMES = {
       dot: '#1a1c3399', arrow: '#c9344a', evalWhite: '#efe3c6', evalBlack: '#3a4470'
     }
   },
+  desktop95: {
+    name: 'Desktop 95', font: 'desktop', corners: 0, pieces: 'desktop', glow: false, scene: 'desktop95',
+    colors: {
+      background: '#c0c0c0', text: '#000000', accent: '#000080', highlight: '#005050',
+      white: '#000000', black: '#000000',
+      boardLight: '#dfdfdf', boardDark: '#008080', lastMove: '#ffff80',
+      good: '#005000', warn: '#5c3a00', bad: '#900000',
+      dim: '#404040', active: '#dfdfdf', line: '#808080', border: '#808080', onAccent: '#ffffff', lastMoveDark: '#d8d800',
+      dot: '#000080a6', arrow: '#e00000', evalWhite: '#ffffff', evalBlack: '#000000', graph: '#000080'
+    }
+  },
   newspaper: {
     name: 'Newspaper', font: 'book', corners: 0, pieces: 'classic', glow: false, ending: 'press',
     colors: {
@@ -102,6 +113,34 @@ const THEMES = {
 //   icons  replace the tab and tool icons (24 x 24 line drawings)     words  replace the coach's comment for a move rating
 //   sounds  replace the sounds. Each is a list of notes: [wave, start pitch, end pitch, when, how long, how loud], in Hz and seconds
 const SCENES = {
+  // The icons are 16 x 16 pixel drawings in 16 colors
+  desktop95: {
+    icons: {
+      'list': '<g stroke="none" shape-rendering="crispEdges" transform="scale(1.5)"><path fill="#000000" d="M2 1h5v1h-5zM1 2h1v1h-1zM7 2h1v1h-1zM1 3h1v1h-1zM7 3h7v1h-7zM1 4h1v1h-1zM13 4h1v1h-1zM1 5h1v1h-1zM13 5h1v1h-1zM1 6h1v1h-1zM13 6h1v1h-1zM1 7h1v1h-1zM13 7h1v1h-1zM1 8h1v1h-1zM5 8h3v1h-3zM13 8h1v1h-1zM1 9h1v1h-1zM6 9h3v1h-3zM13 9h1v1h-1zM1 10h1v1h-1zM5 10h4v1h-4zM13 10h1v1h-1zM1 11h1v1h-1zM4 11h6v1h-6zM13 11h1v1h-1zM1 12h1v1h-1zM13 12h1v1h-1zM1 13h1v1h-1zM13 13h1v1h-1zM1 14h13v1h-13z"/><path fill="#ffff00" d="M2 2h5v1h-5zM2 3h1v1h-1zM4 3h1v1h-1zM6 3h1v1h-1zM3 4h1v1h-1zM5 4h1v1h-1zM7 4h6v1h-6zM2 5h1v1h-1zM4 5h1v1h-1zM6 5h1v1h-1zM8 5h1v1h-1zM10 5h1v1h-1zM12 5h1v1h-1zM3 6h1v1h-1zM5 6h1v1h-1zM7 6h1v1h-1zM9 6h1v1h-1zM11 6h2v1h-2zM2 7h1v1h-1zM4 7h1v1h-1zM6 7h1v1h-1zM8 7h1v1h-1zM10 7h1v1h-1zM12 7h1v1h-1zM3 8h1v1h-1zM9 8h1v1h-1zM11 8h2v1h-2zM2 9h1v1h-1zM4 9h1v1h-1zM10 9h1v1h-1zM12 9h1v1h-1zM3 10h1v1h-1zM9 10h1v1h-1zM11 10h2v1h-2zM2 11h1v1h-1zM10 11h1v1h-1zM12 11h1v1h-1zM3 12h1v1h-1zM5 12h1v1h-1zM7 12h1v1h-1zM9 12h1v1h-1zM11 12h2v1h-2zM2 13h11v1h-11z"/><path fill="#ffffff" d="M3 3h1v1h-1zM5 3h1v1h-1zM2 4h1v1h-1zM4 4h1v1h-1zM6 4h1v1h-1zM3 5h1v1h-1zM5 5h1v1h-1zM7 5h1v1h-1zM9 5h1v1h-1zM11 5h1v1h-1zM2 6h1v1h-1zM4 6h1v1h-1zM6 6h1v1h-1zM8 6h1v1h-1zM10 6h1v1h-1zM3 7h1v1h-1zM5 7h1v1h-1zM7 7h1v1h-1zM9 7h1v1h-1zM11 7h1v1h-1zM2 8h1v1h-1zM4 8h1v1h-1zM8 8h1v1h-1zM10 8h1v1h-1zM3 9h1v1h-1zM5 9h1v1h-1zM9 9h1v1h-1zM11 9h1v1h-1zM2 10h1v1h-1zM4 10h1v1h-1zM10 10h1v1h-1zM3 11h1v1h-1zM11 11h1v1h-1zM2 12h1v1h-1zM4 12h1v1h-1zM6 12h1v1h-1zM8 12h1v1h-1zM10 12h1v1h-1z"/></g>',
+      'sparkles': '<g stroke="none" shape-rendering="crispEdges" transform="scale(1.5)"><path fill="#000000" d="M0 0h11v1h-11zM0 1h1v1h-1zM10 1h1v1h-1zM0 2h1v1h-1zM10 2h1v1h-1zM0 3h1v1h-1zM6 3h5v1h-5zM0 4h1v1h-1zM5 4h1v1h-1zM10 4h2v1h-2zM0 5h1v1h-1zM4 5h1v1h-1zM11 5h2v1h-2zM0 6h1v1h-1zM4 6h1v1h-1zM12 6h1v1h-1zM0 7h1v1h-1zM4 7h1v1h-1zM11 7h2v1h-2zM0 8h1v1h-1zM4 8h1v1h-1zM11 8h2v1h-2zM0 9h1v1h-1zM5 9h1v1h-1zM11 9h1v1h-1zM0 10h1v1h-1zM6 10h7v1h-7zM0 11h8v1h-8zM10 11h1v1h-1zM13 11h1v1h-1zM11 12h1v1h-1zM14 12h1v1h-1zM12 13h1v1h-1zM15 13h1v1h-1zM13 14h2v1h-2z"/><path fill="#ffffff" d="M1 1h2v1h-2zM5 1h2v1h-2zM9 1h1v1h-1zM1 2h2v1h-2zM5 2h2v1h-2zM9 2h1v1h-1zM3 3h3v1h-3zM3 4h2v1h-2zM1 5h2v1h-2zM7 5h1v1h-1zM1 6h2v1h-2zM6 6h1v1h-1zM3 7h1v1h-1zM3 8h1v1h-1zM1 9h2v1h-2zM1 10h2v1h-2zM5 10h1v1h-1z"/><path fill="#000080" d="M3 1h2v1h-2zM7 1h2v1h-2zM3 2h2v1h-2zM7 2h2v1h-2zM1 3h2v1h-2zM1 4h2v1h-2zM3 5h1v1h-1zM3 6h1v1h-1zM1 7h2v1h-2zM1 8h2v1h-2zM3 9h2v1h-2zM3 10h2v1h-2z"/><path fill="#00ffff" d="M6 4h4v1h-4zM5 5h2v1h-2zM8 5h3v1h-3zM5 6h1v1h-1zM7 6h5v1h-5zM5 7h6v1h-6zM5 8h6v1h-6zM6 9h5v1h-5z"/><path fill="#ffff00" d="M11 11h2v1h-2zM12 12h2v1h-2zM13 13h2v1h-2z"/></g>',
+      'target': '<g stroke="none" shape-rendering="crispEdges" transform="scale(1.5)"><path fill="#000000" d="M5 0h5v1h-5zM3 1h2v1h-2zM10 1h2v1h-2zM2 2h1v1h-1zM12 2h1v1h-1zM1 3h1v1h-1zM13 3h1v1h-1zM1 4h1v1h-1zM13 4h1v1h-1zM0 5h1v1h-1zM14 5h1v1h-1zM0 6h1v1h-1zM14 6h1v1h-1zM0 7h1v1h-1zM7 7h1v1h-1zM14 7h1v1h-1zM0 8h1v1h-1zM8 8h1v1h-1zM14 8h1v1h-1zM0 9h1v1h-1zM9 9h1v1h-1zM14 9h1v1h-1zM1 10h1v1h-1zM10 10h1v1h-1zM13 10h1v1h-1zM1 11h1v1h-1zM11 11h1v1h-1zM13 11h1v1h-1zM2 12h1v1h-1zM12 12h4v1h-4zM3 13h2v1h-2zM10 13h3v1h-3zM15 13h1v1h-1zM5 14h5v1h-5zM12 14h1v1h-1zM15 14h1v1h-1zM12 15h4v1h-4z"/><path fill="#ff0000" d="M5 1h5v1h-5zM3 2h9v1h-9zM2 3h3v1h-3zM10 3h3v1h-3zM2 4h2v1h-2zM11 4h2v1h-2zM1 5h2v1h-2zM6 5h3v1h-3zM12 5h2v1h-2zM1 6h2v1h-2zM5 6h5v1h-5zM12 6h2v1h-2zM1 7h2v1h-2zM5 7h2v1h-2zM8 7h2v1h-2zM12 7h2v1h-2zM1 8h2v1h-2zM5 8h3v1h-3zM9 8h1v1h-1zM12 8h2v1h-2zM1 9h2v1h-2zM6 9h3v1h-3zM12 9h2v1h-2zM2 10h2v1h-2zM11 10h2v1h-2zM2 11h3v1h-3zM10 11h1v1h-1zM12 11h1v1h-1zM3 12h9v1h-9zM5 13h5v1h-5z"/><path fill="#ffffff" d="M5 3h5v1h-5zM4 4h7v1h-7zM3 5h3v1h-3zM9 5h3v1h-3zM3 6h2v1h-2zM10 6h2v1h-2zM3 7h2v1h-2zM10 7h2v1h-2zM3 8h2v1h-2zM10 8h2v1h-2zM3 9h3v1h-3zM10 9h2v1h-2zM4 10h6v1h-6zM5 11h5v1h-5z"/><path fill="#ffff00" d="M13 13h2v1h-2zM13 14h2v1h-2z"/></g>',
+      'bar-chart-3': '<g stroke="none" shape-rendering="crispEdges" transform="scale(1.5)"><path fill="#000000" d="M0 0h15v1h-15zM0 1h1v1h-1zM14 1h1v1h-1zM0 2h15v1h-15zM0 3h1v1h-1zM14 3h1v1h-1zM0 4h1v1h-1zM11 4h1v1h-1zM14 4h1v1h-1zM0 5h1v1h-1zM11 5h1v1h-1zM14 5h1v1h-1zM0 6h1v1h-1zM7 6h1v1h-1zM11 6h1v1h-1zM14 6h1v1h-1zM0 7h1v1h-1zM7 7h1v1h-1zM11 7h1v1h-1zM14 7h1v1h-1zM0 8h1v1h-1zM4 8h1v1h-1zM7 8h1v1h-1zM11 8h1v1h-1zM14 8h1v1h-1zM0 9h1v1h-1zM4 9h1v1h-1zM7 9h1v1h-1zM11 9h1v1h-1zM14 9h1v1h-1zM0 10h1v1h-1zM4 10h1v1h-1zM7 10h1v1h-1zM11 10h1v1h-1zM14 10h1v1h-1zM0 11h1v1h-1zM4 11h1v1h-1zM7 11h1v1h-1zM11 11h1v1h-1zM14 11h1v1h-1zM0 12h1v1h-1zM2 12h11v1h-11zM14 12h1v1h-1zM0 13h1v1h-1zM14 13h1v1h-1zM0 14h15v1h-15z"/><path fill="#000080" d="M1 1h11v1h-11z"/><path fill="#c0c0c0" d="M12 1h2v1h-2z"/><path fill="#ffffff" d="M1 3h13v1h-13zM1 4h8v1h-8zM12 4h2v1h-2zM1 5h8v1h-8zM12 5h2v1h-2zM1 6h4v1h-4zM8 6h1v1h-1zM12 6h2v1h-2zM1 7h4v1h-4zM8 7h1v1h-1zM12 7h2v1h-2zM1 8h1v1h-1zM8 8h1v1h-1zM12 8h2v1h-2zM1 9h1v1h-1zM8 9h1v1h-1zM12 9h2v1h-2zM1 10h1v1h-1zM8 10h1v1h-1zM12 10h2v1h-2zM1 11h1v1h-1zM8 11h1v1h-1zM12 11h2v1h-2zM1 12h1v1h-1zM13 12h1v1h-1zM1 13h13v1h-13z"/><path fill="#ff0000" d="M9 4h2v1h-2zM9 5h2v1h-2zM9 6h2v1h-2zM9 7h2v1h-2zM9 8h2v1h-2zM9 9h2v1h-2zM9 10h2v1h-2zM9 11h2v1h-2z"/><path fill="#ffff00" d="M5 6h2v1h-2zM5 7h2v1h-2zM5 8h2v1h-2zM5 9h2v1h-2zM5 10h2v1h-2zM5 11h2v1h-2z"/><path fill="#0000ff" d="M2 8h2v1h-2zM2 9h2v1h-2zM2 10h2v1h-2zM2 11h2v1h-2z"/></g>',
+      'lightbulb': '<g stroke="none" shape-rendering="crispEdges" transform="scale(1.5)"><path fill="#000000" d="M5 0h5v1h-5zM3 1h2v1h-2zM10 1h2v1h-2zM2 2h1v1h-1zM12 2h1v1h-1zM2 3h1v1h-1zM12 3h1v1h-1zM1 4h1v1h-1zM13 4h1v1h-1zM1 5h1v1h-1zM13 5h1v1h-1zM1 6h1v1h-1zM13 6h1v1h-1zM2 7h1v1h-1zM12 7h1v1h-1zM2 8h1v1h-1zM12 8h1v1h-1zM3 9h1v1h-1zM11 9h1v1h-1zM4 10h1v1h-1zM10 10h1v1h-1zM4 11h1v1h-1zM10 11h1v1h-1zM4 12h1v1h-1zM10 12h1v1h-1zM4 13h1v1h-1zM10 13h1v1h-1zM5 14h1v1h-1zM9 14h1v1h-1zM6 15h3v1h-3z"/><path fill="#ffff00" d="M5 1h5v1h-5zM3 2h4v1h-4zM8 2h4v1h-4zM3 3h3v1h-3zM8 3h4v1h-4zM2 4h3v1h-3zM7 4h6v1h-6zM2 5h3v1h-3zM6 5h7v1h-7zM2 6h11v1h-11zM3 7h9v1h-9zM3 8h9v1h-9zM4 9h7v1h-7zM5 10h5v1h-5z"/><path fill="#ffffff" d="M7 2h1v1h-1zM6 3h2v1h-2zM5 4h2v1h-2zM5 5h1v1h-1z"/><path fill="#c0c0c0" d="M5 11h3v1h-3zM5 13h3v1h-3z"/><path fill="#808080" d="M8 11h2v1h-2zM5 12h5v1h-5zM8 13h2v1h-2zM6 14h3v1h-3z"/></g>',
+      'repeat': '<g stroke="none" shape-rendering="crispEdges" transform="scale(1.5)"><path fill="#000000" d="M11 1h1v1h-1zM11 2h2v1h-2zM2 3h12v1h-12zM2 4h13v1h-13zM2 5h2v1h-2zM11 5h3v1h-3zM2 6h2v1h-2zM11 6h2v1h-2zM2 7h2v1h-2zM11 7h1v1h-1zM4 8h1v1h-1zM12 8h2v1h-2zM3 9h2v1h-2zM12 9h2v1h-2zM2 10h3v1h-3zM12 10h2v1h-2zM1 11h13v1h-13zM2 12h12v1h-12zM3 13h2v1h-2zM4 14h1v1h-1z"/></g>',
+      'arrow-left': '<g stroke="none" shape-rendering="crispEdges" transform="scale(1.5)"><path fill="#000000" d="M7 3h2v1h-2zM6 4h3v1h-3zM5 5h4v1h-4zM4 6h11v1h-11zM3 7h12v1h-12zM2 8h13v1h-13zM3 9h12v1h-12zM4 10h11v1h-11zM5 11h4v1h-4zM6 12h3v1h-3zM7 13h2v1h-2z"/></g>',
+      'arrow-right': '<g stroke="none" shape-rendering="crispEdges" transform="scale(1.5)"><path fill="#000000" d="M7 3h2v1h-2zM7 4h3v1h-3zM7 5h4v1h-4zM1 6h11v1h-11zM1 7h12v1h-12zM1 8h13v1h-13zM1 9h12v1h-12zM1 10h11v1h-11zM7 11h4v1h-4zM7 12h3v1h-3zM7 13h2v1h-2z"/></g>',
+      'ellipsis': '<g stroke="none" shape-rendering="crispEdges" transform="scale(1.5)"><path fill="#000000" d="M0 0h16v1h-16zM0 1h1v1h-1zM15 1h1v1h-1zM0 2h1v1h-1zM15 2h1v1h-1zM0 3h1v1h-1zM15 3h1v1h-1zM0 4h1v1h-1zM15 4h1v1h-1zM0 5h1v1h-1zM5 5h1v1h-1zM15 5h1v1h-1zM0 6h1v1h-1zM15 6h1v1h-1zM0 7h1v1h-1zM15 7h1v1h-1zM0 8h1v1h-1zM15 8h1v1h-1zM0 9h1v1h-1zM15 9h1v1h-1zM0 10h1v1h-1zM15 10h1v1h-1zM0 11h1v1h-1zM15 11h1v1h-1zM0 12h1v1h-1zM15 12h1v1h-1zM0 13h1v1h-1zM3 13h10v1h-10zM15 13h1v1h-1zM0 14h1v1h-1zM15 14h1v1h-1zM0 15h16v1h-16z"/><path fill="#008080" d="M1 1h7v1h-7zM1 2h5v1h-5zM7 2h1v1h-1zM1 3h4v1h-4zM1 4h3v1h-3zM1 5h2v1h-2zM1 6h1v1h-1zM13 8h2v1h-2zM13 9h2v1h-2zM13 10h2v1h-2zM13 11h2v1h-2zM13 12h2v1h-2zM13 13h2v1h-2zM14 14h1v1h-1z"/><path fill="#000080" d="M8 1h7v1h-7zM9 2h6v1h-6zM10 3h5v1h-5zM11 4h4v1h-4zM12 5h3v1h-3zM12 6h3v1h-3zM13 7h2v1h-2zM1 9h1v1h-1zM4 9h2v1h-2zM1 10h4v1h-4zM1 11h3v1h-3zM1 12h2v1h-2zM1 13h2v1h-2zM1 14h1v1h-1z"/><path fill="#ffffff" d="M6 2h1v1h-1zM8 2h1v1h-1zM5 3h5v1h-5zM4 4h7v1h-7zM3 5h2v1h-2zM6 5h4v1h-4zM11 5h1v1h-1zM2 6h8v1h-8zM11 6h1v1h-1zM1 7h10v1h-10zM12 7h1v1h-1zM1 8h10v1h-10zM12 8h1v1h-1zM2 9h2v1h-2zM6 9h5v1h-5zM12 9h1v1h-1zM5 10h6v1h-6zM12 10h1v1h-1zM4 11h7v1h-7zM12 11h1v1h-1zM3 12h10v1h-10zM2 14h12v1h-12z"/><path fill="#c0c0c0" d="M10 5h1v1h-1zM10 6h1v1h-1zM11 7h1v1h-1zM11 8h1v1h-1zM11 9h1v1h-1zM11 10h1v1h-1zM11 11h1v1h-1z"/></g>'
+    },
+    words: {
+      brilliant: move => `${move} is brilliant! Saved to your permanent files.`,
+      great: move => `${move} was the only good option in the menu. You found it!`,
+      mistake: () => 'This move performed an illegal operation. Try finding a stronger one!',
+      miss: (move, best) => `You have an unread message. ${best ? `It says ${best} would have won a strong advantage.` : 'It says there was a much stronger move.'}`,
+      blunder: (move, best) => `This position has stopped responding. ${best ? `${best} kept it running.` : ''}`
+    },
+    sounds: {
+      move: [['square', 1100, 900, 0, .018, .05], ['triangle', 300, 180, 0, .04, .16]],
+      capture: [['square', 900, 700, 0, .02, .06], ['square', 600, 420, .035, .03, .06], ['triangle', 220, 110, .03, .07, .18]],
+      check: [['triangle', 880, 880, 0, .5, .14], ['sine', 1320, 1320, 0, .35, .07]],
+      brilliant: [['triangle', 392, 392, 0, .5, .09], ['triangle', 523, 523, .14, .5, .09], ['triangle', 659, 659, .28, .5, .09], ['triangle', 988, 988, .42, .9, .1], ['sine', 262, 262, .42, .9, .1]],
+      error: [['triangle', 330, 330, 0, .35, .14], ['triangle', 247, 247, 0, .45, .14], ['sine', 124, 124, 0, .4, .12]]
+    }
+  },
   snow: {
     icons: {
       'list': '<path d="M3 8h18v4H3zM5 12v9h14v-9M12 8v13M12 8C9 8 6.500 7 6.500 5S10 2.500 12 8c2-5.500 5.500-5 5.500-3S15 8 12 8"/>',
@@ -160,6 +199,7 @@ const FONTS = {
   rounded: { label: 'Rounded', css: 'Nunito, system-ui, sans-serif', web: 'Nunito:wght@400;800', size: 15, tiny: 10, bold: 800 },
   storybook: { label: 'Storybook', css: 'Nunito, system-ui, sans-serif', head: 'Grandstander, Nunito, sans-serif', web: 'Nunito:wght@400;800&family=Grandstander:wght@800', size: 15, tiny: 10, bold: 800 },
   quest: { label: 'Quest', css: 'VT323, monospace', head: "'Jacquard 24', VT323, monospace", web: 'VT323&family=Jacquard+24', size: 19, tiny: 14, bold: 400 },
+  desktop: { label: 'Desktop', css: "'Desktop Sans', 'Desktop Sans More', Arimo, Arial, sans-serif", web: 'Arimo:wght@400;700', size: 14.667, tiny: 11, bold: 700 },
   book: { label: 'Book', css: 'Georgia, serif', size: 14, tiny: 10, bold: 700 }
 };
 
@@ -276,6 +316,7 @@ const PIECE_SETS = {
   },
   toys: { label: 'Painted toys', dark: '#1d5140', image: 'pieces-toys.webp' },
   court: { label: 'Royal court', dark: '#454f7c', image: 'pieces-kingdom.webp', size: '99%', lift: '0%' },
+  desktop: { label: 'Desktop', dark: '#383838', image: 'pieces-desktop95.webp', size: '94%', lift: '0%' },
   circuit: {
     label: 'Light circuit', weight: [1.9, 1], solid: true, colors: { white: '#ff9d2e', black: '#35e6ff', arrow: '#ffffff' },
     p: [
@@ -538,7 +579,7 @@ function applyTheme(theme = allThemes()[currentThemeId()], pieces = arguments.le
   document.documentElement.dataset.scene = scene;
   document.documentElement.dataset.ending = ENDINGS.includes(theme.ending) ? theme.ending : '';
   if (scene && !document.getElementById('scene-' + scene)) {
-    document.head.insertAdjacentHTML('beforeend', `<link id="scene-${scene}" rel="stylesheet" href="scene-${scene}.css?v=4.26" blocking="render">`);
+    document.head.insertAdjacentHTML('beforeend', `<link id="scene-${scene}" rel="stylesheet" href="scene-${scene}.css?v=4.27" blocking="render">`);
   }
   document.dispatchEvent(new Event('themechange')); // the app redraws its board and graphs
 }
