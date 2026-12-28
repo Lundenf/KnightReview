@@ -262,6 +262,49 @@ body:not([data-tab=stats]) #tab-stats { display: none; }
   .backdrop { padding: max(16px, var(--top)) 16px max(16px, env(safe-area-inset-bottom)); }
   .modal > .row-between:first-child { position: sticky; top: -16px; z-index: 1; flex: none; margin: -16px -16px -6px; padding: 14px 16px 8px; background: inherit; }
 }
+/* Upright on a big screen, the coach's box is as low as it can be, so the board is bigger. Settings has two shapes for it:
+   side (the comment on the left, the engine lines on the right) and clock (to the left of the clock, on an unfolded iPhone Duo).
+   Games with a friend keep the full box, for their buttons. An engine line is 24px, and lines that don't fit are left out whole. */
+#coachBoxSetting { display: none; }
+@media (orientation: portrait) and (min-height: 741px) and (min-width: 560px) {
+  html.clock-room #coachBoxSetting { display: flex; }
+  html[data-coach]:not(.playing) .coach .line button { min-height: 24px; }
+  html[data-coach]:not(.playing) .coach .line:not(:has([data-ex-idx])) > div { height: 24px; overflow: hidden; }
+  html[data-coach]:not(.playing) .coach .line:has([data-ex-idx]) > div { max-height: 48px; overflow-y: auto; }
+  html[data-coach]:not(.playing) #coachMotifs { height: 1.55em; overflow: hidden; row-gap: 8px; } /* one row of tags */
+  html[data-coach]:not(.playing) :is(#coachHeadline, #coachEvalChip) { white-space: nowrap; }
+
+  html[data-coach=side]:not(.playing) { --coach-h: calc(64px + var(--fs) * 2); --rows: 3; }
+  html[data-coach=side][data-lines="2"]:not(.playing) { --more: 0px; }
+  html[data-coach=side][data-lines="3"]:not(.playing) { --more: 10px; --rows: 4; }
+  html[data-coach=side]:not(.playing) .coach { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 54%); grid-template-rows: auto 1fr; gap: 0 16px; }
+  html[data-coach=side]:not(.playing) .coach-head { grid-area: 1 / 1; gap: 2px 8px; }
+  html[data-coach=side]:not(.playing) #coachText { grid-area: 2 / 1; margin-top: 2px; line-height: max(18px, 1em); }
+  html[data-coach=side]:not(.playing) #coachEvalChip { font-size: 1em; }
+  html[data-coach=side]:not(.playing) #coachMotifs { order: 2; width: 100%; }
+  html[data-coach=side]:not(.playing) .coach .analysis { grid-area: 1 / 2 / 3 / 3; align-self: start; gap: 1px; line-height: 1; }
+  html[data-coach=side]:not(.playing) .coach .lines { grid-area: 1 / 2 / 3 / 3; display: grid; grid-template-columns: max-content minmax(0, 1fr); align-content: start; gap: 0; max-height: calc(var(--rows) * 24px); overflow: hidden; padding: 0; border: 0; }
+  html[data-coach=side]:not(.playing) .coach .analysis:not(.hidden) ~ .lines { margin-top: 27px; max-height: calc(var(--rows) * 24px - 24px); }
+  html[data-coach=side]:not(.playing) .coach .lines.hidden { display: none !important; }
+  html[data-coach=side]:not(.playing) .coach .line { grid-column: 1 / -1; grid-template-columns: subgrid; column-gap: 8px; }
+  html[data-coach=side]:not(.playing) .coach .line button { padding: 0 4px; }
+  html[data-coach=side]:not(.playing) .coach :is(.lines, .analysis) { margin-left: 14px; }
+  html[data-coach=side]:not(.playing) .coach:has(> .lines:not(.hidden), > .analysis:not(.hidden))::before { content: ''; grid-area: 1 / 2 / 3 / 3; justify-self: start; width: var(--split, 1px); background: var(--line); }
+  /* Nothing for the right half: the comment gets the full width */
+  html[data-coach=side]:not(.playing) .coach:not(:has(> .lines:not(.hidden), > .analysis:not(.hidden))) :is(.coach-head, #coachText) { grid-column: 1 / -1; }
+
+  html[data-coach=clock]:not(.playing) { --coach-h: 62px; --up: 50px; }
+  html[data-coach=clock][data-lines="2"]:not(.playing) { --more: 0px; }
+  html[data-coach=clock][data-lines="3"]:not(.playing) { --more: 24px; }
+  html[data-coach=clock]:not(.playing) .coach { width: 512px; height: calc(var(--coach-h) + var(--more) + var(--up)); margin-top: calc(0px - var(--up)); gap: 3px; }
+  html[data-coach=clock]:not(.playing) .coach-head { flex-wrap: nowrap; }
+  html[data-coach=clock]:not(.playing) #coachMotifs { flex: 1; min-width: 0; }
+  html[data-coach=clock]:not(.playing) .coach .analysis .row-between { display: none; } /* only the progress bar fits */
+  /* A second column holds the lines that don't fit, out of sight */
+  html[data-coach=clock]:not(.playing) .coach .lines { flex: 1 1 0; min-height: 0; flex-flow: column wrap; align-content: flex-start; overflow: hidden; }
+  html[data-coach=clock]:not(.playing) .coach .line { width: 100%; }
+}
+
 /* Phones: the board is as wide as the screen. The coach is as tall as its longest text (--coach-text, which grows with the font),
    and the graph fills the height that is left, so nothing is empty and nothing is cut in half. */
 @media (orientation: portrait) and (min-height: 741px) and (max-width: 559px) {

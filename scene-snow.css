@@ -69,6 +69,11 @@
 @media (orientation: portrait) and (min-height: 741px) and (min-width: 560px) {
   [data-scene=snow] { --coach-h: 134px; }
   [data-scene=snow] .coach .line button { min-height: 24px; }
+  /* The two lower shapes of the coach's box (see styles.css) */
+  [data-scene=snow][data-coach=side]:not(.playing) { --coach-h: 112px; }
+  [data-scene=snow][data-coach=side]:not(.playing) .coach { padding-block: 10px 8px; }
+  [data-scene=snow][data-coach=clock]:not(.playing) { --coach-h: 76px; }
+  [data-scene=snow][data-coach=clock]:not(.playing) .coach { --up: 46px; margin-top: -52px; padding-block: 7px 5px; gap: 1px; }
 }
 /* Closed and wide: the side rail is packed snow */
 @media (orientation: landscape), (max-height: 740px) {

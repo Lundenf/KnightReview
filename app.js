@@ -1,4 +1,4 @@
-const APP_VERSION = '4.23';
+const APP_VERSION = '4.24';
     // =========================================================================
     // 2. CLASSIFICATION METADATA & MINI OPENING BOOK
     // =========================================================================
@@ -220,6 +220,7 @@ const APP_VERSION = '4.23';
         showCoords: true,
         showLines: true,
         numLines: 1,
+        coachBox: 'side', // or 'clock' (see placeCoach)
         muted: false
       },
       friend: null,    // the game with a friend being played right now (see friend.js)
@@ -1160,7 +1161,18 @@ const APP_VERSION = '4.23';
       // The coach's box grows with the number of engine lines (see --more in styles.css)
       if (s.showLines && s.numLines > 1) document.documentElement.dataset.lines = Math.min(3, s.numLines);
       else delete document.documentElement.dataset.lines;
+      document.querySelectorAll('#coachBoxButtons [data-coach-box]').forEach(btn => {
+        btn.classList.toggle('active', btn.dataset.coachBox === (s.coachBox === 'clock' ? 'clock' : 'side'));
+      });
+      placeCoach();
       renderEngineLines();
+    }
+
+    // Upright on a big screen, the coach's box is either split in two (side) or moved up next to the clock (clock).
+    // Also called by checkClock in index.html, because only some screens have room next to the clock.
+    function placeCoach() {
+      const d = document.documentElement;
+      d.dataset.coach = state.settings.coachBox === 'clock' && d.classList.contains('clock-room') ? 'clock' : 'side';
     }
 
     // =========================================================================
@@ -1399,6 +1411,8 @@ const APP_VERSION = '4.23';
         });
         box.innerHTML = markup;
         box.classList.remove('hidden');
+        const current = box.querySelector('[data-ex-idx].active');
+        if (current) current.parentElement.scrollTop = current.offsetTop - current.parentElement.offsetTop; // a long line scrolls in the coach's box
         box.querySelectorAll('[data-ex-idx]').forEach(btn => {
           btn.addEventListener('click', () => {
             const targetIdx = parseInt(btn.dataset.exIdx, 10);
@@ -2478,6 +2492,14 @@ const APP_VERSION = '4.23';
           saveJsonLS(LS_SETTINGS_KEY, state.settings);
           applySettings();
           showToast(`Showing up to ${state.settings.numLines} engine line${state.settings.numLines === 1 ? '' : 's'}`);
+        });
+      });
+
+      document.querySelectorAll('#coachBoxButtons [data-coach-box]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          state.settings.coachBox = btn.dataset.coachBox;
+          saveJsonLS(LS_SETTINGS_KEY, state.settings);
+          applySettings();
         });
       });
 
