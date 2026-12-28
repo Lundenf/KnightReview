@@ -357,14 +357,8 @@
   <div id="settingsModal" class="backdrop hidden" role="dialog" aria-modal="true" aria-label="Settings">
     <div class="modal">
       <div class="row-between"><h1>Settings</h1><button type="button" id="btnCloseSettings" class="btn">Done</button></div>
-      <div>
-        <h2>Theme</h2>
-        <div class="field-row" id="themeList"></div>
-      </div>
-      <div>
-        <h2>Pieces</h2>
-        <div class="field-row" id="pieceList"></div>
-      </div>
+      <label class="row-between setting">Theme <span class="picker"><select id="themeList"></select></span></label>
+      <label class="row-between setting">Pieces <span class="picker"><select id="pieceList"></select></span></label>
       <button type="button" id="btnMakeTheme" class="btn">Make a theme</button>
       <div id="boardColors">
         <h2>Board color</h2>
