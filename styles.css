@@ -17,6 +17,8 @@ svg { display: block; }
 button { padding: 0; border: 0; background: none; color: inherit; cursor: pointer; touch-action: manipulation; }
 :focus-visible { outline: 2px solid var(--cool); outline-offset: 2px; }
 .hidden { display: none !important; }
+.mouse-word { display: none; }
+@media (pointer: fine) { .mouse-word { display: inline; } .touch-word { display: none; } }
 .dim { color: var(--dim); }
 .row-between { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
 
@@ -400,8 +402,39 @@ body:not([data-tab=stats]) #tab-stats { display: none; }
   .tools .prev { flex: 2; order: 0; margin: 0; } .tools .next { flex: 3; order: 0; }
   #btnMore { order: 1; }
   /* As tall as its fullest text, so the move list stays put while you step through a game */
-  .coach:has(.lines:not(.hidden)) { min-height: calc(var(--fs) * 3 + 138px); }
-  .move-cell { min-height: 38px; }
+  .coach:has(.lines:not(.hidden)) { min-height: calc(var(--text-size) * 3 + 138px); }
+  /* Text: never under 16px here (the book font is 14 on phones) */
+  :root { --text-size: max(var(--fs), 16px); --row: 38px; }
+  body, button, input[type=text], textarea, select { font-size: var(--text-size); }
+  .coord-rank, .coord-file { font-size: max(var(--tiny), 12px); }
+  /* The move list shows whole rows only: its height is a number of rows, and scrolling stops at a row */
+  .moves { container-type: size; }
+  .opening { flex: none; height: calc(var(--text-size) * 1.3); }
+  .move-row { height: var(--row); }
+  .move-cell { min-height: 0; height: var(--row); }
+  body[data-list=moves] .list-scroll { max-height: round(down, 100cqh - 52px - var(--text-size) * 1.3, var(--row)); }
+  /* The rating comes right after the move, and clock times at the end */
+  .move-cell > span:first-child { min-width: 4.4em; }
+  .move-cell .sym { margin-left: 0; }
+  .move-cell small { order: 1; margin-left: auto; }
+  /* Scrollbars stand outside the column, so text lines up with the tabs and controls with or without one */
+  :root { --side: min(var(--side-max), 100vw - 2 * var(--pad) - var(--gap) - 30px - var(--board)); }
+  body[data-tab=review] .col-side { overflow: visible; }
+  .list-scroll { margin-right: -13px; overflow-x: hidden; }
+  #movesTable, #keyMomentsFilters { width: 100cqw; }
+  body:not([data-tab=review]) .col-side { margin-right: -14px; overflow-x: hidden; }
+  .page { width: min(100%, var(--side)); padding-bottom: 16px; }
+  /* Long pages fade out above the controls */
+  body:not([data-tab=review]) .col-side, #keyMomentsList { mask-image: linear-gradient(#000 calc(100% - 26px), transparent calc(100% - 4px)); }
+  /* Key moments: the filters stay put above their list */
+  body[data-list=key] .list-scroll { overflow: hidden; }
+  #keyMoments { height: 100%; }
+  #keyMomentsList { flex: 1; min-height: 0; padding-bottom: 20px; overflow: hidden auto; }
+  #keyMomentsList > * { flex: none; width: 100cqw; }
+  .break-row { padding: 5px 0; border-bottom: 1px solid var(--line); }
+  .tiles b { white-space: nowrap; }
+  .modal:not(.menu) .btn { min-height: 40px; }
+  .promo-btn { width: max(60px, var(--board) / 9); height: max(60px, var(--board) / 9); }
   /* Settings uses the width, and its title and Done stay in view when it has to scroll */
   .modal:not(.menu) { max-width: 580px; padding: 20px 24px; }
   .modal > .row-between:first-child { position: sticky; top: -20px; z-index: 1; flex: none; margin: -20px -24px -6px; padding: 18px 24px 10px; background: inherit; }
@@ -410,15 +443,59 @@ body:not([data-tab=stats]) #tab-stats { display: none; }
 }
 @media (orientation: landscape) and (min-width: 760px) and (max-width: 1099px) and (min-height: 541px) and (pointer: fine) {
   .tabs svg { width: 18px; height: 18px; }
+  .tabs { gap: 2px; }
+  .tabs button { flex: 1 1 auto; padding: 0 5px; } /* as wide as its word */
+  .tiles b { font-size: 1.1em; }
+  .line { grid-template-columns: minmax(min(12.5ch, 5.9em), max-content) minmax(0, 1fr); }
+  #keyMomentsFilters { gap: 3px; } #keyMomentsFilters .pill { min-height: 32px; padding: 0 5px; font-size: .8em; } /* one row */
+  .move-row { grid-template-columns: 30px minmax(0, 1fr) minmax(0, 1fr); }
+  .move-cell { padding: 0 8px; gap: 6px; }
+}
+/* In a narrow column the coach's text and its longest line take two rows each */
+@media (orientation: landscape) and (min-width: 760px) and (max-width: 1099px) and (min-height: 660px) and (pointer: fine) {
+  .coach:has(.lines:not(.hidden)) { min-height: calc(var(--text-size) * 4.3 + 165px); }
 }
 /* Big monitors: larger text to match the larger board */
 @media (orientation: landscape) and (min-width: 1700px) and (min-height: 1100px) and (pointer: fine) {
-  :root { --side-max: 780px; --graph-h: 170px; --graph-max: 240px; }
-  body, button, input, select, textarea { font-size: calc(var(--fs) * 1.25); }
-  .coach:has(.lines:not(.hidden)) { min-height: calc(var(--fs) * 3.75 + 150px); }
+  :root { --side-max: 780px; --graph-h: 170px; --graph-max: 240px; --text-size: calc(max(var(--fs), 16px) * 1.25); --row: 44px; }
+  .coach:has(.lines:not(.hidden)) { min-height: calc(var(--text-size) * 3 + 150px); }
+  .chart.tall { height: 240px; }
   .player { height: 34px; }
   :root { --board: min(100vw - 2 * var(--pad) - var(--gap) - 30px - var(--side-min), 100dvh - 2 * var(--pad-y) - 68px - var(--graph-h)); }
   .tabs button { height: 50px; } .tools .tool { height: 56px; }
   .coord-rank, .coord-file { font-size: calc(var(--tiny) * 1.4); }
+}
+/* Any window with a mouse */
+@media (pointer: fine) {
+  * { scrollbar-width: thin; scrollbar-color: var(--dim) transparent; }
+  .move-cell:not(.active):hover, .item > button:first-child:hover { background: var(--active); }
+  /* One line: a long opening name is shortened, the result and engine stay whole */
+  .opening { display: flex; gap: 6px; white-space: nowrap; }
+  .opening span { flex: none; }
+  .opening span:first-child { flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+  .seg button, #moveCountLabel { white-space: nowrap; }
+  .coach #btnOpenGames { display: inline-flex; align-self: flex-start; margin-top: 4px; }
+}
+@media (orientation: landscape) and (min-width: 600px) and (pointer: fine) {
+  .list-scroll { scroll-snap-type: y mandatory; }
+  .list-scroll :is(.move-row, .pills, .item) { scroll-snap-align: start; }
+}
+/* Small windows with a mouse keep the phone layouts, less their blank areas */
+@media (orientation: landscape) and (min-width: 600px) and (max-width: 759px) and (pointer: fine) {
+  .graph { max-height: none; } /* down to the bottom of the window */
+  .seg button { padding: 0 6px; }
+  .field-row > input { min-width: 90px; }
+  .field-row > .btn { padding: 0 12px; }
+}
+@media (orientation: landscape) and (min-width: 600px) and (max-width: 679px) and (pointer: fine) {
+  #moveCountLabel { display: none; }
+}
+@media (orientation: landscape) and (min-width: 600px) and (max-width: 799px) and (min-height: 440px) and (max-height: 540px) and (pointer: fine) {
+  :root { --graph-h: 86px; }
+  .graph { display: flex; max-height: none; }
+}
+/* The coach fits below the board, with its buttons */
+@media (orientation: portrait) and (min-height: 640px) and (max-height: 740px) and (pointer: fine) {
+  :root { --board: min(100vw - var(--rail) - 40px, 100dvh - 270px); }
 }
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }

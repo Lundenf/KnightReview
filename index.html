@@ -8,8 +8,8 @@
   <script>
     if (navigator.standalone || matchMedia('(display-mode: standalone)').matches) document.documentElement.classList.add('installed');</script>
   <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
-  <link rel="stylesheet" href="styles.css?v=4.14" />
-  <script src="themes.js?v=4.14"></script>
+  <link rel="stylesheet" href="styles.css?v=4.15" />
+  <script src="themes.js?v=4.15"></script>
 </head>
 <body data-tab="review" data-list="moves">
 
@@ -53,7 +53,7 @@
       </section>
 
       <section class="graph" id="graph" aria-label="Advantage graph">
-        <div class="row-between dim"><span>Advantage</span><span>Tap to jump</span></div>
+        <div class="row-between dim"><span>Advantage</span><span><span class="touch-word">Tap to jump</span><span class="mouse-word">Click to jump</span></span></div>
         <div class="chart"><canvas id="evalChartMini"></canvas></div>
       </section>
     </div>
@@ -287,9 +287,9 @@
 
   <div id="toast" role="status"></div>
 
-  <script src="chess.js?v=4.14"></script>
-  <script src="app.js?v=4.14"></script>
-  <script src="engine.js?v=4.14"></script>
-  <script src="extras.js?v=4.14"></script>
+  <script src="chess.js?v=4.15"></script>
+  <script src="app.js?v=4.15"></script>
+  <script src="engine.js?v=4.15"></script>
+  <script src="extras.js?v=4.15"></script>
 </body>
 </html>

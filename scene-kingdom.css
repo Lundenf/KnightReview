@@ -191,3 +191,70 @@
   [data-scene=kingdom] { --strip: 0px; }
   [data-scene=kingdom] body[data-tab=review]::before, [data-scene=kingdom] body[data-tab=review] #scenery { display: none; }
 }
+/* Desktop: see "Desktop" in styles.css. Every signboard has 6px of edge outside its box and every button 3px, so the margins
+   here put the outer edges in line: 8px between neighbors, and both halves start and end together. */
+@media (orientation: landscape) and (min-width: 760px) and (min-height: 541px) and (pointer: fine) {
+  [data-scene=kingdom] {
+    --px: 2px; --strip: 0px; --name: 30px; --graph-h: clamp(72px, 11dvh, 120px); --graph-max: 170px;
+    --around: calc(var(--strip) + 2 * var(--name) + 38px); /* the board side, less the board and the graph */
+    --board: min(100vw - 2 * var(--pad) - var(--gap) - 30px - var(--side-min), 100dvh - 2 * var(--pad-y) - var(--around) - var(--graph-h));
+    --stage-w: min(100vw - 2 * var(--pad), var(--board) + 30px + var(--gap) + var(--side-max));
+    --stage-h: min(100dvh - 2 * var(--pad-y), var(--board) + var(--around) + var(--graph-max));
+    --left: calc(50vw - var(--stage-w) / 2); --above: calc(50dvh - var(--stage-h) / 2); /* the free space beside and above both halves */
+  }
+  /* Short windows: the board gets the height, so only the hill shows */
+  [data-scene=kingdom] body { --castle: 1px; --moon: 1px; --castle-x: 50vw; --castle-y: 20dvh; }
+  [data-scene=kingdom] body::before, [data-scene=kingdom] #scenery { display: none; }
+
+  [data-scene=kingdom] .col-board { height: var(--stage-h); gap: 14px; }
+  [data-scene=kingdom] .player { top: 0; height: var(--name); margin-bottom: 9px; }
+  [data-scene=kingdom] .board-frame + .player { margin-bottom: 0; }
+  /* The label sits in the corner of the graph, so the chart gets the whole board */
+  [data-scene=kingdom] .graph { position: relative; width: calc(var(--board) + 28px); margin: 0 auto 6px; padding: 8px 10px; }
+  [data-scene=kingdom] .graph .row-between { position: absolute; z-index: 1; font-size: .9em; pointer-events: none; }
+  [data-scene=kingdom] .graph .row-between span + span { display: none; }
+
+  [data-scene=kingdom] .tabs { width: auto; margin: 6px 6px 14px; padding: 4px; border: 0; box-shadow: 0 -3px #a87345, 0 3px #54331f, -3px 0 var(--bark), 3px 0 var(--bark), 0 -6px var(--ink), 0 6px var(--ink), -6px 0 var(--ink), 6px 0 var(--ink),
+    -3px -3px var(--ink), 3px -3px var(--ink), -3px 3px var(--ink), 3px 3px var(--ink); }
+  [data-scene=kingdom] .col-side { gap: 20px; padding: 0; }
+  [data-scene=kingdom] .coach { margin: 6px 6px 0; }
+  [data-scene=kingdom] .coach:has(.lines:not(.hidden)) { min-height: calc(var(--fs) * 3 + 154px); } /* its fullest text, so the moves don't shift */
+  [data-scene=kingdom] .moves { margin: 0 6px 6px; }
+  [data-scene=kingdom] .page { padding: 3px 6px 6px; }
+  [data-scene=kingdom] .card { margin-inline: 0; }
+  [data-scene=kingdom] .tools { gap: clamp(10px, 1vw, 14px); margin: 11px 3px 3px; }
+  [data-scene=kingdom] .modal > .row-between:first-child { box-shadow: 0 3px var(--ink); }
+  [data-scene=kingdom] :is(.col-side, .list-scroll, .coach, .modal) { scrollbar-color: var(--bark) transparent; }
+}
+/* Tall enough: the castle and moon stand on the board side, next to the tabs. --strip is the height of the tabs and the gap below them. */
+@media (orientation: landscape) and (min-width: 760px) and (min-height: 820px) and (pointer: fine) {
+  [data-scene=kingdom] { --strip: 70px; --name: 32px; }
+  [data-scene=kingdom] body { --moon-x: calc(var(--left) + 30px); --moon-y: calc(var(--above) + 34px); --castle-x: calc(var(--left) + var(--board) - 24px); --castle-y: calc(var(--above) + var(--strip) - 3px); }
+  [data-scene=kingdom] body::before, [data-scene=kingdom] #scenery { display: block; }
+}
+/* Short windows: a tighter coach, so more moves show */
+@media (orientation: landscape) and (min-width: 760px) and (min-height: 541px) and (max-height: 819px) and (pointer: fine) {
+  [data-scene=kingdom] .coach { gap: 6px; padding-block: 8px; }
+  [data-scene=kingdom] .coach:has(.lines:not(.hidden)) { min-height: calc(var(--fs) * 3 + 138px); }
+  [data-scene=kingdom] .coach .btn { min-height: 38px; }
+  [data-scene=kingdom] .moves { gap: 4px; padding-block: 6px 8px; }
+}
+/* Short but wide: they stand in the empty sides */
+@media (orientation: landscape) and (min-width: 1600px) and (min-height: 541px) and (max-height: 819px) and (pointer: fine) {
+  [data-scene=kingdom] body { --moon-x: calc(var(--left) / 2); --moon-y: 16dvh; --castle-x: calc(100vw - var(--left) / 2); --castle-y: 45dvh; }
+  [data-scene=kingdom] body::before, [data-scene=kingdom] #scenery { display: block; }
+}
+/* Wide screens: the hill reaches both edges */
+@media (orientation: landscape) and (min-width: 2400px) and (min-height: 541px) and (pointer: fine) { [data-scene=kingdom] { --px: 3px; } }
+@media (orientation: landscape) and (min-width: 3600px) and (min-height: 541px) and (pointer: fine) { [data-scene=kingdom] { --px: 4px; } }
+/* Big monitors: larger text needs taller name bars and tabs */
+@media (orientation: landscape) and (min-width: 1700px) and (min-height: 1100px) and (pointer: fine) {
+  [data-scene=kingdom] { --strip: 78px; --name: 38px; --graph-max: 200px; }
+  [data-scene=kingdom] .coach:has(.lines:not(.hidden)) { min-height: calc(var(--fs) * 3.75 + 154px); }
+}
+/* Narrow windows: tabs as wide as their words, so the words don't touch */
+@media (orientation: landscape) and (min-width: 760px) and (max-width: 1099px) and (min-height: 541px) and (pointer: fine) {
+  [data-scene=kingdom] .tabs { gap: 2px; }
+  [data-scene=kingdom] .tabs button { flex: 1 1 auto; gap: 4px; font-size: .9em; }
+  [data-scene=kingdom] .tabs svg { width: 16px; height: 16px; }
+}
