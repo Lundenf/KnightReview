@@ -9,7 +9,7 @@
 //   boardChoice  true lets the user pick one of BOARDS in Settings
 //   scene    optional, a name from SCENES: scenery, tab icons and wording for special themes
 //   ending   optional, a name from ENDINGS: the backdrop when a game with a friend ends. Without one it is plain
-//   motion   optional, 'retro': copies of a moving piece trail behind it, and pixels fly up where it lands (see motion.js)
+//   motion   optional, 'retro': copies of a moving piece trail behind it (see motion.js)
 //
 // The 12 colors, as #rrggbb. Any that are missing or mistyped fall back to Retro's.
 //   background  text  accent (buttons, headings)  highlight (best-move arrow, selection)

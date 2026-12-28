@@ -4,7 +4,7 @@
 // renderBoard rebuilds the whole board, sometimes in the middle of a glide (when Stockfish answers, for example).
 // So the piece that moves is a copy on its own layer above the board, and the real one stays hidden until the copy is done.
 // It works out what moved by comparing the position on screen with the new one, so nothing has to tell it about a move.
-// A theme can pick the old computer style with motion: 'retro': copies of the piece follow it, and pixels fly up where it lands.
+// A theme can pick the old computer style with motion: 'retro': copies of the piece follow it.
 // =========================================================================
 const GLIDE = { travel: 130, retroTravel: 190, settle: 140, landing: 270, lean: 14 }; // milliseconds, and degrees for a sideways move
 const calmMotion = matchMedia('(prefers-reduced-motion: reduce)');
@@ -112,19 +112,8 @@ function startGlide({ trips, taken }, dropped) {
   if (taken && target !== dropped) {
     run(put(taken.sq, 'glider', piece(taken.piece)), [{ opacity: 1 }, { opacity: 0 }], { duration: travel, easing: 'ease-in' });
   }
-  const spot = put(target, `landing ${(row + col) % 2 ? 'dark' : 'light'}`);
-  if (retro) {
-    // Eight square pixels fly out from under the piece
-    for (let i = 0; i < 8; i++) {
-      const bit = document.createElement('i'), turn = (i + .5) * Math.PI / 4, reach = side * (i % 2 ? .62 : .8);
-      const to = far => `translate(${Math.cos(turn) * reach * far}px, ${Math.sin(turn) * reach * far}px)`;
-      bit.className = `bit side-${trips[0].piece[0]}`;
-      spot.append(bit);
-      run(bit, [{ opacity: 0, transform: to(.45) }, { opacity: 1, transform: to(.6), offset: .15 }, { opacity: 0, transform: to(1) }],
-        { delay: Math.max(0, landing - 40), duration: GLIDE.landing, easing: 'ease-out' });
-    }
-  } else {
-    spot.innerHTML = '<i class="ring"></i>';
+  if (!retro) {
+    const spot = put(target, `landing ${(row + col) % 2 ? 'dark' : 'light'}`, '<i></i>');
     run(spot.firstChild, [{ opacity: 0, transform: 'scale(.7)' }, { opacity: .5, transform: 'scale(.78)', offset: .1 }, { opacity: 0, transform: 'scale(1)' }],
       { delay: landing, duration: GLIDE.landing, easing: 'ease-out' });
   }
