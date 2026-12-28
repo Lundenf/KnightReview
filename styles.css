@@ -535,7 +535,15 @@ body:not([data-tab=stats]) #tab-stats { display: none; }
 .friend-buttons { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px; }
 .friend-names { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
 .friend-names input { margin-top: 6px; }
-#friendReplaces:empty { display: none; }
+#friendReplaces:empty, #friendSafari:empty { display: none; }
+[data-mode=away] .for-here, [data-mode=join] :is(.for-here, .for-away, .not-join), [data-mode=here] .for-away { display: none; }
+#friendSetup:not([data-mode=here]) .friend-names { grid-template-columns: 1fr; }
+#friendJoin label { display: block; margin-bottom: 6px; }
+#friendJoin input { text-transform: uppercase; }
+#inviteQr { align-self: center; width: min(200px, 34vh); padding: 10px; background: #fff; border-radius: var(--radius); } /* always black on white, so cameras can read it */
+#inviteQr svg { display: block; width: 100%; height: auto; }
+.invite-code { text-align: center; }
+.invite-code strong { font: 700 24px/1.2 ui-monospace, monospace; letter-spacing: 1px; user-select: all; -webkit-user-select: all; }
 #friendSetup .modal > div > h2 { margin-bottom: 8px; }
 html.playing { --bar: 0px; --graph-h: 0px; --graph-max: 0px; }
 @media (orientation: landscape) and (min-width: 600px) { .playing .col-board { justify-content: center; } }

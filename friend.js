@@ -1,5 +1,5 @@
 // =========================================================================
-// PLAY A FRIEND: the screen for a game between two people on this device.
+// PLAY A FRIEND: the screen for a game between two people. For two devices, friend-online.js adds state.friend.online.
 // The game itself is in friend-game.js. While one is played, state.friend holds it, and state.moves and state.fens
 // follow it, so the board, the names and the move list draw it like any other game. The engine stays out of it.
 // =========================================================================
@@ -7,27 +7,30 @@ const LS_FRIEND_KEY = 'kr_friend_game_v1';        // the game in progress
 const LS_FRIEND_SETUP_KEY = 'kr_friend_setup_v1'; // names and choices for the next one
 const TURN_DELAY = 650;                           // long enough to see your own move before the board turns
 
-const friendSetup = () => ({ me: '', them: '', side: 'w', time: '', turn: true, ...loadJsonLS(LS_FRIEND_SETUP_KEY, {}) });
+const friendSetup = () => ({ me: '', them: '', side: 'w', time: '', turn: true, where: 'here', ...loadJsonLS(LS_FRIEND_SETUP_KEY, {}) });
 const friendName = side => state.friend.game[side === 'w' ? 'white' : 'black'];
 const friendNow = () => state.currentPly === state.friend.game.moves.length; // looking at the latest position?
-const friendIsLive = () => !state.friend.game.result && friendNow();
+const friendIsLive = () => !state.friend.game.result && friendNow() && friendMayMove();
+const friendMayMove = () => !state.friend.online || (!!state.friend.online.seat && state.friend.game.turn === state.friend.game.me);
+const playerName = text => clean(text).replace(/[[\]{}();\\]/g, '').trim().slice(0, 16);
 
 // ---- Starting, continuing and leaving ----
 function newFriendGame(setup) {
   const [base, inc] = setup.time.split('+').map(Number);
   const me = setup.side === 'r' ? (Math.random() < .5 ? 'w' : 'b') : setup.side;
-  const name = side => clean(side === me ? setup.me : setup.them).replace(/[[\]{}();\\]/g, '').trim() || (side === 'w' ? 'White' : 'Black');
+  if (setup.where === 'away') return hostOnlineGame(me, playerName(setup.me));
+  const name = side => playerName(side === me ? setup.me : setup.them) || (side === 'w' ? 'White' : 'Black');
   openFriendGame(new FriendGame({ white: name('w'), black: name('b'), time: base ? { base, inc } : null, me }), setup.turn);
 }
 
-function openFriendGame(game, turnBoard) {
+function openFriendGame(game, turnBoard, online = null) {
   if (state.friend) leaveFriendGame();
   stopAutoPlay();
   restoreArrow();
   state.analysisToken++; // stops a review that is still running
   document.getElementById('analysisBanner').classList.add('hidden');
   Object.assign(state, {
-    friend: { game, turnBoard, ask: null, turnTimer: null, ticker: setInterval(tickFriendGame, 200) },
+    friend: { game, turnBoard, online, ask: null, turnTimer: null, ticker: setInterval(tickFriendGame, 200) },
     isAnalyzing: false, retryMode: false, playReviewMode: false, playReviewDone: false, drillId: null, vaultSeen: null,
     whiteAccuracy: null, blackAccuracy: null, spent: null, pgn: '',
     flipped: (turnBoard ? game.turn : game.me) === 'b',
@@ -40,11 +43,13 @@ function openFriendGame(game, turnBoard) {
   setListView('moves');
   showFriendPosition();
   setTab('review');
+  if (online) connectOnline(online);
 }
 
 // The game stays saved unless it is over, so it can be continued from Games
 function leaveFriendGame() {
-  const { game, ticker, turnTimer } = state.friend;
+  const { game, ticker, turnTimer, online } = state.friend;
+  if (online) disconnectOnline(online);
   clearInterval(ticker);
   clearTimeout(turnTimer);
   game.pause();
@@ -62,6 +67,7 @@ function leaveFriendGame() {
 }
 
 function closeFriendGame() {
+  if (state.friend.online) state.friend.online.discard = true;
   leaveFriendGame();
   Object.assign(state, { moves: [], fens: [new Chess().fen()], analysis: [], currentPly: 0, flipped: false, pgn: '',
     gameMeta: { white: 'White', whiteRating: '', black: 'Black', blackRating: '', result: '*', timeClass: '', opening: 'Starting Position' } });
@@ -70,13 +76,15 @@ function closeFriendGame() {
 }
 
 function saveFriendGame() {
-  const { game, turnBoard } = state.friend;
-  if (game.moves.length && !game.result) saveJsonLS(LS_FRIEND_KEY, { game, turnBoard });
+  const { game, turnBoard, online } = state.friend;
+  // A finished game on two devices is kept until the friend knows the result
+  const keep = online ? !online.discard && !(game.result && online.delivered) : game.moves.length && !game.result;
+  if (keep) saveJsonLS(LS_FRIEND_KEY, { game, turnBoard, online: online && savedOnline(online) });
   else try { localStorage.removeItem(LS_FRIEND_KEY); } catch (_) {}
 }
 function savedFriendGame() {
   const saved = loadJsonLS(LS_FRIEND_KEY, null), game = saved && FriendGame.from(saved.game);
-  return game && !game.result ? { game, turnBoard: !!saved.turnBoard } : null;
+  return game && (!game.result || saved.online) ? { game, turnBoard: !!saved.turnBoard, online: saved.online || null } : null;
 }
 
 // ---- Playing ----
@@ -91,7 +99,7 @@ function showFriendPosition() {
   state.gameMeta.opening = opening;
   state.gameMeta.result = game.score();
   resetExploreState();
-  keepScreenOn(game.since !== null);
+  keepScreenOn(friendNeedsScreen());
   saveFriendGame();
   renderAll();
 }
@@ -105,6 +113,7 @@ function friendCanMove() {
     showToast('Back to the current position.');
     return false;
   }
+  if (!friendMayMove()) return false;
   if (game.paused) resumeFriendGame();
   return true;
 }
@@ -113,6 +122,7 @@ function playFriendMove(input) {
   const { game } = state.friend, move = game.play(input);
   state.friend.ask = null;
   if (!move) return game.result ? friendGameOver() : renderBoard();
+  if (state.friend.online) onlineMoved();
   if (/[+#]/.test(move.san)) playSound('check');
   else playSound(move.captured ? 'capture' : 'move');
   showFriendPosition();
@@ -177,14 +187,15 @@ function friendGameOver() {
   document.getElementById('main').scrollTop = 0;
 }
 
-// The screen stays on while a clock runs
+// The screen stays on while a clock runs, and during a game on two devices, because locking a phone cuts the connection
+const friendNeedsScreen = () => !!state.friend && (state.friend.game.since !== null || (!!state.friend.online && !state.friend.game.result));
 let screenLock = null;
 async function keepScreenOn(on) {
   if (!on) { screenLock?.release().catch(() => {}); screenLock = null; return; }
   if (screenLock && !screenLock.released) return;
   try {
     const lock = await navigator.wakeLock?.request('screen');
-    if (state.friend && state.friend.game.since !== null) screenLock = lock;
+    if (friendNeedsScreen()) screenLock = lock;
     else lock?.release();
   } catch (_) {}
 }
@@ -238,7 +249,9 @@ function renderFriendPanel() {
   let headline = `${name} to move`, text, buttons;
   const keep = ['Keep playing', () => { friend.ask = null; renderCoachPanel(); }];
   const ask = what => () => { friend.ask = what; renderCoachPanel(); };
-  if (game.result) {
+  if (friend.online) {
+    [headline, text, buttons] = onlinePanel(friend, keep, ask);
+  } else if (game.result) {
     [headline, text] = friendResultText(game.result);
     buttons = [['Rematch', rematch], ['Close', closeFriendGame]];
     if (game.moves.length) buttons.unshift(['Review game', () => loadGameFromPgn(game.pgn()), true]);
@@ -282,21 +295,26 @@ function rematch() {
 }
 
 // ---- Games tab and setup ----
+const friendTitle = ({ game, online }) => online && !online.seat ? 'Waiting for your friend to join' : `${game.white} vs ${game.black}, move ${Math.floor(game.moves.length / 2) + 1}`;
 function renderFriendCard() {
   const saved = savedFriendGame();
-  document.getElementById('friendInfo').textContent = saved ? `${saved.game.white} vs ${saved.game.black}, move ${Math.floor(saved.game.moves.length / 2) + 1}` : 'Two players on this device';
+  document.getElementById('friendInfo').textContent = saved ? friendTitle(saved) : 'On this device or on two';
   document.getElementById('btnFriendContinue').classList.toggle('hidden', !saved);
   document.getElementById('btnFriendNew').classList.toggle('primary', !saved);
 }
 
 window.addEventListener('load', () => {
   const $ = id => document.getElementById(id), dialog = $('friendSetup');
-  let setup;
+  let setup, joining = null; // joining: the code from a link
   const show = () => {
     $('friendMe').value = setup.me;
     $('friendThem').value = setup.them;
     $('friendTurn').checked = setup.turn;
-    for (const [id, key] of [['friendSide', 'side'], ['friendTime', 'time']]) {
+    dialog.dataset.mode = joining ? 'join' : setup.where;
+    dialog.querySelector('h1').textContent = joining ? 'Join a game' : 'Play a friend';
+    $('btnFriendStart').textContent = joining ? 'Join game' : setup.where === 'away' ? 'Invite a friend' : 'Start game';
+    $('friendSafari').textContent = joining ? homeScreenHint(joining) : '';
+    for (const [id, key] of [['friendWhere', 'where'], ['friendSide', 'side'], ['friendTime', 'time']]) {
       for (const b of $(id).children) {
         b.classList.toggle('active', b.dataset.value === setup[key]);
         b.setAttribute('aria-pressed', b.dataset.value === setup[key]);
@@ -305,29 +323,38 @@ window.addEventListener('load', () => {
     }
   };
   const read = () => Object.assign(setup, { me: clean($('friendMe').value).trim(), them: clean($('friendThem').value).trim(), turn: $('friendTurn').checked });
-  const open = () => {
+  const open = code => {
+    joining = code;
     if (state.friend) pauseFriendGame();
     setup = friendSetup();
     show();
     const saved = savedFriendGame();
-    $('friendReplaces').textContent = saved ? `This replaces your unfinished game, ${saved.game.white} vs ${saved.game.black}.` : '';
+    $('friendReplaces').textContent = saved ? saved.online && !saved.online.seat ? 'This cancels your last invite.' : `This replaces your unfinished game, ${saved.game.white} vs ${saved.game.black}.` : '';
     dialog.classList.remove('hidden');
   };
   const close = () => dialog.classList.add('hidden');
-  $('btnFriendNew').addEventListener('click', open);
-  $('btnFriendMenu').addEventListener('click', open);
+  $('btnFriendNew').addEventListener('click', () => open(null));
+  $('btnFriendMenu').addEventListener('click', () => open(null));
   $('btnFriendCancel').addEventListener('click', close);
   dialog.addEventListener('click', e => { if (e.target === dialog) close(); });
-  $('btnFriendStart').addEventListener('click', () => {
+  const start = code => {
     read();
     saveJsonLS(LS_FRIEND_SETUP_KEY, setup);
     close();
-    newFriendGame(setup);
+    if (code) joinOnlineGame(code, playerName(setup.me));
+    else newFriendGame(setup);
+  };
+  $('btnFriendStart').addEventListener('click', () => start(joining));
+  $('friendJoin').addEventListener('submit', e => {
+    e.preventDefault();
+    const code = readGameCode($('friendCode').value);
+    if (code) start(code);
+    else showToast('That code doesn\'t look right. It has 8 letters and numbers.');
   });
   $('btnFriendContinue').addEventListener('click', () => {
     if (state.friend) return setTab('review');
     const saved = savedFriendGame();
-    if (saved) openFriendGame(saved.game, saved.turnBoard);
+    if (saved) openFriendGame(saved.game, saved.turnBoard, saved.online);
   });
 
   // The app went to the background, or is about to close
@@ -336,6 +363,16 @@ window.addEventListener('load', () => {
 
   // Pick up an unfinished game where it was
   const saved = savedFriendGame();
-  if (saved) openFriendGame(saved.game, saved.turnBoard);
+  if (saved) openFriendGame(saved.game, saved.turnBoard, saved.online);
   renderFriendCard();
+
+  // Opened from a friend's link
+  const followLink = () => {
+    const code = /^#play=/.test(location.hash) && readGameCode(location.hash.slice(6));
+    if (!code) return;
+    history.replaceState(null, '', location.pathname + location.search);
+    if (state.friend?.online?.code !== code) open(code);
+  };
+  window.addEventListener('hashchange', followLink);
+  followLink();
 });
