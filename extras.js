@@ -73,11 +73,12 @@ async function openVault(v) {
     if (token !== state.analysisToken) return; // something else was opened meanwhile
   }
   state.vaultSeen.add(v.id);
+  if (state.friend) leaveFriendGame();
   Object.assign(state, { moves: [mv], fens: [v.fenBefore, c.fen()], currentPly: 1, spent: [], pgn: '', playReviewMode: false, flipped: mv.color === 'b', drillId: v.id,
     analysis: [{ evalBefore: v.evalBefore, evalAfter: v.evalBefore, bestMove: v.bestMove, topLines: v.topLines, classification: v.classification, comment: 'Find a stronger move.' }] });
   // Show the players from the game this puzzle came from
   const [white, black] = v.title.split(' vs ');
-  Object.assign(state.gameMeta, { white: white || 'White', black: black || 'Black', whiteRating: '', blackRating: '' });
+  Object.assign(state.gameMeta, { mySide: '', white: white || 'White', black: black || 'Black', whiteRating: '', blackRating: '' });
   state.whiteAccuracy = state.blackAccuracy = null;
   startRetryMode(); setTab('review'); renderAll();
 }

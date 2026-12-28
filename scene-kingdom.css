@@ -69,6 +69,10 @@
 [data-scene=kingdom] .modal.menu button:hover { background: var(--active); }
 [data-scene=kingdom] .move-cell.active { box-shadow: inset 0 3px #ffe08c, inset 0 -3px #b8762a; }
 
+/* Playing a friend: Next is dark while there is nothing to step forward to */
+[data-scene=kingdom] .friend-actions { gap: 11px; padding: 0 3px; }
+[data-scene=kingdom].live #btnNext { background: #26284a; color: #9498c2; box-shadow: inset 0 3px #3a3d60, inset 0 -3px #1c1e3a, 0 0 0 3px var(--night); }
+
 /* Tabs: a signboard with a crimson banner on the open one */
 [data-scene=kingdom] .bars { background: none; }
 [data-scene=kingdom] .tabs button[aria-current] { background: #b02a40; color: #fff; box-shadow: inset 0 3px #e0566a, inset 0 -3px #7a1830; }
@@ -127,13 +131,14 @@
   [data-scene=kingdom] .tabs { padding: 3px 0; box-shadow: 0 -3px var(--bark), 0 -6px var(--ink); }
 }
 @media (orientation: portrait) and (max-height: 740px), (orientation: landscape) and (max-width: 599px) {
-  [data-scene=kingdom] { --strip: 50px; --board: min(100vw - var(--rail) - 40px, 100dvh - 190px - var(--strip)); }
+  [data-scene=kingdom] { --strip: 50px; --board: min(100vw - var(--rail) - 10px - var(--bar), 100dvh - 190px - var(--strip)); }
   [data-scene=kingdom] body { --castle: .6667px; --moon: .8px; --moon-x: 36px; --moon-y: calc(var(--castle-y) - 20px); --castle-x: calc(100vw - var(--rail) - 54px); --castle-y: calc(max(6px, env(safe-area-inset-top)) + var(--strip) - 8px); }
   [data-scene=kingdom] .board-area { margin-top: var(--strip); }
   [data-scene=kingdom] :is(.coach, .graph, .moves) { margin: 18px 8px 0; padding: 12px 14px; border: 0; }
 }
 @media (orientation: landscape) and (min-width: 600px) {
   [data-scene=kingdom] { --strip: 50px; --graph-h: calc(118px + var(--strip)); }
+  [data-scene=kingdom].playing { --graph-h: var(--strip); }
   [data-scene=kingdom] body { --half: 50vw; --castle: .6667px; --moon: .8px; --moon-y: calc(var(--castle-y) - 20px); --moon-x: calc(var(--half) / 2 - var(--board) / 2 + 16px); --castle-x: calc(var(--half) / 2 + var(--board) / 2 - 36px); --castle-y: calc(max(8px, env(safe-area-inset-top)) + var(--strip) - 8px); }
   [data-scene=kingdom] .board-area { margin-top: var(--strip); }
   [data-scene=kingdom] .graph { width: calc(var(--board) + 24px); margin: 0 auto 6px; }
@@ -179,6 +184,7 @@
   [data-scene=kingdom] .square :is(.coord-rank, .coord-file) { z-index: 1; color: #1f2620; text-shadow: 1px 0 var(--sq), -1px 0 var(--sq), 0 1px var(--sq), 0 -1px var(--sq), 1px 1px var(--sq), -1px -1px var(--sq), 1px -1px var(--sq), -1px 1px var(--sq); }
   [data-scene=kingdom] .light { --sq: var(--sq-light); } [data-scene=kingdom] .dark { --sq: var(--sq-dark); }
 }
+@media (orientation: portrait) and (min-height: 741px) and (max-width: 559px) { [data-scene=kingdom].playing .moves { margin-top: 28px; } }
 /* Tall phones have room for a larger castle and moon, and the tallest for the graph instead */
 @media (orientation: portrait) and (min-height: 860px) and (min-width: 411px) and (max-width: 434px) {
   [data-scene=kingdom] body[data-tab=review] { --castle: 1px; --moon: 1px; --moon-x: 48px; --moon-y: calc(var(--castle-y) - 37px); --castle-x: calc(100vw - 68px); }
@@ -200,11 +206,12 @@
   [data-scene=kingdom] {
     --px: 2px; --strip: 0px; --name: 30px; --graph-h: clamp(72px, 11dvh, 120px); --graph-max: 170px;
     --around: calc(var(--strip) + 2 * var(--name) + 38px); /* the board side, less the board and the graph */
-    --board: min(100vw - 2 * var(--pad) - var(--gap) - 30px - var(--side-min), 100dvh - 2 * var(--pad-y) - var(--around) - var(--graph-h));
-    --stage-w: min(100vw - 2 * var(--pad), var(--board) + 30px + var(--gap) + var(--side-max));
+    --board: min(100vw - 2 * var(--pad) - var(--gap) - var(--bar) - var(--side-min), 100dvh - 2 * var(--pad-y) - var(--around) - var(--graph-h));
+    --stage-w: min(100vw - 2 * var(--pad), var(--board) + var(--bar) + var(--gap) + var(--side-max));
     --stage-h: min(100dvh - 2 * var(--pad-y), var(--board) + var(--around) + var(--graph-max));
     --left: calc(50vw - var(--stage-w) / 2); --above: calc(50dvh - var(--stage-h) / 2); /* the free space beside and above both halves */
   }
+  [data-scene=kingdom].playing { --graph-h: 0px; --graph-max: 0px; }
   /* Short windows: the board gets the height, so only the hill shows */
   [data-scene=kingdom] body { --castle: 1px; --moon: 1px; --castle-x: 50vw; --castle-y: 20dvh; }
   [data-scene=kingdom] body::before, [data-scene=kingdom] #scenery { display: none; }
@@ -265,7 +272,7 @@
 @media (orientation: landscape) and (min-width: 2100px) and (min-aspect-ratio: 21/10) and (min-height: 541px) and (pointer: fine) {
   [data-scene=kingdom] {
     --strip: 0px; --board: calc(100dvh - 2 * var(--pad-y) - 2 * var(--name) - 18px);
-    --free: calc((100vw - var(--board) - 30px - 2 * var(--gap) - 2 * var(--side)) / 2); /* each empty side */
+    --free: calc((100vw - var(--board) - var(--bar) - 2 * var(--gap) - 2 * var(--side)) / 2); /* each empty side */
   }
   [data-scene=kingdom] body { --castle: 1px; --moon: 1px; --moon-x: calc(var(--free) / 2); --moon-y: 20dvh; --castle-x: calc(100vw - var(--free) / 2); --castle-y: 52dvh; }
   [data-scene=kingdom] .graph { width: auto; margin: 20px 6px 6px; }
