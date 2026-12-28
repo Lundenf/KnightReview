@@ -176,3 +176,9 @@
   [data-scene=snow] body { background-size: 100% 500px, 167px 273px, 167px 273px, auto; background-position: left bottom, left -14px bottom 379px, right -12px bottom 397px, 0 0; }
   [data-scene=snow] .tabs button { height: 48px; }
 }
+/* Ultrawide monitors: three columns, see styles.css */
+@media (orientation: landscape) and (min-width: 2100px) and (min-aspect-ratio: 21/10) and (min-height: 541px) and (pointer: fine) {
+  [data-scene=snow] .coach { margin: 12px 0; padding: 14px 18px; }
+  [data-scene=snow] .graph { margin: 0; padding: 12px 18px; }
+  [data-scene=snow] .moves { padding: 12px 18px; }
+}

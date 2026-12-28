@@ -258,3 +258,18 @@
   [data-scene=kingdom] .tabs button { flex: 1 1 auto; gap: 4px; font-size: .9em; }
   [data-scene=kingdom] .tabs svg { width: 16px; height: 16px; }
 }
+/* Ultrawide monitors (three columns, see styles.css): the board gets the full height, and a large castle and moon stand in the empty sides */
+@media (orientation: landscape) and (min-width: 2100px) and (min-aspect-ratio: 21/10) and (min-height: 541px) and (pointer: fine) {
+  [data-scene=kingdom] {
+    --strip: 0px; --board: calc(100dvh - 2 * var(--pad-y) - 2 * var(--name) - 18px);
+    --free: calc((100vw - var(--board) - 30px - 2 * var(--gap) - 2 * var(--side)) / 2); /* each empty side */
+  }
+  [data-scene=kingdom] body { --castle: 1px; --moon: 1px; --moon-x: calc(var(--free) / 2); --moon-y: 20dvh; --castle-x: calc(100vw - var(--free) / 2); --castle-y: 52dvh; }
+  [data-scene=kingdom] .graph { width: auto; margin: 20px 6px 6px; }
+  [data-scene=kingdom] .coach { padding: 12px 14px; }
+  [data-scene=kingdom] .moves { margin: 6px; padding: 12px 14px; }
+  [data-scene=kingdom] .page { margin-right: -14px; padding: 0 20px 20px 6px; }
+}
+@media (orientation: landscape) and (min-width: 3000px) and (min-aspect-ratio: 21/10) and (min-height: 541px) and (pointer: fine) { [data-scene=kingdom] body { --castle: 2px; --moon: 2px; } }
+/* The least wide ones have no empty sides, so only the hill shows */
+@media (orientation: landscape) and (min-width: 2100px) and (min-aspect-ratio: 21/10) and (max-aspect-ratio: 23/10) and (min-height: 541px) and (pointer: fine) { [data-scene=kingdom] body::before, [data-scene=kingdom] #scenery { display: none; } }
