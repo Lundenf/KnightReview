@@ -1,0 +1,213 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <meta name="robots" content="noindex" />
+  <title>Connection test - KnightReview</title>
+  <link rel="icon" href="icon-192.png?v=4.15" />
+  <!-- Checks that two devices can play each other directly. Nothing in the app links here. -->
+  <style>
+    :root { color-scheme: dark; --bg: #1f1d1a; --card: #2b2824; --line: #45403a; --text: #f3efe8; --dim: #b9b1a5; --accent: #8fbf5a; --warn: #f0b95a; }
+    * { box-sizing: border-box; }
+    body { margin: 0; background: var(--bg); color: var(--text); font: 17px/1.45 system-ui, sans-serif;
+      padding: calc(env(safe-area-inset-top) + 16px) calc(env(safe-area-inset-right) + 16px) calc(env(safe-area-inset-bottom) + 24px) calc(env(safe-area-inset-left) + 16px); }
+    main { max-width: 1000px; margin: 0 auto; display: grid; gap: 14px; grid-template-columns: repeat(auto-fit, minmax(min(100%, 330px), 1fr)); align-items: start; }
+    header { grid-column: 1 / -1; }
+    h1 { font-size: 24px; margin: 0; }
+    h2 { font-size: 18px; margin: 0 0 8px; }
+    p { margin: 0 0 10px; }
+    section { background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 16px; min-width: 0; }
+    .dim { color: var(--dim); font-size: 15px; }
+    .code { font: 700 32px/1.2 ui-monospace, monospace; letter-spacing: 1px; }
+    .row { display: flex; gap: 10px; flex-wrap: wrap; }
+    button, input, select { font: inherit; color: inherit; background: #38342f; border: 1px solid var(--line); border-radius: 10px; min-height: 46px; padding: 8px 14px; }
+    button { cursor: pointer; font-weight: 600; }
+    button.primary { background: var(--accent); border-color: var(--accent); color: #17200c; }
+    button:disabled { opacity: .45; cursor: default; }
+    :focus-visible { outline: 3px solid var(--text); outline-offset: 2px; }
+    input { flex: 1 1 130px; min-width: 0; text-transform: uppercase; }
+    label { display: block; margin-top: 12px; }
+    label select { display: block; width: 100%; margin-top: 4px; }
+    #qr { background: #fff; border-radius: 10px; padding: 10px; width: 180px; margin: 12px 0; }
+    #qr svg { display: block; width: 100%; height: auto; }
+    #status { display: flex; align-items: center; gap: 10px; font-weight: 700; font-size: 20px; }
+    #status::before { content: ''; flex: none; width: 14px; height: 14px; border-radius: 50%; background: var(--warn); }
+    #status.connected::before { background: var(--accent); }
+    ol { margin: 0; padding-left: 22px; }
+    li { margin-bottom: 6px; }
+    #log { font: 14px/1.5 ui-monospace, monospace; white-space: pre-wrap; overflow-wrap: anywhere; max-height: 320px; overflow: auto; margin: 0 0 12px; }
+    [hidden] { display: none !important; }
+  </style>
+</head>
+<body>
+  <main>
+    <header>
+      <h1>Connection test</h1>
+      <div class="dim">Checks whether two devices can play each other directly.</div>
+    </header>
+
+    <section>
+      <h2>1. Join on both devices</h2>
+      <div id="start">
+        <div class="row"><button type="button" class="primary" id="new">Start a test</button></div>
+        <p class="dim" style="margin-top:12px">Or enter the code from the other device:</p>
+        <form class="row" id="join"><input id="typed" aria-label="Code from the other device" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="ABCD-2345" /><button>Join</button></form>
+        <div id="wrong" role="alert" class="dim"></div>
+      </div>
+      <div id="invite" hidden>
+        <p class="dim">Open this link, scan the square, or type the code on the other device.</p>
+        <div class="code" id="code"></div>
+        <div id="qr"></div>
+        <div class="row"><button type="button" class="primary" id="share">Share link</button><button type="button" id="leave">New test</button></div>
+      </div>
+      <label>This device is on
+        <select id="network"><option>Wi-Fi</option><option>Cellular</option><option>Wired</option><option>VPN</option></select>
+      </label>
+    </section>
+
+    <section>
+      <h2>2. Send moves</h2>
+      <div id="status" role="status">Not started</div>
+      <p class="dim" id="detail"></p>
+      <div class="row"><button type="button" class="primary" id="send" disabled>Send a test move</button></div>
+      <p id="count" style="margin-top:12px"></p>
+      <h2 style="margin-top:16px">3. Lock the phone</h2>
+      <ol class="dim">
+        <li>Lock it for 10 seconds, then come back and wait for "Connected".</li>
+        <li>Do the same for 1 minute, then 10 minutes.</li>
+        <li>Try switching to another app, and Wi-Fi to cellular.</li>
+        <li>While one device is away, send a move from the other. It should arrive afterwards.</li>
+      </ol>
+    </section>
+
+    <section>
+      <h2>4. Send me the results</h2>
+      <pre id="log" class="dim">Results show up here.</pre>
+      <div class="row"><button type="button" class="primary" id="copy">Copy results</button></div>
+      <p class="dim" style="margin-top:12px">Copy from both devices. Results hold times and connection types, not your internet address.</p>
+    </section>
+  </main>
+
+  <script src="trystero-0.27.0.js"></script>
+  <script src="qrcode.js"></script>
+  <script src="friend-link.js"></script>
+  <script>
+    const $ = id => document.getElementById(id);
+    const KEY = 'kr_connect_test';
+    const load = () => { try { return JSON.parse(sessionStorage.getItem(KEY)); } catch (_) { return null; } };
+    const seconds = ms => (ms / 1000).toFixed(1) + ' s';
+    let test = null, link = null, waitingSince = 0, hiddenAt = 0;
+
+    function save() { try { sessionStorage.setItem(KEY, JSON.stringify(test)); } catch (_) {} }
+    function log(text) {
+      test.log.push(new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' }) + '  ' + text);
+      save();
+      show();
+    }
+    function show() {
+      $('start').hidden = !!test;
+      $('invite').hidden = !test;
+      $('send').disabled = !test;
+      $('log').textContent = test?.log.join('\n') || 'Results show up here.';
+      $('log').scrollTop = $('log').scrollHeight;
+      if (!test) return;
+      const mine = test.moves.filter(m => m.by === test.me).length;
+      $('count').textContent = `Sent from here: ${mine}. Arrived from the other device: ${test.moves.length - mine}.`;
+    }
+
+    // The same rules as a real game: both devices keep every move, and send each other the lot after a drop
+    function add(moves) {
+      const fresh = moves.filter(m => !test.moves.some(have => have.id === m.id));
+      test.moves.push(...fresh);
+      save();
+      show();
+      return fresh;
+    }
+    function received({ moves, all }) {
+      const fresh = add(moves);
+      if (fresh.length) log(all ? `Caught up on ${fresh.length} missed move${fresh.length === 1 ? '' : 's'}` : 'Move arrived');
+    }
+
+    async function status(name, detail) {
+      const text = { looking: 'Looking for the other device', connected: 'Connected', lost: 'Connection lost, trying again', blocked: 'Could not connect directly' }[name];
+      $('status').textContent = text;
+      $('status').className = name;
+      $('detail').textContent = name === 'blocked' ? 'One of the networks may be blocking it. Try switching one device between Wi-Fi and cellular. Still trying.' : '';
+      if (name === 'looking') return;
+      if (name === 'connected') {
+        log(`${detail.again ? 'Connected again' : 'Connected'} after ${seconds(Date.now() - waitingSince)}`);
+        link.send({ moves: test.moves, all: true });
+        const now = link;
+        setTimeout(async () => {
+          const route = await now.route().catch(() => null);
+          if (!route || now !== link) return;
+          const how = route.kind === 'unknown' ? 'Direct' : `Direct over the ${route.kind}`;
+          $('detail').textContent = `${how}, ${route.ms} ms there and back.`;
+          log(`${how}, ${route.ms} ms`);
+        }, 2500);
+      } else {
+        if (name === 'lost') waitingSince = Date.now();
+        log(text);
+      }
+    }
+
+    function begin(code, saved) {
+      test = saved || { code, me: crypto.randomUUID(), moves: [], log: [] };
+      history.replaceState(null, '', '#' + code);
+      const url = location.href, qr = qrcode(0, 'M');
+      qr.addData(url);
+      qr.make();
+      $('qr').innerHTML = qr.createSvgTag({ scalable: true, margin: 0 });
+      $('code').textContent = code;
+      waitingSince = Date.now();
+      log(saved ? 'Page was reloaded' : `Test ${code} on ${/iPhone|iPad|Android|Mac|Windows|Linux/.exec(navigator.userAgent)?.[0] || 'unknown device'}, ${$('network').value}`);
+      link = new FriendLink(code, { onStatus: status, onMessage: received, relays: window.TEST_RELAYS });
+    }
+
+    $('new').addEventListener('click', () => begin(FriendLink.newCode()));
+    $('join').addEventListener('submit', e => {
+      e.preventDefault();
+      const code = FriendLink.readCode($('typed').value);
+      $('wrong').textContent = code ? '' : 'That code doesn\'t look right. It has 8 letters and numbers.';
+      if (code) begin(code);
+    });
+    $('send').addEventListener('click', () => {
+      const move = { id: crypto.randomUUID(), by: test.me };
+      add([move]);
+      log(link.send({ moves: [move] }) ? 'Move sent' : 'Move saved, waiting for the other device');
+    });
+    $('share').addEventListener('click', async () => {
+      try {
+        if (navigator.share) return await navigator.share({ title: 'KnightReview connection test', url: location.href });
+        await navigator.clipboard.writeText(location.href);
+        $('share').textContent = 'Link copied';
+        setTimeout(() => { $('share').textContent = 'Share link'; }, 1500);
+      } catch (_) {}
+    });
+    $('leave').addEventListener('click', () => {
+      sessionStorage.removeItem(KEY);
+      location.replace(location.pathname);
+    });
+    $('network').addEventListener('change', () => { if (test) log(`Now on ${$('network').value}`); });
+    $('copy').addEventListener('click', async () => {
+      const text = $('log').textContent + '\n' + $('count').textContent;
+      try { await navigator.clipboard.writeText(text); $('copy').textContent = 'Copied'; }
+      catch (_) { getSelection().selectAllChildren($('log')); $('copy').textContent = 'Selected, now copy it'; }
+      setTimeout(() => { $('copy').textContent = 'Copy results'; }, 1500);
+    });
+    document.addEventListener('visibilitychange', () => {
+      if (!test) return;
+      if (document.hidden) { hiddenAt = Date.now(); return; }
+      if (hiddenAt) log(`Back after ${seconds(Date.now() - hiddenAt)} away`);
+      if (!link.connected) waitingSince = Date.now();
+      hiddenAt = 0;
+    });
+    window.addEventListener('hashchange', () => { if (FriendLink.readCode(location.hash) !== test?.code) location.reload(); });
+
+    const code = FriendLink.readCode(location.hash), saved = load();
+    if (code) begin(code, saved?.code === code ? saved : null);
+    show();
+  </script>
+</body>
+</html>
