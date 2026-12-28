@@ -376,26 +376,14 @@ function capturedIcon(code) {
 
 // ---- Theme picker (the themes themselves are in themes.js) ----
 function renderThemePicker() {
-  const box = document.getElementById('themeList'), now = currentThemeId(), themes = allThemes();
-  box.innerHTML = '';
-  for (const id in themes) {
-    const b = document.createElement('button');
-    b.type = 'button';
-    b.className = 'btn' + (id === now ? ' active' : '');
-    b.textContent = themes[id].name || id;
-    b.onclick = () => { setTheme(id); renderThemePicker(); };
-    box.appendChild(b);
-  }
-  const pieces = currentPieces(), sets = document.getElementById('pieceList');
-  sets.innerHTML = '';
-  for (const id of [null, ...Object.keys(PIECE_SETS)]) {
-    const b = document.createElement('button');
-    b.type = 'button';
-    b.className = 'btn' + (id === pieces ? ' active' : '');
-    b.textContent = id ? PIECE_SETS[id].label : "Theme's own";
-    b.onclick = () => { setPieces(id); renderThemePicker(); };
-    sets.appendChild(b);
-  }
+  const now = currentThemeId(), themes = allThemes();
+  const fill = (id, options, picked) => {
+    const list = document.getElementById(id);
+    list.replaceChildren(...options.map(([value, name]) => new Option(name, value)));
+    list.value = picked;
+  };
+  fill('themeList', Object.keys(themes).map(id => [id, themes[id].name || id]), now);
+  fill('pieceList', [['', "Theme's own"], ...Object.keys(PIECE_SETS).map(id => [id, PIECE_SETS[id].label])], currentPieces() || '');
   document.getElementById('boardColors').classList.toggle('hidden', !themes[now].boardChoice);
 }
 function closeThemeMaker() {
@@ -414,6 +402,8 @@ document.addEventListener('themechange', () => {
 });
 window.addEventListener('load', () => {
   renderThemePicker();
+  document.getElementById('themeList').addEventListener('change', e => { setTheme(e.target.value); renderThemePicker(); });
+  document.getElementById('pieceList').addEventListener('change', e => { setPieces(e.target.value || null); renderThemePicker(); });
   document.getElementById('btnMakeTheme').addEventListener('click', () => {
     document.getElementById('settingsModal').classList.add('hidden');
     document.getElementById('themeMaker').classList.remove('hidden');
