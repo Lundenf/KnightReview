@@ -2,14 +2,14 @@
 // DRAWING ON THE BOARD, with the right mouse button, like on Chess.com:
 //   right-click            marks a square, and again removes the mark
 //   right-click and drag   draws an arrow, bent like an L for a knight's move
-//   Ctrl, Shift or Alt     picks another color
+//   Ctrl, Shift or Alt     picks another color (a plain arrow has the color of the theme's best-move arrow)
 //   left-click             clears everything, and so does going to another position
 //
 // Only for a mouse. Fingers and pens never draw.
 // =========================================================================
 const DRAW_COLORS = {
   mark: { plain: 'red', ctrl: 'yellow', shift: 'green', alt: 'blue' },
-  arrow: { plain: 'yellow', ctrl: 'red', shift: 'green', alt: 'blue' }
+  arrow: { plain: 'best', ctrl: 'red', shift: 'green', alt: 'blue' }
 };
 const drawings = { marks: new Map(), arrows: new Map(), position: null }; // square or 'from-to' -> color
 let stroke = null;        // the right-click under way: { from, to, color, buttons, ctrlClick }
