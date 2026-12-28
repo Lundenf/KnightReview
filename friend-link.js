@@ -31,12 +31,13 @@ class FriendLink {
     return letters.length === 8 && [...letters].every(c => FriendLink.LETTERS.includes(c)) ? FriendLink.format(letters) : null;
   }
 
-  constructor(code, { onStatus = () => {}, onMessage = () => {}, relays = null } = {}) {
-    Object.assign(this, { code, onStatus, onMessage, relays });
+  constructor(code, { onStatus = () => {}, onMessage = () => {}, relays = null, rtc = {} } = {}) {
+    Object.assign(this, { code, onStatus, onMessage, relays, rtc }); // rtc: extra connection settings for Trystero
     this.peer = null;       // the friend's device, while connected
     this.heard = 0;         // when it last gave a sign of life
     this.before = false;    // connected at least once?
     this.closed = false;
+    this.asked = 0;         // when we last asked for a sign of life, until it is answered
     this.joining = null;
     this.onShow = () => { if (!document.hidden) this.wake(); };
     document.addEventListener('visibilitychange', this.onShow);
@@ -62,6 +63,8 @@ class FriendLink {
     this.joined = Date.now();
     const room = Trystero.joinRoom({
       appId: FriendLink.APP, password: this.code, identity: 'none',
+      // Send the connection details in one message. Public servers limit how many they take, and a lost address can be the one that works
+      trickleIce: false, ...this.rtc,
       relayConfig: { warnOnRelayFailure: false, ...(this.relays && { urls: this.relays }) }
     }, this.code);
     this.room = room;
@@ -76,6 +79,7 @@ class FriendLink {
     const again = this.before;
     this.peer = peer; // the newest one: a friend who comes back may still have an old connection hanging around
     this.heard = Date.now();
+    this.asked = 0;
     this.before = true;
     this.onStatus('connected', { again });
   }
@@ -97,15 +101,16 @@ class FriendLink {
     if (peer !== this.peer) return;
     this.heard = Date.now();
     if (kind === 'data') this.onMessage(data);
-    else if (kind === 'ask') this.post('beat');
+    else if (kind === 'ask') this.post('answer', data);
+    else if (kind === 'answer' && data === this.asked) this.asked = 0;
   }
 
   // ---- Staying connected ----
   beat() {
     const now = Date.now();
+    this.post('beat'); // also from a hidden tab, or the friend would think we left
     if (document.hidden) return;
     if (this.peer) {
-      this.post('beat');
       if (now - this.heard > FriendLink.SILENCE) { this.lose(); this.join(); }
     } else if (now - this.joined > 60000) this.join(); // the public servers may have dropped us
   }
@@ -113,10 +118,10 @@ class FriendLink {
   wake() {
     if (this.closed) return;
     if (!this.peer) { if (Date.now() - this.joined > 3000) this.join(); return; }
-    const asked = Date.now();
-    this.heard = asked - 1;
-    this.post('ask');
-    setTimeout(() => { if (this.peer && this.heard < asked) { this.lose(); this.join(); } }, 3000);
+    // Older messages may still be waiting to be read, so only an answer to this question counts
+    const asked = this.asked = this.heard = Date.now();
+    this.post('ask', asked);
+    setTimeout(() => { if (this.peer && this.asked === asked) { this.lose(); this.join(); } }, 3000);
   }
 
   // How the two devices are connected: 'same network', 'internet' or 'unknown', and the round trip in milliseconds
