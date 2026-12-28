@@ -52,7 +52,7 @@
       <div id="start">
         <div class="row"><button type="button" class="primary" id="new">Start a test</button></div>
         <p class="dim" style="margin-top:12px">Or enter the code from the other device:</p>
-        <form class="row" id="join"><input id="typed" aria-label="Code from the other device" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="ABCD-2345" /><button>Join</button></form>
+        <form class="row" id="join"><input id="typed" aria-label="Code from the other device" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="AB23" /><button>Join</button></form>
         <div id="wrong" role="alert" class="dim"></div>
       </div>
       <div id="invite" hidden>
@@ -91,7 +91,7 @@
 
   <script src="trystero-0.27.0.js"></script>
   <script src="qrcode.js"></script>
-  <script src="friend-link.js?v=2"></script>
+  <script src="friend-link.js?v=3"></script>
   <script>
     const $ = id => document.getElementById(id);
     const KEY = 'kr_connect_test';
@@ -222,7 +222,7 @@
     $('join').addEventListener('submit', e => {
       e.preventDefault();
       const code = FriendLink.readCode($('typed').value);
-      $('wrong').textContent = code ? '' : 'That code doesn\'t look right. It has 8 letters and numbers.';
+      $('wrong').textContent = code ? '' : 'That code doesn\'t look right. It has 4 letters and numbers.';
       if (code) begin(code);
     });
     $('send').addEventListener('click', () => {

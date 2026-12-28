@@ -13,9 +13,11 @@
 const AWAY_LIMIT = 120000; // a friend who is away this long, on their own turn, can be given up on
 const ONLINE_VERSION = 1; // raise it when devices with the old and the new messages can't play each other
 const otherSide = side => side === 'w' ? 'b' : 'w';
+// The same as FriendLink.readCode, which is only loaded once an online game starts. Games from before v4.30 have 8 letters
 const readGameCode = text => {
   const c = String(text).toUpperCase().replace(/[^A-Z0-9]/g, '');
-  return /^[2-9A-HJKMNP-Z]{8}$/.test(c) ? `${c.slice(0, 4)}-${c.slice(4)}` : null;
+  if (!/^([2-9A-HJKMNP-Z]{4}){1,2}$/.test(c)) return null;
+  return c.length === 8 ? `${c.slice(0, 4)}-${c.slice(4)}` : c;
 };
 const savedOnline = ({ code, id, host, seat, name, them, n, delivered, offered }) => ({ code, id, host, seat, name, them, n, delivered, offered });
 

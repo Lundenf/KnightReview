@@ -3,7 +3,7 @@
 // Nothing here touches the page or knows about chess. The devices find each other through public servers
 // (Trystero); after that, messages go straight from one to the other.
 //
-//   const link = new FriendLink('K7QM-2XWP', { onStatus, onMessage });
+//   const link = new FriendLink('K7QM', { onStatus, onMessage });
 //   link.send({ any: 'data' })    returns false if nobody is connected
 //   link.refuse()                 if the wrong device connected
 //   link.close()
@@ -14,22 +14,25 @@
 class FriendLink {
   static APP = 'lundenf/knightreview';
   static LETTERS = '23456789ABCDEFGHJKMNPQRSTUVWXYZ'; // no 0, O, 1, I or L, which look alike
+  static LENGTH = 4;
   static BEAT = 2000;    // how often each device says it is still there
   static SILENCE = 8000; // no sign of life for this long means the connection is gone
 
   static newCode() {
     const letters = [];
-    while (letters.length < 8) {
+    while (letters.length < FriendLink.LENGTH) {
       const [n] = crypto.getRandomValues(new Uint8Array(1));
       if (n < 248) letters.push(FriendLink.LETTERS[n % 31]); // 248 = 8 x 31, so every letter is as likely
     }
-    return FriendLink.format(letters.join(''));
+    return letters.join('');
   }
-  static format(text) { return text.slice(0, 4) + '-' + text.slice(4); }
   // Accepts what people type: lower case, spaces, no dash. Returns null if it can't be a code.
+  // Games from before v4.30 have 8 letters and a dash (K7QM-2XWP).
   static readCode(text) {
     const letters = String(text).toUpperCase().replace(/[^A-Z0-9]/g, '');
-    return letters.length === 8 && [...letters].every(c => FriendLink.LETTERS.includes(c)) ? FriendLink.format(letters) : null;
+    if (![...letters].every(c => FriendLink.LETTERS.includes(c))) return null;
+    if (letters.length === 8) return letters.slice(0, 4) + '-' + letters.slice(4);
+    return letters.length === FriendLink.LENGTH ? letters : null;
   }
 
   constructor(code, { onStatus = () => {}, onMessage = () => {}, relays = null, rtc = {} } = {}) {
