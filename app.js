@@ -1,4 +1,4 @@
-const APP_VERSION = '4.31';
+const APP_VERSION = '4.32';
     // =========================================================================
     // 2. CLASSIFICATION METADATA & MINI OPENING BOOK
     // =========================================================================
@@ -635,6 +635,7 @@ const APP_VERSION = '4.31';
         drawArrow(arrowEl, moveInfo.bestMove.from, moveInfo.bestMove.to, 'var(--cool)');
       }
       syncHintButtons();
+      redrawDrawings(fen);
       animateBoard(fen);
     }
 
