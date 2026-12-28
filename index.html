@@ -8,13 +8,16 @@
   <script>
     if (navigator.standalone || matchMedia('(display-mode: standalone)').matches) document.documentElement.classList.add('installed');</script>
   <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
-  <link rel="stylesheet" href="styles.css?v=4.13" />
-  <script src="themes.js?v=4.13"></script>
+  <link rel="stylesheet" href="styles.css?v=4.14" />
+  <script src="themes.js?v=4.14"></script>
 </head>
 <body data-tab="review" data-list="moves">
 
   <!-- For themes with scenery: a spare layer behind the app -->
   <div id="scenery" aria-hidden="true"></div>
+
+  <!-- Installed on iOS: a solid strip behind the clock (see styles.css) -->
+  <div id="topEdge" aria-hidden="true"></div>
 
   <main id="main">
 
@@ -68,6 +71,7 @@
           <span id="coachEvalChip">0.0</span>
         </div>
         <p id="coachText">Open Games to load one, or move the pieces to explore.</p>
+        <button type="button" id="btnOpenGames" class="btn primary">Open Games</button>
         <div id="coachLines" class="lines hidden"></div>
         <div id="coachActionRow" class="actions hidden">
           <button type="button" id="btnRetryMove" class="btn primary">Retry move</button>
@@ -283,9 +287,9 @@
 
   <div id="toast" role="status"></div>
 
-  <script src="chess.js?v=4.13"></script>
-  <script src="app.js?v=4.13"></script>
-  <script src="engine.js?v=4.13"></script>
-  <script src="extras.js?v=4.13"></script>
+  <script src="chess.js?v=4.14"></script>
+  <script src="app.js?v=4.14"></script>
+  <script src="engine.js?v=4.14"></script>
+  <script src="extras.js?v=4.14"></script>
 </body>
 </html>
