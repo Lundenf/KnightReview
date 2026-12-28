@@ -112,9 +112,11 @@ const THEMES = {
 // Scenes turn a theme into a whole look. Each has a stylesheet, scene-<name>.css, loaded only when it is used.
 //   icons  replace the tab and tool icons (24 x 24 line drawings)     words  replace the coach's comment for a move rating
 //   sounds  replace the sounds. Each is a list of notes: [wave, start pitch, end pitch, when, how long, how loud], in Hz and seconds
+//   motion  'pixel' makes the pieces move in small jumps, with copies trailing behind (see motion.js)
 const SCENES = {
   // The icons are 16 x 16 pixel drawings in 16 colors
   desktop95: {
+    motion: 'pixel',
     icons: {
       'list': '<g stroke="none" shape-rendering="crispEdges" transform="scale(1.5)"><path fill="#000000" d="M2 1h5v1h-5zM1 2h1v1h-1zM7 2h1v1h-1zM1 3h1v1h-1zM7 3h7v1h-7zM1 4h1v1h-1zM13 4h1v1h-1zM1 5h1v1h-1zM13 5h1v1h-1zM1 6h1v1h-1zM13 6h1v1h-1zM1 7h1v1h-1zM13 7h1v1h-1zM1 8h1v1h-1zM5 8h3v1h-3zM13 8h1v1h-1zM1 9h1v1h-1zM6 9h3v1h-3zM13 9h1v1h-1zM1 10h1v1h-1zM5 10h4v1h-4zM13 10h1v1h-1zM1 11h1v1h-1zM4 11h6v1h-6zM13 11h1v1h-1zM1 12h1v1h-1zM13 12h1v1h-1zM1 13h1v1h-1zM13 13h1v1h-1zM1 14h13v1h-13z"/><path fill="#ffff00" d="M2 2h5v1h-5zM2 3h1v1h-1zM4 3h1v1h-1zM6 3h1v1h-1zM3 4h1v1h-1zM5 4h1v1h-1zM7 4h6v1h-6zM2 5h1v1h-1zM4 5h1v1h-1zM6 5h1v1h-1zM8 5h1v1h-1zM10 5h1v1h-1zM12 5h1v1h-1zM3 6h1v1h-1zM5 6h1v1h-1zM7 6h1v1h-1zM9 6h1v1h-1zM11 6h2v1h-2zM2 7h1v1h-1zM4 7h1v1h-1zM6 7h1v1h-1zM8 7h1v1h-1zM10 7h1v1h-1zM12 7h1v1h-1zM3 8h1v1h-1zM9 8h1v1h-1zM11 8h2v1h-2zM2 9h1v1h-1zM4 9h1v1h-1zM10 9h1v1h-1zM12 9h1v1h-1zM3 10h1v1h-1zM9 10h1v1h-1zM11 10h2v1h-2zM2 11h1v1h-1zM10 11h1v1h-1zM12 11h1v1h-1zM3 12h1v1h-1zM5 12h1v1h-1zM7 12h1v1h-1zM9 12h1v1h-1zM11 12h2v1h-2zM2 13h11v1h-11z"/><path fill="#ffffff" d="M3 3h1v1h-1zM5 3h1v1h-1zM2 4h1v1h-1zM4 4h1v1h-1zM6 4h1v1h-1zM3 5h1v1h-1zM5 5h1v1h-1zM7 5h1v1h-1zM9 5h1v1h-1zM11 5h1v1h-1zM2 6h1v1h-1zM4 6h1v1h-1zM6 6h1v1h-1zM8 6h1v1h-1zM10 6h1v1h-1zM3 7h1v1h-1zM5 7h1v1h-1zM7 7h1v1h-1zM9 7h1v1h-1zM11 7h1v1h-1zM2 8h1v1h-1zM4 8h1v1h-1zM8 8h1v1h-1zM10 8h1v1h-1zM3 9h1v1h-1zM5 9h1v1h-1zM9 9h1v1h-1zM11 9h1v1h-1zM2 10h1v1h-1zM4 10h1v1h-1zM10 10h1v1h-1zM3 11h1v1h-1zM11 11h1v1h-1zM2 12h1v1h-1zM4 12h1v1h-1zM6 12h1v1h-1zM8 12h1v1h-1zM10 12h1v1h-1z"/></g>',
       'sparkles': '<g stroke="none" shape-rendering="crispEdges" transform="scale(1.5)"><path fill="#000000" d="M0 0h11v1h-11zM0 1h1v1h-1zM10 1h1v1h-1zM0 2h1v1h-1zM10 2h1v1h-1zM0 3h1v1h-1zM6 3h5v1h-5zM0 4h1v1h-1zM5 4h1v1h-1zM10 4h2v1h-2zM0 5h1v1h-1zM4 5h1v1h-1zM11 5h2v1h-2zM0 6h1v1h-1zM4 6h1v1h-1zM12 6h1v1h-1zM0 7h1v1h-1zM4 7h1v1h-1zM11 7h2v1h-2zM0 8h1v1h-1zM4 8h1v1h-1zM11 8h2v1h-2zM0 9h1v1h-1zM5 9h1v1h-1zM11 9h1v1h-1zM0 10h1v1h-1zM6 10h7v1h-7zM0 11h8v1h-8zM10 11h1v1h-1zM13 11h1v1h-1zM11 12h1v1h-1zM14 12h1v1h-1zM12 13h1v1h-1zM15 13h1v1h-1zM13 14h2v1h-2z"/><path fill="#ffffff" d="M1 1h2v1h-2zM5 1h2v1h-2zM9 1h1v1h-1zM1 2h2v1h-2zM5 2h2v1h-2zM9 2h1v1h-1zM3 3h3v1h-3zM3 4h2v1h-2zM1 5h2v1h-2zM7 5h1v1h-1zM1 6h2v1h-2zM6 6h1v1h-1zM3 7h1v1h-1zM3 8h1v1h-1zM1 9h2v1h-2zM1 10h2v1h-2zM5 10h1v1h-1z"/><path fill="#000080" d="M3 1h2v1h-2zM7 1h2v1h-2zM3 2h2v1h-2zM7 2h2v1h-2zM1 3h2v1h-2zM1 4h2v1h-2zM3 5h1v1h-1zM3 6h1v1h-1zM1 7h2v1h-2zM1 8h2v1h-2zM3 9h2v1h-2zM3 10h2v1h-2z"/><path fill="#00ffff" d="M6 4h4v1h-4zM5 5h2v1h-2zM8 5h3v1h-3zM5 6h1v1h-1zM7 6h5v1h-5zM5 7h6v1h-6zM5 8h6v1h-6zM6 9h5v1h-5z"/><path fill="#ffff00" d="M11 11h2v1h-2zM12 12h2v1h-2zM13 13h2v1h-2z"/></g>',
@@ -156,6 +158,7 @@ const SCENES = {
     }
   },
   kingdom: {
+    motion: 'pixel',
     icons: {
       'list': '<path d="M6 4h12v13a3 3 0 0 0 3 3H9a3 3 0 0 1-3-3zM6 4a2.500 2.500 0 0 0-3 2.500V8h3M10 8h5M10 12h5"/>',
       'sparkles': '<path d="M4 3l13 13M4 3v3l11 11M20 3L7 16M20 3v3L9 17M14 19l5-5M10 19l-5-5M17 17l3.500 3.500M7 17l-3.500 3.500"/>',
@@ -567,6 +570,7 @@ function applyTheme(theme = allThemes()[currentThemeId()], pieces = arguments.le
     'card-good': onCard(c.good), 'card-warn': onCard(c.warn), 'card-bad': onCard(c.bad), 'card-cool': onCard(c.highlight),
     grid: themeSet.p ? c.line : 'transparent', dot: c.dot, arrow: c.arrow, 'arrow-stripe': c.arrowStripe || 'transparent', graph: c.graph,
     'piece-lift': set.lift || '-3%', 'piece-size': set.size || (set.image ? '106%' : drawn ? '90%' : '86%'), 'piece-w': look.white, 'piece-b': look.black,
+    'streak-w': drawn ? look.white : '#ffffff', 'streak-b': drawn ? look.black : set.dark || '#1f1d1b',
     'glow-w': glow(look.white), 'glow-b': darkBoard ? `${halo} ${halo}` : glow(look.black)
   };
   for (const k in vars) document.documentElement.style.setProperty('--' + k, vars[k]);
@@ -579,7 +583,7 @@ function applyTheme(theme = allThemes()[currentThemeId()], pieces = arguments.le
   document.documentElement.dataset.scene = scene;
   document.documentElement.dataset.ending = ENDINGS.includes(theme.ending) ? theme.ending : '';
   if (scene && !document.getElementById('scene-' + scene)) {
-    document.head.insertAdjacentHTML('beforeend', `<link id="scene-${scene}" rel="stylesheet" href="scene-${scene}.css?v=4.27" blocking="render">`);
+    document.head.insertAdjacentHTML('beforeend', `<link id="scene-${scene}" rel="stylesheet" href="scene-${scene}.css?v=4.29" blocking="render">`);
   }
   document.dispatchEvent(new Event('themechange')); // the app redraws its board and graphs
 }

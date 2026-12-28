@@ -188,7 +188,7 @@
   [data-scene=kingdom] .tabs { margin-top: 14px; box-shadow: 0 -3px #a87345, 0 3px var(--ink), -3px 0 var(--ink), 3px 0 var(--ink), 0 -6px var(--ink), -3px -3px var(--ink), 3px -3px var(--ink); }
   [data-scene=kingdom] body[data-tab=review] { --castle: .6667px; --moon: .6667px; --moon-x: 38px; --moon-y: calc(var(--castle-y) - 23px); --castle-x: calc(100vw - 56px); --castle-y: calc(var(--top) + var(--coach-h) - 12px); }
   /* Coordinates stay readable: smaller pieces, and the labels on top of them, outlined in the color of the square */
-  [data-scene=kingdom] .square .picture[data-sheet*=kingdom] { width: 88%; height: 88%; }
+  [data-scene=kingdom] :is(.square, .glider) .picture[data-sheet*=kingdom] { width: 88%; height: 88%; }
   [data-scene=kingdom] .square :is(.coord-rank, .coord-file) { z-index: 1; color: #1f2620; text-shadow: 1px 0 var(--sq), -1px 0 var(--sq), 0 1px var(--sq), 0 -1px var(--sq), 1px 1px var(--sq), -1px -1px var(--sq), 1px -1px var(--sq), -1px 1px var(--sq); }
   [data-scene=kingdom] .light { --sq: var(--sq-light); } [data-scene=kingdom] .dark { --sq: var(--sq-dark); }
 }
