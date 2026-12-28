@@ -8,6 +8,7 @@
 //   pieces   a name from PIECE_SETS     glow  true or false
 //   boardChoice  true lets the user pick one of BOARDS in Settings
 //   scene    optional, a name from SCENES: scenery, tab icons and wording for special themes
+//   ending   optional, a name from ENDINGS: the backdrop when a game with a friend ends. Without one it is plain
 //
 // The 12 colors, as #rrggbb. Any that are missing or mistyped fall back to Retro's.
 //   background  text  accent (buttons, headings)  highlight (best-move arrow, selection)
@@ -18,7 +19,7 @@
 // =========================================================================
 const THEMES = {
   retro: {
-    name: 'Retro', font: 'terminal', corners: 2, pieces: 'pixel', glow: true,
+    name: 'Retro', font: 'terminal', corners: 2, pieces: 'pixel', glow: true, ending: 'terminal',
     colors: {
       background: '#0d0702', text: '#ffd9a8', accent: '#ffa552', highlight: '#4de1ff',
       white: '#ffc266', black: '#5dff92',
@@ -63,7 +64,7 @@ const THEMES = {
     }
   },
   newspaper: {
-    name: 'Newspaper', font: 'book', corners: 0, pieces: 'classic', glow: false,
+    name: 'Newspaper', font: 'book', corners: 0, pieces: 'classic', glow: false, ending: 'press',
     colors: {
       background: '#f3f2ee', text: '#1b1b1b', accent: '#1b1b1b', highlight: '#1f50b5',
       white: '#66655f', black: '#111111',
@@ -75,7 +76,7 @@ const THEMES = {
     }
   },
   midnight: {
-    name: 'Midnight', font: 'modern', corners: 10, pieces: 'classic', glow: false,
+    name: 'Midnight', font: 'modern', corners: 10, pieces: 'classic', glow: false, ending: 'stars',
     colors: {
       background: '#000000', text: '#e6e9f4', accent: '#8fa8ff', highlight: '#b552ee',
       white: '#ffffff', black: '#9aa3bd',
@@ -86,7 +87,7 @@ const THEMES = {
     }
   },
   walnut: {
-    name: 'Walnut library', font: 'book', corners: 4, pieces: 'classic', glow: false,
+    name: 'Walnut library', font: 'book', corners: 4, pieces: 'classic', glow: false, ending: 'shelf',
     colors: {
       background: '#2a1710', text: '#f6e7cf', accent: '#d9a45b', highlight: '#8fd0b4',
       white: '#fff1da', black: '#e0905f',
@@ -139,6 +140,9 @@ const SCENES = {
     }
   }
 };
+
+// Backdrops for the screen at the end of a game with a friend (drawn in section 9 of styles.css). Scenes bring their own.
+const ENDINGS = ['terminal', 'press', 'stars', 'shelf'];
 
 // Board colors offered by themes with boardChoice
 const BOARDS = {
@@ -526,8 +530,9 @@ function applyTheme(theme = allThemes()[currentThemeId()], pieces = arguments.le
   }
   const scene = Object.hasOwn(SCENES, theme.scene) ? theme.scene : '';
   document.documentElement.dataset.scene = scene;
+  document.documentElement.dataset.ending = ENDINGS.includes(theme.ending) ? theme.ending : '';
   if (scene && !document.getElementById('scene-' + scene)) {
-    document.head.insertAdjacentHTML('beforeend', `<link id="scene-${scene}" rel="stylesheet" href="scene-${scene}.css?v=4.20" blocking="render">`);
+    document.head.insertAdjacentHTML('beforeend', `<link id="scene-${scene}" rel="stylesheet" href="scene-${scene}.css?v=4.22" blocking="render">`);
   }
   document.dispatchEvent(new Event('themechange')); // the app redraws its board and graphs
 }

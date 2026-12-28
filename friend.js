@@ -52,6 +52,7 @@ function leaveFriendGame() {
   if (online) disconnectOnline(online);
   clearInterval(ticker);
   clearTimeout(turnTimer);
+  hideGameOver();
   game.pause();
   saveFriendGame();
   state.friend = null;
@@ -181,10 +182,11 @@ function friendGameOver() {
   const { game, turnTimer } = state.friend;
   clearTimeout(turnTimer);
   showFriendPosition();
-  playSound('brilliant');
+  playSound(state.friend.online && otherSide(game.me) === game.result.winner ? 'error' : 'brilliant');
   state.pgn = game.pgn();
   if (game.moves.length) saveCurrentGameToLibrary();
   document.getElementById('main').scrollTop = 0;
+  showGameOver(['resignation', 'agreement', 'left'].includes(game.result.reason) ? 250 : 1100);
 }
 
 // The screen stays on while a clock runs, and during a game on two devices, because locking a phone cuts the connection
@@ -231,7 +233,7 @@ function friendResultText({ winner, reason }) {
   const n = Math.ceil(state.friend.game.moves.length / 2), after = `after ${n} move${n === 1 ? '' : 's'}`;
   if (winner) {
     const loser = friendName(winner === 'w' ? 'b' : 'w');
-    return [{ checkmate: 'Checkmate!', time: 'Time is up', resignation: `${loser} resigned` }[reason], `${friendName(winner)} wins${n ? ` ${after}` : ''}.`];
+    return [{ checkmate: 'Checkmate!', time: 'Time is up', resignation: `${loser} resigned`, left: `${loser} left` }[reason], `${friendName(winner)} wins${n ? ` ${after}` : ''}.`];
   }
   return ['Draw', {
     stalemate: `Stalemate: ${friendName(state.friend.game.turn)} has no legal move.`,
@@ -253,8 +255,7 @@ function renderFriendPanel() {
     [headline, text, buttons] = onlinePanel(friend, keep, ask);
   } else if (game.result) {
     [headline, text] = friendResultText(game.result);
-    buttons = [['Rematch', rematch], ['Close', closeFriendGame]];
-    if (game.moves.length) buttons.unshift(['Review game', () => loadGameFromPgn(game.pgn()), true]);
+    buttons = [...friendOverButtons(friend), ['Close', closeFriendGame]];
   } else if (friend.ask === 'resign') {
     headline = `${name} resigns?`;
     text = `${friendName(game.turn === 'w' ? 'b' : 'w')} wins the game.`;
@@ -274,7 +275,12 @@ function renderFriendPanel() {
   }
   document.getElementById('coachHeadline').textContent = headline;
   document.getElementById('coachText').textContent = text;
-  const row = document.getElementById('friendActions');
+  friendButtons(document.getElementById('friendActions'), buttons);
+  renderGameOver();
+  updatePlayReviewCard();
+}
+// buttons: [label, what it does, is it the main one?]
+function friendButtons(row, buttons) {
   row.innerHTML = '';
   for (const [label, run, primary] of buttons) {
     const b = document.createElement('button');
@@ -284,7 +290,6 @@ function renderFriendPanel() {
     b.addEventListener('click', run);
     row.append(b);
   }
-  updatePlayReviewCard();
 }
 
 // Same players and time, other colors

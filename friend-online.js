@@ -3,11 +3,12 @@
 // The connection is in friend-link.js and the screen in friend.js. state.friend.online holds:
 //   code, id (this device), host, seat (the friend's device, once they joined), name, them,
 //   n (which game this is: rematches count up, and 0 means joined but not started)
-//   offer, theirOffer (a draw offer, as the number of moves when it was made), declined, delivered, link, status
+//   offer, theirOffer (a draw offer, as the number of moves when it was made), declined, delivered, link, status, gone (away longer than AWAY_LIMIT)
 //
 // There is one kind of message: everything one side knows about the game. It is sent after each change and each time
 // the devices connect, so a lost message or a phone that was away never matters: the next one brings everything.
 // =========================================================================
+const AWAY_LIMIT = 120000; // a friend who is away this long, on their own turn, can be given up on
 const ONLINE_VERSION = 1; // raise it when devices with the old and the new messages can't play each other
 const otherSide = side => side === 'w' ? 'b' : 'w';
 const readGameCode = text => {
@@ -66,13 +67,26 @@ async function connectOnline(online) {
       online.status = status;
       if (state.friend?.online !== online) return;
       if (status === 'connected') sendOnline();
+      watchAway(online);
       renderCoachPanel();
       renderInvite();
     },
     onMessage: data => { if (state.friend?.online === online) receiveOnline(data); }
   });
 }
+// Times how long the friend has been away. restart: this device was away itself, so count again from now
+function watchAway(online, restart = false) {
+  if (restart || online.status === 'connected') { clearTimeout(online.awayTimer); online.awayTimer = null; online.gone = false; }
+  if (online.status === 'connected' || online.awayTimer) return;
+  online.awayTimer = setTimeout(() => {
+    if (state.friend?.online !== online || document.hidden || !navigator.onLine) return;
+    online.gone = true;
+    renderCoachPanel();
+  }, AWAY_LIMIT);
+}
 function disconnectOnline(online) {
+  clearTimeout(online.awayTimer);
+  online.awayTimer = null;
   online.link?.close();
   online.link = null;
   hideInvite();
@@ -83,7 +97,7 @@ function sendOnline() {
   const result = game.result;
   online.link?.send({
     v: ONLINE_VERSION, id, name, n, side: game.me, offer: offer ?? null, declined: declined ?? null, over: !!result,
-    end: result && ['resignation', 'agreement'].includes(result.reason) ? { reason: result.reason, winner: result.winner } : null,
+    end: result && ['resignation', 'agreement', 'left'].includes(result.reason) ? { reason: result.reason, winner: result.winner } : null,
     moves: game.moves.map(({ from, to, promotion }) => ({ from, to, promotion }))
   });
 }
@@ -131,15 +145,27 @@ function receiveOnline(data) {
   const shared = Math.min(data.moves.length, game.moves.length);
   if (!data.moves.slice(0, shared).every((m, i) => same(m, game.moves[i]))) { online.broken = true; return renderCoachPanel(); }
 
+  // We gave up on them, but they had moved, or accepted our draw, before the connection dropped. That counts, so play on from there
+  if (game.result?.reason === 'left' && (data.moves.length > game.moves.length || (data.end?.reason === 'agreement' && online.offer === game.moves.length))) {
+    saveJsonLS(LS_GAMES_KEY, loadJsonLS(LS_GAMES_KEY, []).filter(g => g.pgn !== state.pgn));
+    renderSavedLibrary();
+    game.reopen();
+    online.delivered = false;
+    hideGameOver();
+    showToast(`${friendName(otherSide(game.me))} is back.`);
+  }
+
   const before = game.moves.length, hadResult = !!game.result, theirs = otherSide(game.me);
   for (const m of data.moves.slice(before)) if (game.result || !game.play(m)) break;
   const moved = game.moves.length > before, level = data.moves.length === game.moves.length;
   if (moved) online.offer = online.theirOffer = null;
 
-  // Someone resigned or agreed to a draw. A friend can't resign for us, or agree to a draw we didn't offer
+  // Someone resigned or agreed to a draw. A friend can't resign for us, agree to a draw we didn't offer,
+  // or say that we left when it was their turn
   if (!game.result && data.end && data.moves.length <= game.moves.length) {
     if (data.end.reason === 'resignation' && data.end.winner === game.me) game.resign(theirs);
     else if (data.end.reason === 'agreement' && level && online.offer === game.moves.length) game.agreeDraw();
+    else if (data.end.reason === 'left' && level && data.end.winner === theirs && game.turn === game.me) game.leave();
   }
   if (!game.result && level) {
     if (online.offer !== null && online.offer !== undefined && data.declined === online.offer) {
@@ -187,24 +213,25 @@ function onlinePanel(friend, keep, ask) {
       : ['Joining the game', blocked || 'Your friend needs to have it open too.', [close('Cancel')]];
   }
   if (game.result) {
-    const [headline, text] = friendResultText(game.result), buttons = [close('Close')];
-    if (online.delivered) buttons.unshift(['Rematch', () => { nextOnlineGame(online.n + 1, otherSide(game.me)); sendOnline(); }]);
-    if (ply) buttons.unshift(['Review game', () => { online.discard = online.delivered; loadGameFromPgn(game.pgn()); }, true]);
-    return [headline, online.delivered ? text : `Keep this open until ${them} is back to see it.`, buttons];
+    const [headline, text] = friendResultText(game.result), buttons = [...friendOverButtons(friend), close('Close')];
+    return [headline, online.delivered || game.result.reason === 'left' ? text : `Keep this open until ${them} is back to see it.`, buttons];
   }
   if (friend.ask === 'resign') return ['Resign?', `${them} wins the game.`, [['Resign', () => { game.resign(game.me); friendGameOver(); sendOnline(); }, true], keep]];
   if (friend.ask === 'draw') return ['Offer a draw?', `${them} can accept or play on.`, [['Offer draw', act(() => { online.offer = ply; }), true], keep]];
+  const gone = online.gone && !here && ply && game.turn !== game.me;
+  if (friend.ask === 'left' && gone) return ['End the game?', `You win, because ${them} left.`, [['End game', () => { game.leave(); friendGameOver(); }, true], keep]];
   if (online.theirOffer === ply) return [`${them} offers a draw`, 'Accept, or play on.', [
     ['Accept', () => { game.agreeDraw(); friendGameOver(); sendOnline(); }, true],
     ['Play on', act(() => { online.declined = ply; online.theirOffer = null; })]]];
 
   const mine = game.turn === game.me;
-  const text = !here ? (mine ? `${them} is away. You can still move.` : `${them} is away. The game waits.`)
+  const text = gone ? `${them} has been away for a while. Wait, or end the game.` : !here ? (mine ? `${them} is away. You can still move.` : `${them} is away. The game waits.`)
     : online.offer === ply ? 'You offered a draw.'
     : last ? `${last.color === game.me ? 'You' : them} played ${last.san}.${game.check ? ' Check!' : ''}`
     : mine ? 'Tap or drag a piece to start.' : `${them} starts.`;
   const buttons = [['Resign', ask('resign')]];
   if (online.offer !== ply) buttons.unshift(['Draw', ask('draw')]);
+  if (gone) buttons.unshift(['End game', ask('left')]);
   return [mine ? 'Your move' : `${them} to move`, text, ply ? buttons : [close('Cancel game')]];
 }
 
@@ -247,4 +274,8 @@ window.addEventListener('load', () => {
   });
   // iOS drops the screen lock when the app is left
   document.addEventListener('visibilitychange', () => { if (!document.hidden && state.friend?.online) keepScreenOn(friendNeedsScreen()); });
+  // Our own time away doesn't count as theirs
+  const backAgain = () => { if (!document.hidden && state.friend?.online) { watchAway(state.friend.online, true); renderCoachPanel(); } };
+  document.addEventListener('visibilitychange', backAgain);
+  window.addEventListener('online', backAgain);
 });

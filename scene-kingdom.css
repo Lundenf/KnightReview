@@ -283,3 +283,17 @@
 @media (orientation: landscape) and (min-width: 3000px) and (min-aspect-ratio: 21/10) and (min-height: 541px) and (pointer: fine) { [data-scene=kingdom] body { --castle: 2px; --moon: 2px; } }
 /* The least wide ones have no empty sides, so only the hill shows */
 @media (orientation: landscape) and (min-width: 2100px) and (min-aspect-ratio: 21/10) and (max-aspect-ratio: 23/10) and (min-height: 541px) and (pointer: fine) { [data-scene=kingdom] body::before, [data-scene=kingdom] #scenery { display: none; } }
+
+/* The end of a game with a friend: the kings meet in front of the castle at night (see section 9 of styles.css) */
+[data-scene=kingdom] #gameOver { --stage: url(kingdom-woods.png) center bottom 34px / 320px auto repeat-x, url(kingdom-stars.png) center 0 / 640px auto repeat-x, url(kingdom-sky.png) center -120px / 640px auto repeat-x, #0a0e2a; }
+[data-scene=kingdom] .over-stage { border-bottom: 3px solid var(--ink); image-rendering: pixelated; }
+[data-scene=kingdom] .over-stage::before, [data-scene=kingdom] .over-stage::after { content: ''; position: absolute; image-rendering: pixelated; }
+[data-scene=kingdom] .over-stage::before { left: 14px; top: 12px; width: 64px; height: 64px; background: url(kingdom-moon.png) 0 0 / 700% 100%; }
+[data-scene=kingdom] .over-stage::after { right: 6px; bottom: 62px; width: 104px; height: 70px; background: url(kingdom-castle.png) 0 0 / 300% 100%; animation: kingdom-flicker 4s steps(1) infinite; }
+@media (max-height: 540px) { [data-scene=kingdom] .over-stage::after { bottom: 130px; } [data-scene=kingdom] #gameOver { --stage: url(kingdom-woods.png) center bottom 102px / 320px auto repeat-x, linear-gradient(#17301f, #17301f) bottom / 100% 104px no-repeat, url(kingdom-stars.png) center 0 / 640px auto repeat-x, url(kingdom-sky.png) center -120px / 640px auto repeat-x, #0a0e2a; } }
+[data-scene=kingdom] .over-floor { z-index: 1; box-shadow: 0 0 0 4px var(--night); }
+[data-scene=kingdom] #overKings { z-index: 2; }
+[data-scene=kingdom] #overTitle { font-size: 3.6em; text-shadow: 0 3px 0 var(--ink), 3px 0 0 var(--ink), -3px 0 0 var(--ink), 0 -3px 0 var(--ink); }
+[data-scene=kingdom] #overActions { gap: 13px; padding: 3px; }
+[data-scene=kingdom] .over-score { border-block: 3px solid var(--ink); }
+@media (prefers-reduced-motion: reduce) { [data-scene=kingdom] .over-stage::after { animation: none; } }

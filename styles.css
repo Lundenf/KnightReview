@@ -2,7 +2,7 @@
    KnightReview styles
    Colors, fonts and pieces come from themes.js as var(--...). Never write a color for one theme here.
    2 Basics   3 Board   4 Coach and moves   5 Tabs   6 Dialogs
-   7 Layouts: portrait (main), closed, wide   8 Playing a friend
+   7 Layouts: portrait (main), closed, wide   8 Playing a friend   9 The end of a game
    ========================================================================= */
 
 /* 2. BASICS --------------------------------------------------------------- */
@@ -557,5 +557,73 @@ html.playing { --bar: 0px; --graph-h: 0px; --graph-max: 0px; }
 .player-acc.clock { padding: 0 8px; border-radius: var(--radius); font-size: 1.25em; line-height: 24px; font-variant-numeric: tabular-nums; color: var(--text); }
 .playing .player-acc.clock.running { background: var(--accent); color: var(--on-accent); }
 .playing .player-acc.clock.low { background: var(--bad); color: var(--bg); }
+
+/* 9. THE END OF A GAME ------------------------------------------------------ */
+/* Two kings on the theme's own board squares; the loser's falls over. data-outcome: win, loss, draw, or won (one device).
+   html[data-ending] and the scenes only change the backdrop, --stage. */
+#gameOver .modal { max-width: 420px; padding: 0; gap: 0; text-align: center; outline: none; animation: over-in .28s ease-out; }
+#gameOver { --tone: var(--accent); --stage: radial-gradient(ellipse at 50% 70%, color-mix(in srgb, var(--tone) 38%, var(--bg)), var(--bg) 72%); }
+#gameOver[data-outcome=loss] { --tone: var(--bad); }
+#gameOver[data-outcome=draw] { --tone: var(--cool); }
+.over-stage { --king: 112px; position: relative; flex: none; height: 176px; overflow: hidden; background: var(--stage); border-bottom: 1px solid var(--edge); }
+.over-floor { position: absolute; left: 50%; bottom: -16px; width: 960px; height: 120px; margin-left: -480px; transform: perspective(260px) rotateX(58deg); transform-origin: bottom;
+  background: conic-gradient(var(--sq-dark) 25%, var(--sq-light) 0 50%, var(--sq-dark) 0 75%, var(--sq-light) 0) 50% 0 / 120px 120px; box-shadow: 0 0 0 2px var(--edge); }
+#overKings { position: absolute; inset: auto 0 14px; display: flex; justify-content: center; gap: 6px; }
+.over-king { width: var(--king); height: var(--king); --piece-size: 100%; --piece-lift: 0%; }
+.over-king .piece-svg { width: 100%; height: 100%; }
+#overKings:has(svg) { filter: drop-shadow(0 0 1.5px color-mix(in srgb, var(--text) 75%, transparent)); } /* a dark cross shows on a dark backdrop */
+.over-king.falls { animation: over-fall .7s .35s cubic-bezier(.5, 0, .8, .6) both; }
+.over-king.falls:first-child { --way: -1; }
+.over-king.gone { animation: over-gone .8s .35s both; }
+@keyframes over-in { from { opacity: 0; transform: translateY(14px); } }
+@keyframes over-fall {
+  0% { transform: none; } 70% { transform: translateY(10%) rotate(calc(var(--way, 1) * 90deg)); }
+  84% { transform: translateY(8%) rotate(calc(var(--way, 1) * 83deg)); } 100% { transform: translateY(10%) rotate(calc(var(--way, 1) * 90deg)); }
+}
+@keyframes over-gone { to { opacity: .22; } }
+.over-body { display: flex; flex-direction: column; align-items: center; gap: 8px; padding: 16px; }
+#overTitle { font-size: 2.9em; line-height: 1; color: var(--tone); }
+#overReason { font-size: 1.25em; font-weight: var(--bold); }
+#overText { overflow-wrap: anywhere; }
+.over-score { display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); align-items: baseline; gap: 12px; width: 100%; margin-top: 4px; padding: 8px 0; border-block: 1px solid var(--line); }
+.over-score > span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.over-score > span:first-child { text-align: right; } .over-score > span:last-child { text-align: left; }
+.over-score [data-side=w] { color: var(--white-side); } .over-score [data-side=b] { color: var(--black-side); }
+.over-score b { font-size: 1.25em; white-space: nowrap; }
+#overNote:empty { display: none; }
+#overActions { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; width: 100%; margin-top: 6px; }
+#overActions .btn { padding: 0 8px; }
+#overActions .btn:last-child:nth-child(odd) { grid-column: 1 / -1; }
+
+/* Backdrops a theme can pick */
+[data-ending=terminal] .over-stage::after { content: ''; position: absolute; inset: 0; background: repeating-linear-gradient(#0000 0 2px, #0005 2px 4px); }
+[data-ending=terminal] #overTitle { text-transform: uppercase; letter-spacing: .08em; text-shadow: 0 0 8px color-mix(in srgb, var(--tone) 60%, transparent); }
+[data-ending=terminal] #overTitle::before { content: '> '; }
+[data-ending=terminal] #overTitle::after { content: '_'; animation: over-blink 1.1s steps(1) infinite; }
+@keyframes over-blink { 50% { opacity: 0; } }
+[data-ending=press] #gameOver { --stage: radial-gradient(circle at 2px 2px, color-mix(in srgb, var(--text) 26%, transparent) 1px, transparent 1.4px) 0 0 / 6px 6px, var(--bg); }
+[data-ending=press] #overTitle { width: 100%; padding: 8px 0; border-block: 4px double var(--text); font-size: 3.3em; text-transform: uppercase; }
+[data-ending=press] #overReason { font-style: italic; }
+[data-ending=stars] #gameOver { --stage: radial-gradient(1.5px 1.5px at 12% 22%, var(--text), transparent), radial-gradient(1px 1px at 24% 48%, var(--text), transparent), radial-gradient(1.5px 1.5px at 38% 14%, var(--text), transparent),
+  radial-gradient(1px 1px at 55% 26%, var(--text), transparent), radial-gradient(1.5px 1.5px at 67% 10%, var(--text), transparent), radial-gradient(1px 1px at 79% 40%, var(--text), transparent), radial-gradient(1.5px 1.5px at 90% 20%, var(--text), transparent),
+  radial-gradient(ellipse at 50% 85%, color-mix(in srgb, var(--tone) 45%, var(--bg)), var(--bg) 70%); }
+[data-ending=shelf] #gameOver { --band: color-mix(in srgb, var(--accent) 45%, transparent);
+  --stage: linear-gradient(90deg, #0004, transparent 22% 78%, #0004), linear-gradient(transparent 14%, var(--band) 0 15.5%, transparent 0 18%, var(--band) 0 19.5%, transparent 0 60%, var(--band) 0 61.5%, transparent 0), repeating-linear-gradient(90deg, var(--line) 0 2px, var(--active) 2px 26px, var(--bg) 26px 28px, color-mix(in srgb, var(--tone) 26%, var(--bg)) 28px 46px, var(--line) 46px 48px, color-mix(in srgb, var(--active) 60%, var(--bg)) 48px 80px); }
+[data-ending=shelf] .over-body { margin: 8px; padding: 12px; border: 3px double var(--accent); }
+
+/* Little height (a phone on its side): the kings stand next to the words */
+@media (max-height: 540px) {
+  #gameOver .modal { max-width: 640px; flex-direction: row; }
+  .over-stage { --king: 92px; width: 38%; height: auto; border: 0; border-right: 1px solid var(--edge); }
+  .over-body { flex: 1; min-width: 0; padding: 12px; gap: 5px; }
+  #overTitle { font-size: 2.2em !important; }
+}
+/* Computers and tablets */
+@media (min-width: 760px) and (min-height: 620px) {
+  #gameOver .modal { max-width: 500px; padding: 0; }
+  .over-stage { --king: 146px; height: 226px; }
+  .over-body { padding: 20px 24px 24px; gap: 10px; }
+}
+@media (prefers-reduced-motion: reduce) { #gameOver :is(.modal, .over-king, #overTitle::after) { animation-duration: 1ms; animation-delay: 0s; animation-iteration-count: 1; } }
 
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }

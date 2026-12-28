@@ -185,3 +185,11 @@
   [data-scene=snow] .graph { margin: 0; padding: 12px 18px; }
   [data-scene=snow] .moves { padding: 12px 18px; }
 }
+
+/* The end of a game with a friend: a snowy evening, with snow falling past the kings (see section 9 of styles.css) */
+[data-scene=snow] #gameOver { --stage: radial-gradient(ellipse 60% 46px at 22% 74%, #f7fcfe 98%, transparent), radial-gradient(ellipse 70% 52px at 80% 78%, #dcf0f8 98%, transparent), linear-gradient(#2a78ad, #b9e2f3 80%); }
+[data-scene=snow] .over-stage { border-bottom: 2px solid var(--accent); }
+[data-scene=snow] .over-stage::after { content: ''; position: absolute; inset: -120px 0 0; animation: over-snow 7s linear infinite;
+  background: radial-gradient(circle at 18px 20px, #fff 2.5px, transparent 3px), radial-gradient(circle at 74px 62px, #fff 2px, transparent 2.5px), radial-gradient(circle at 104px 100px, #fff 3px, transparent 3.5px), radial-gradient(circle at 44px 96px, #fff 1.5px, transparent 2px); background-size: 120px 120px; }
+@keyframes over-snow { to { transform: translateY(120px); } }
+@media (prefers-reduced-motion: reduce) { [data-scene=snow] .over-stage::after { animation: none; } }
