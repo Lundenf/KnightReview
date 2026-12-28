@@ -9,6 +9,7 @@
 //   boardChoice  true lets the user pick one of BOARDS in Settings
 //   scene    optional, a name from SCENES: scenery, tab icons and wording for special themes
 //   ending   optional, a name from ENDINGS: the backdrop when a game with a friend ends. Without one it is plain
+//   motion   optional, 'retro': copies of a moving piece trail behind it (see motion.js)
 //
 // The 12 colors, as #rrggbb. Any that are missing or mistyped fall back to Retro's.
 //   background  text  accent (buttons, headings)  highlight (best-move arrow, selection)
@@ -19,7 +20,7 @@
 // =========================================================================
 const THEMES = {
   retro: {
-    name: 'Retro', font: 'terminal', corners: 2, pieces: 'pixel', glow: true, ending: 'terminal',
+    name: 'Retro', font: 'terminal', corners: 2, pieces: 'pixel', glow: true, ending: 'terminal', motion: 'retro',
     colors: {
       background: '#0d0702', text: '#ffd9a8', accent: '#ffa552', highlight: '#4de1ff',
       white: '#ffc266', black: '#5dff92',
@@ -53,7 +54,7 @@ const THEMES = {
     }
   },
   kingdom: {
-    name: 'Pixel kingdom', font: 'quest', corners: 0, pieces: 'court', glow: false, scene: 'kingdom',
+    name: 'Pixel kingdom', font: 'quest', corners: 0, pieces: 'court', glow: false, scene: 'kingdom', motion: 'retro',
     colors: {
       background: '#301e16', text: '#fbeed3', accent: '#f4b942', highlight: '#7ad3ff',
       white: '#ffe2a0', black: '#a3bcff',
@@ -64,7 +65,7 @@ const THEMES = {
     }
   },
   desktop95: {
-    name: 'Desktop 95', font: 'desktop', corners: 0, pieces: 'desktop', glow: false, scene: 'desktop95',
+    name: 'Desktop 95', font: 'desktop', corners: 0, pieces: 'desktop', glow: false, scene: 'desktop95', motion: 'retro',
     colors: {
       background: '#c0c0c0', text: '#000000', accent: '#000080', highlight: '#005050',
       white: '#000000', black: '#000000',
@@ -567,6 +568,7 @@ function applyTheme(theme = allThemes()[currentThemeId()], pieces = arguments.le
     'card-good': onCard(c.good), 'card-warn': onCard(c.warn), 'card-bad': onCard(c.bad), 'card-cool': onCard(c.highlight),
     grid: themeSet.p ? c.line : 'transparent', dot: c.dot, arrow: c.arrow, 'arrow-stripe': c.arrowStripe || 'transparent', graph: c.graph,
     'piece-lift': set.lift || '-3%', 'piece-size': set.size || (set.image ? '106%' : drawn ? '90%' : '86%'), 'piece-w': look.white, 'piece-b': look.black,
+    'streak-w': drawn ? look.white : '#ffffff', 'streak-b': drawn ? look.black : set.dark || '#1f1d1b',
     'glow-w': glow(look.white), 'glow-b': darkBoard ? `${halo} ${halo}` : glow(look.black)
   };
   for (const k in vars) document.documentElement.style.setProperty('--' + k, vars[k]);
@@ -577,9 +579,10 @@ function applyTheme(theme = allThemes()[currentThemeId()], pieces = arguments.le
   }
   const scene = Object.hasOwn(SCENES, theme.scene) ? theme.scene : '';
   document.documentElement.dataset.scene = scene;
+  document.documentElement.dataset.motion = theme.motion === 'retro' ? 'retro' : '';
   document.documentElement.dataset.ending = ENDINGS.includes(theme.ending) ? theme.ending : '';
   if (scene && !document.getElementById('scene-' + scene)) {
-    document.head.insertAdjacentHTML('beforeend', `<link id="scene-${scene}" rel="stylesheet" href="scene-${scene}.css?v=4.28" blocking="render">`);
+    document.head.insertAdjacentHTML('beforeend', `<link id="scene-${scene}" rel="stylesheet" href="scene-${scene}.css?v=4.29" blocking="render">`);
   }
   document.dispatchEvent(new Event('themechange')); // the app redraws its board and graphs
 }

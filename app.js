@@ -1,4 +1,4 @@
-const APP_VERSION = '4.28';
+const APP_VERSION = '4.29';
     // =========================================================================
     // 2. CLASSIFICATION METADATA & MINI OPENING BOOK
     // =========================================================================
@@ -225,6 +225,7 @@ const APP_VERSION = '4.28';
         showCoords: true,
         showLines: true,
         numLines: 1,
+        animateMoves: true, // pieces glide (see motion.js)
         coachBox: 'side', // or 'clock' (see placeCoach)
         muted: false
       },
@@ -634,6 +635,7 @@ const APP_VERSION = '4.28';
         drawArrow(arrowEl, moveInfo.bestMove.from, moveInfo.bestMove.to, 'var(--cool)');
       }
       syncHintButtons();
+      animateBoard(fen);
     }
 
     function drawArrow(svgEl, fromSq, toSq, color) {
@@ -1157,6 +1159,7 @@ const APP_VERSION = '4.28';
       if (depthVal) depthVal.textContent = `d${s.sfDepth}`;
       if (coords) coords.checked = !!s.showCoords;
       if (showLines) showLines.checked = !!s.showLines;
+      document.getElementById('toggleAnimate').checked = s.animateMoves !== false;
       document.querySelectorAll('#numLinesButtons [data-num-lines]').forEach(btn => {
         btn.classList.toggle('active', parseInt(btn.dataset.numLines, 10) === (s.numLines || 1));
       });
@@ -1540,9 +1543,14 @@ const APP_VERSION = '4.28';
     // Keep the current move visible when the list has its own scroll area
     function scrollMoveIntoView() {
       const box = document.getElementById('listScroll'), cell = box.querySelector('.move-cell.active');
+      const stepped = box.dataset.ply !== String(state.currentPly);
+      box.dataset.ply = state.currentPly;
       if (!cell || box.scrollHeight <= box.clientHeight) return;
       const b = box.getBoundingClientRect(), c = cell.getBoundingClientRect();
-      if (c.top < b.top || c.bottom > b.bottom) box.scrollTop += c.top - b.top - b.height / 3;
+      // Follow every step, but leave the list where it is when the same move is drawn again
+      if (stepped || c.top < b.top || c.bottom > b.bottom) {
+        box.scrollTo({ top: box.scrollTop + c.top - b.top - b.height / 3, behavior: motionOn() ? 'smooth' : 'auto' });
+      }
     }
 
     function makeMoveCell(idx) {
@@ -2344,7 +2352,9 @@ const APP_VERSION = '4.28';
         const sqEl = targetEl ? targetEl.closest('.square') : null;
         const toSq = sqEl ? sqEl.dataset.square : null;
         if (toSq && toSq !== from) {
+          droppedOn = toSq;
           onSquareClick(toSq);
+          droppedOn = null;
         }
       };
       window.addEventListener('pointermove', onMove);
@@ -2499,6 +2509,11 @@ const APP_VERSION = '4.28';
         state.settings.showLines = e.target.checked;
         saveJsonLS(LS_SETTINGS_KEY, state.settings);
         applySettings();
+      });
+      document.getElementById('toggleAnimate').addEventListener('change', e => {
+        state.settings.animateMoves = e.target.checked;
+        saveJsonLS(LS_SETTINGS_KEY, state.settings);
+        if (!e.target.checked) stopGlide();
       });
       document.querySelectorAll('#numLinesButtons [data-num-lines]').forEach(btn => {
         btn.addEventListener('click', () => {
