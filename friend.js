@@ -11,8 +11,8 @@ const friendSetup = () => ({ me: '', them: '', side: 'w', time: '', turn: true, 
 const friendName = side => state.friend.game[side === 'w' ? 'white' : 'black'];
 const friendNow = () => state.currentPly === state.friend.game.moves.length; // looking at the latest position?
 const friendIsLive = () => !state.friend.game.result && friendNow() && friendMayMove();
-const friendMayMove = () => !state.friend.online || (!!state.friend.online.seat && state.friend.game.turn === state.friend.game.me);
-const playerName = text => clean(text).replace(/[[\]{}();\\]/g, '').trim().slice(0, 16);
+const friendMayMove = () => { const { online, game } = state.friend; return !online || (!!online.seat && !online.elsewhere && !online.quit && game.turn === game.me); };
+const playerName = text => [...clean(text).replace(/[\p{C}\p{Zl}\p{Zp}[\]{}();\\]/gu, '').trim()].slice(0, 16).join('');
 
 // ---- Starting, continuing and leaving ----
 function newFriendGame(setup) {
@@ -24,7 +24,9 @@ function newFriendGame(setup) {
 }
 
 function openFriendGame(game, turnBoard, online = null) {
+  if (state.friend?.online && state.friend.online !== online) sayGoodbye(state.friend.online); // this one takes its place
   if (state.friend) leaveFriendGame();
+  leaveParkedGame(online);
   stopAutoPlay();
   restoreArrow();
   state.analysisToken++; // stops a review that is still running
@@ -49,14 +51,15 @@ function openFriendGame(game, turnBoard, online = null) {
 // The game stays saved unless it is over, so it can be continued from Games
 function leaveFriendGame() {
   const { game, ticker, turnTimer, online } = state.friend;
-  if (online) disconnectOnline(online);
+  if (online?.parked) parkGame(online);
+  else if (online) disconnectOnline(online);
   clearInterval(ticker);
   clearTimeout(turnTimer);
   hideGameOver();
   game.pause();
   saveFriendGame();
   state.friend = null;
-  closePromotion();
+  closePromotionPicker();
   keepScreenOn(false);
   document.documentElement.classList.remove('playing', 'live');
   document.getElementById('btnShowDetails').textContent = 'Moves and graph';
@@ -67,8 +70,9 @@ function leaveFriendGame() {
   renderFriendCard();
 }
 
-function closeFriendGame() {
-  if (state.friend.online) state.friend.online.discard = true;
+// keep: it can still be continued from Games
+function closeFriendGame(keep = false) {
+  if (state.friend.online && !keep) sayGoodbye(state.friend.online);
   leaveFriendGame();
   Object.assign(state, { moves: [], fens: [new Chess().fen()], analysis: [], currentPly: 0, flipped: false, pgn: '',
     gameMeta: { white: 'White', whiteRating: '', black: 'Black', blackRating: '', result: '*', timeClass: '', opening: 'Starting Position' } });
@@ -78,6 +82,7 @@ function closeFriendGame() {
 
 function saveFriendGame() {
   const { game, turnBoard, online } = state.friend;
+  if (online?.elsewhere) return; // the other tab has the latest
   // A finished game on two devices is kept until the friend knows the result
   const keep = online ? !online.discard && !(game.result && online.delivered) : game.moves.length && !game.result;
   if (keep) saveJsonLS(LS_FRIEND_KEY, { game, turnBoard, online: online && savedOnline(online) });
@@ -92,7 +97,7 @@ function savedFriendGame() {
 // Puts the game's latest position on the board
 function showFriendPosition() {
   const { game } = state.friend;
-  closePromotion();
+  closePromotionPicker();
   clearDragGhosts();
   Object.assign(state, { moves: [...game.moves], fens: [...game.fens], analysis: new Array(game.moves.length).fill(null), currentPly: game.moves.length });
   let opening = 'Starting Position', line = '';
@@ -191,21 +196,17 @@ function friendGameOver() {
 
 // The screen stays on while a clock runs, and during a game on two devices, because locking a phone cuts the connection
 const friendNeedsScreen = () => !!state.friend && (state.friend.game.since !== null || (!!state.friend.online && !state.friend.game.result));
-let screenLock = null;
+let screenLock = null, screenAsked = false;
 async function keepScreenOn(on) {
   if (!on) { screenLock?.release().catch(() => {}); screenLock = null; return; }
-  if (screenLock && !screenLock.released) return;
+  if (screenAsked || (screenLock && !screenLock.released)) return;
+  screenAsked = true;
   try {
     const lock = await navigator.wakeLock?.request('screen');
     if (friendNeedsScreen()) screenLock = lock;
     else lock?.release();
   } catch (_) {}
-}
-
-function closePromotion() {
-  const overlay = document.getElementById('promoOverlay');
-  overlay.classList.add('hidden');
-  overlay.innerHTML = '';
+  screenAsked = false;
 }
 
 // ---- Drawing ----
@@ -255,7 +256,7 @@ function renderFriendPanel() {
     [headline, text, buttons] = onlinePanel(friend, keep, ask);
   } else if (game.result) {
     [headline, text] = friendResultText(game.result);
-    buttons = [...friendOverButtons(friend), ['Close', closeFriendGame]];
+    buttons = [...friendOverButtons(friend), ['Close', () => closeFriendGame()]];
   } else if (friend.ask === 'resign') {
     headline = `${name} resigns?`;
     text = `${friendName(game.turn === 'w' ? 'b' : 'w')} wins the game.`;
@@ -266,7 +267,7 @@ function renderFriendPanel() {
     buttons = [['Draw', () => { game.agreeDraw(); friendGameOver(); }, true], keep];
   } else if (!last) {
     text = game.time ? 'The clock starts after the first move.' : 'Tap or drag a piece to start.';
-    buttons = [['Cancel game', closeFriendGame]];
+    buttons = [['Cancel game', () => closeFriendGame()]];
   } else {
     text = `${friendName(last.color)} played ${last.san}.${game.check ? ' Check!' : ''}`;
     buttons = [['Undo', undoFriendMove], ['Draw', ask('draw')], ['Resign', ask('resign')]];
@@ -276,6 +277,7 @@ function renderFriendPanel() {
   document.getElementById('coachHeadline').textContent = headline;
   document.getElementById('coachText').textContent = text;
   friendButtons(document.getElementById('friendActions'), buttons);
+  document.getElementById('coachActionRow').classList.add('hidden'); // the review's buttons take up room here
   renderGameOver();
   updatePlayReviewCard();
 }
@@ -302,10 +304,11 @@ function rematch() {
 // ---- Games tab and setup ----
 const friendTitle = ({ game, online }) => online && !online.seat ? 'Waiting for your friend to join' : `${game.white} vs ${game.black}, move ${Math.floor(game.moves.length / 2) + 1}`;
 function renderFriendCard() {
-  const saved = savedFriendGame();
-  document.getElementById('friendInfo').textContent = saved ? friendTitle(saved) : 'On this device or on two';
-  document.getElementById('btnFriendContinue').classList.toggle('hidden', !saved);
-  document.getElementById('btnFriendNew').classList.toggle('primary', !saved);
+  const saved = savedFriendGame(), asked = parkedGame?.online.wants, go = document.getElementById('btnFriendContinue');
+  document.getElementById('friendInfo').textContent = asked ? `${parkedGame.online.them || 'Your friend'} wants a rematch` : saved ? friendTitle(saved) : 'On this device or on two';
+  go.textContent = asked ? 'Play' : 'Continue';
+  go.classList.toggle('hidden', !saved && !asked);
+  document.getElementById('btnFriendNew').classList.toggle('primary', !saved && !asked);
 }
 
 window.addEventListener('load', () => {
@@ -357,6 +360,7 @@ window.addEventListener('load', () => {
     else showToast('That code doesn\'t look right. It has 8 letters and numbers.');
   });
   $('btnFriendContinue').addEventListener('click', () => {
+    if (parkedGame?.online.wants) return playParkedRematch();
     if (state.friend) return setTab('review');
     const saved = savedFriendGame();
     if (saved) openFriendGame(saved.game, saved.turnBoard, saved.online);

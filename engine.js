@@ -100,6 +100,11 @@
       return p;
     }
 
+    // Forget earlier positions, so the same game always gets the same grades
+    newGame() {
+      this.chain = this.chain.then(() => this.worker && this.worker.postMessage('ucinewgame'));
+    }
+
     search(fen, depth, maxMs) {
       return new Promise((resolve, reject) => {
         const w = this.worker;
@@ -128,7 +133,8 @@
             if (!l1) return done(reject, new Error('No score from Stockfish'));
             const bm = line.split(/\s+/)[1];
             const bestUci = bm && bm !== '(none)' ? bm : l1.move;
-            const pvFull = (l1.pv && l1.pv.length) ? l1.pv : (bestUci ? [bestUci] : []);
+            if (l1.pv[0] !== bestUci) l1.pv = [bestUci];
+            const pvFull = l1.pv;
             const multiPvLines = [1, 2, 3].filter(k => lines[k]).map(k => ({
               rank: k,
               cp: scoreToCp(lines[k], sign),
@@ -152,6 +158,71 @@
   }
 
   const sfEngine = new StockfishEngine();
+
+  // One graded move. before and after are the engine's results for the positions around it.
+  function gradeMove(i, before, after, isBookMove) {
+    const move = state.moves[i], fenBefore = state.fens[i], fenAfter = state.fens[i + 1];
+    const bestEval = before.cp, evalAfter = after.cp;
+    const bestMoveObj = before.bestMove, secondEval = before.secondCp;
+    const bestLine = uciListToLine(fenBefore, before.pv, 6);
+    const afterLine = uciListToLine(fenAfter, after.pv, 5);
+    const topLines = toTopLines(fenBefore, before, 6);
+
+    const isWhite = move.color === 'w';
+    const wpBest = isWhite ? cpToWinPct(bestEval) : 100 - cpToWinPct(bestEval);
+    const wpAfter = isWhite ? cpToWinPct(evalAfter) : 100 - cpToWinPct(evalAfter);
+    const isTopMove = bestMoveObj && bestMoveObj.from === move.from && bestMoveObj.to === move.to && (!move.san.includes('=') || bestMoveObj.san === move.san);
+    const wpLoss = isTopMove ? 0 : Math.max(0, wpBest - wpAfter);
+    const cpLoss = isWhite ? bestEval - evalAfter : evalAfter - bestEval;
+
+    let classification = 'good';
+    const booked = isBookMove && wpLoss <= 5.5;
+    if (booked) classification = 'book';
+    else if (move.san.includes('#')) classification = 'best';
+    else if (isTopMove || wpLoss <= 0.5) {
+      const matDrop = isWhite
+        ? getMaterialDiff(fenBefore) - getMaterialDiff(fenAfter)
+        : getMaterialDiff(fenAfter) - getMaterialDiff(fenBefore);
+      const gap = secondEval !== null && !move.san.includes('x') ? Math.abs(cpToWinPct(bestEval) - cpToWinPct(secondEval)) : 0;
+      const end = afterLine[Math.min(4, afterLine.length - afterLine.length % 2) - 1];
+      const sac = end ? (getMaterialDiff(fenBefore) - getMaterialDiff(end.fenAfter)) * (isWhite ? 1 : -1) : matDrop;
+      if (sac >= 2 && wpAfter >= 55 && i >= 6) classification = 'brilliant';
+      else if (gap >= 12 && wpAfter >= 55) classification = 'great';
+      else classification = 'best';
+    } else if (wpLoss <= 2.5) classification = 'excellent';
+    else if (wpLoss <= 5.5) classification = 'good';
+    else if (wpLoss <= 11) classification = 'inaccuracy';
+    else if (wpLoss <= 20) classification = (wpBest >= 65 && wpAfter <= 55) ? 'miss' : 'mistake';
+    else classification = (wpBest >= 70 && wpAfter <= 55) ? 'miss' : 'blunder';
+
+    return {
+      ply: i + 1, evalBefore: bestEval, evalAfter, cpLoss: Math.max(0, cpLoss), wpLoss,
+      bestMove: bestMoveObj, bestLine, afterLine, topLines, classification
+    };
+  }
+
+  // The engine's results as stored with a saved game: per position, each line's score and moves
+  function packReview(posEvals, depth, book) {
+    return { depth, book, evals: posEvals.map(e => !e.bestMove ? [e.cp]
+      : e.multiPvLines.flatMap(l => [l.cp, l.pv.slice(0, 6).join(' ')])) };
+  }
+  function unpackEval(fen, [cp, pv, ...rest]) {
+    if (!pv) return { cp, bestMove: null, secondCp: null };
+    const lines = [{ cp, pv: pv.split(' ') }];
+    for (let k = 0; k < rest.length; k += 2) lines.push({ cp: rest[k], pv: rest[k + 1].split(' ') });
+    return { cp, secondCp: lines[1] ? lines[1].cp : null, bestMove: uciToMove(fen, lines[0].pv[0]), pv: lines[0].pv, multiPvLines: lines };
+  }
+
+  // Show a game's stored review instead of running the engine again
+  window.showSavedReview = function showSavedReview({ depth, book, evals }) {
+    state.analysisToken++;
+    state.isAnalyzing = false;
+    document.getElementById('analysisBanner').classList.add('hidden');
+    const results = evals.map((e, i) => unpackEval(state.fens[i], e));
+    state.analysis = state.moves.map((_, i) => gradeMove(i, results[i], results[i + 1], i < book));
+    [state.whiteAccuracy, state.blackAccuracy] = gameAccuracy(state.analysis, state.moves);
+    document.getElementById('activeEngineBadge').textContent = `Stockfish d${depth}`;
+  };
 
   window.runFullAnalysis = async function runFullAnalysis() {
     const token = ++state.analysisToken;
@@ -183,12 +254,13 @@
     catch (err) { return fail(err, 'Stockfish could not load. Check your connection, then tap Re-analyze.'); }
     if (token !== state.analysisToken) return;
 
+    sfEngine.newGame();
     statusEl.textContent = `Analyzing with Stockfish (depth ${depth})...`;
     if (engineBadge) engineBadge.textContent = 'Stockfish';
 
     const total = state.moves.length;
     const sanPrefix = [];
-    let inBook = true;
+    let inBook = true, bookMoves = 0;
     const posEvals = new Array(total + 1).fill(null);
 
     const getEval = async idx => {
@@ -204,12 +276,10 @@
     for (let i = 0; i < total; i++) {
       if (token !== state.analysisToken) return;
 
-      const fenBefore = state.fens[i];
-      const fenAfter = state.fens[i + 1];
-      const move = state.moves[i];
-      sanPrefix.push(move.san);
+      sanPrefix.push(state.moves[i].san);
       const isBookMove = inBook && !!OPENING_BOOK[sanPrefix.join(' ')];
-      if (!isBookMove) inBook = false;
+      if (isBookMove) bookMoves++;
+      else inBook = false;
 
       let before, after;
       try {
@@ -221,44 +291,7 @@
       // Another game may have been opened while the engine was thinking
       if (token !== state.analysisToken) return;
 
-      const bestEval = before.cp, evalAfter = after.cp;
-      const bestMoveObj = before.bestMove, secondEval = before.secondCp;
-      const bestLine = uciListToLine(fenBefore, before.pv, 6);
-      const afterLine = uciListToLine(fenAfter, after.pv, 5);
-      const topLines = toTopLines(fenBefore, before, 6);
-
-      const isWhite = move.color === 'w';
-      const wpBest = isWhite ? cpToWinPct(bestEval) : 100 - cpToWinPct(bestEval);
-      const wpAfter = isWhite ? cpToWinPct(evalAfter) : 100 - cpToWinPct(evalAfter);
-      const isTopMove = bestMoveObj && bestMoveObj.from === move.from && bestMoveObj.to === move.to && (!move.san.includes('=') || bestMoveObj.san === move.san);
-      const wpLoss = isTopMove ? 0 : Math.max(0, wpBest - wpAfter);
-      const cpLoss = isWhite ? bestEval - evalAfter : evalAfter - bestEval;
-
-      let classification = 'good';
-      const booked = isBookMove && wpLoss <= 5.5;
-      if (booked) classification = 'book';
-      else if (move.san.includes('#')) classification = 'best';
-      else if (isTopMove || wpLoss <= 0.5) {
-        const matDrop = isWhite
-          ? getMaterialDiff(fenBefore) - getMaterialDiff(fenAfter)
-          : getMaterialDiff(fenAfter) - getMaterialDiff(fenBefore);
-        const gap = secondEval !== null && !move.san.includes('x') ? Math.abs(cpToWinPct(bestEval) - cpToWinPct(secondEval)) : 0;
-        const end = afterLine[Math.min(4, afterLine.length - afterLine.length % 2) - 1];
-        const sac = end ? (getMaterialDiff(fenBefore) - getMaterialDiff(end.fenAfter)) * (isWhite ? 1 : -1) : matDrop;
-        if (sac >= 2 && wpAfter >= 55 && i >= 6) classification = 'brilliant';
-        else if (gap >= 12 && wpAfter >= 55) classification = 'great';
-        else classification = 'best';
-      } else if (wpLoss <= 2.5) classification = 'excellent';
-      else if (wpLoss <= 5.5) classification = 'good';
-      else if (wpLoss <= 11) classification = 'inaccuracy';
-      else if (wpLoss <= 20) classification = (wpBest >= 65 && wpAfter <= 55) ? 'miss' : 'mistake';
-      else classification = (wpBest >= 70 && wpAfter <= 55) ? 'miss' : 'blunder';
-
-      const info = {
-        ply: i + 1, evalBefore: bestEval, evalAfter, cpLoss: Math.max(0, cpLoss), wpLoss,
-        bestMove: bestMoveObj, bestLine, afterLine, topLines, classification
-      };
-      state.analysis[i] = info;
+      state.analysis[i] = gradeMove(i, before, after, isBookMove);
 
       const pct = Math.round(((i + 1) / total) * 100);
       bar.style.width = pct + '%';
@@ -278,10 +311,10 @@
     state.isAnalyzing = false;
 
     const finalLabel = `Stockfish d${depth}`;
-    try { saveCurrentGameToLibrary(); saveMistakesToVault(); } catch (_) {}
+    try { saveCurrentGameToLibrary(packReview(posEvals, depth, bookMoves)); saveMistakesToVault(); } catch (_) {}
     if (engineBadge) engineBadge.textContent = finalLabel;
     statusEl.textContent = `Review Complete (${finalLabel})!`;
-    setTimeout(() => banner.classList.add('hidden'), 1400);
+    setTimeout(() => state.isAnalyzing || banner.classList.add('hidden'), 1400);
     renderAll();
     showToast(`Review complete with ${finalLabel}!`);
   };

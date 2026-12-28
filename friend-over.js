@@ -76,8 +76,8 @@ function renderGameOver() {
     $('overName' + at).dataset.side = side;
     $('overPoints' + at).textContent = points(side);
   });
-  const waiting = online && !online.delivered && game.result.reason !== 'left';
-  $('overNote').textContent = waiting ? `Keep this open until ${online.them || 'your friend'} is back to see it.` : '';
+  const waiting = online && !online.delivered && !online.quit && game.result.reason !== 'left';
+  $('overNote').textContent = online?.quit && online.delivered ? `${online.them || 'Your friend'} has closed the game.` : waiting ? `Keep this open until ${online.them || 'your friend'} is back to see it.` : '';
   friendButtons($('overActions'), [...friendOverButtons(friend), ['See the board', hideGameOver]]);
 }
 
@@ -85,11 +85,16 @@ function renderGameOver() {
 function friendOverButtons({ game, online }) {
   const buttons = [];
   if (game.moves.length) buttons.push(['Review game', () => {
-    if (online) online.discard = online.delivered || game.result.reason === 'left';
+    if (online?.delivered && !online.quit) online.parked = true;
+    else if (online && game.result.reason === 'left') online.discard = true;
     loadGameFromPgn(game.pgn());
   }, true]);
   if (!online) buttons.push(['Rematch', rematch]);
-  else if (online.delivered) buttons.push(['Rematch', () => { nextOnlineGame(online.n + 1, otherSide(game.me)); sendOnline(); }]);
+  else if (online.delivered && !online.quit) buttons.push(['Rematch', () => {
+    if (online.wants) return takeRematch(online.wants);
+    nextOnlineGame(online.n + 1, otherSide(game.me));
+    sendOnline();
+  }]);
   return buttons;
 }
 

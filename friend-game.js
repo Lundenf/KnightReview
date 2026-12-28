@@ -77,8 +77,8 @@ class FriendGame {
     return true;
   }
   resign(side = this.turn, now = Date.now()) { if (!this.tick(now)) this.finish(side === 'w' ? 'b' : 'w', 'resignation', now); }
-  // The side to move went away and didn't come back. If they do return with a move, reopen() plays on
-  leave(now = Date.now()) { if (!this.tick(now)) this.finish(this.turn === 'w' ? 'b' : 'w', 'left', now); }
+  // A player went away and didn't come back. If they do return, reopen() plays on
+  leave(side = this.turn, now = Date.now()) { if (!this.tick(now)) this.finish(side === 'w' ? 'b' : 'w', 'left', now); }
   reopen() { this.result = null; }
   agreeDraw(now = Date.now()) { if (!this.tick(now)) this.finish(null, 'agreement', now); }
   finish(winner, reason, now = Date.now()) {

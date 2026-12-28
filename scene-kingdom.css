@@ -98,7 +98,7 @@
 [data-scene=kingdom] body { --castle: 1.3334px; --moon: 1.6667px; --moon-x: 50px; --moon-y: calc(var(--castle-y) - 33px); --castle-x: calc(100vw - 76px); --castle-y: calc(var(--top) + var(--coach-h) - 18px); }
 
 @media (orientation: portrait) and (min-height: 741px) {
-  [data-scene=kingdom] .coach { height: calc(var(--coach-h) - var(--strip)); margin-bottom: calc(var(--strip) - 8px); }
+  [data-scene=kingdom] .coach { height: calc(var(--coach-h) + var(--more) - var(--strip)); margin-bottom: calc(var(--strip) - 8px); }
   [data-scene=kingdom] .bars { padding-top: 8px; }
   [data-scene=kingdom] .tools { gap: 11px; height: 48px; padding: 0 3px; }
   [data-scene=kingdom] :is(.tools .tool, .action-slot .btn) { height: 48px; min-height: 48px; }
@@ -115,14 +115,14 @@
   /* Unfolded upright: the board takes the height, and the moon and castle peek out from behind its sides */
   [data-scene=kingdom] { --strip: 0px; --coach-h: 144px; }
   /* The coach gives up 23px, so there is a gap below the clock and around the name bars without a smaller board */
-  [data-scene=kingdom] .coach { height: calc(var(--coach-h) - 23px); margin-block: 10px 11px; padding-block: 7px; gap: 3px; }
+  [data-scene=kingdom] .coach { height: calc(var(--coach-h) + var(--more) - 23px); margin-block: 10px 11px; padding-block: 7px; gap: 3px; }
   [data-scene=kingdom] .line button { min-height: 24px; }
   /* Same board size when the app starts below the clock */
   [data-scene=kingdom].below-clock { --top: 0px !important; --coach-h: 136px; }
-  [data-scene=kingdom].below-clock .coach { height: calc(var(--coach-h) - 19px); margin-block: 8px 11px; padding-block: 5px; }
+  [data-scene=kingdom].below-clock .coach { height: calc(var(--coach-h) + var(--more) - 19px); margin-block: 8px 11px; padding-block: 5px; }
   [data-scene=kingdom] .player { top: 0; height: 28px; margin-bottom: 9px; }
   [data-scene=kingdom] .board-frame + .player { margin-bottom: 0; }
-  [data-scene=kingdom] body { --moon: 3px; --moon-x: 72px; --moon-y: calc(var(--top) + var(--coach-h) + 127px); --castle-x: calc(100vw - 35px); --castle-y: calc(var(--top) + var(--coach-h) + 177px); }
+  [data-scene=kingdom] body { --moon: 3px; --moon-x: 72px; --moon-y: calc(var(--top) + var(--coach-h) + var(--more) + 127px); --castle-x: calc(100vw - 35px); --castle-y: calc(var(--top) + var(--coach-h) + var(--more) + 177px); }
 }
 /* Closed and wide: the side rail is a stone wall */
 @media (orientation: landscape), (max-height: 740px) {
@@ -194,6 +194,11 @@
   [data-scene=kingdom] .graph { margin-top: 12px; padding: 2px 6px; }
   [data-scene=kingdom] .graph .chart { height: calc(var(--peek) - 22px); }
   [data-scene=kingdom] .graph .row-between { display: none; }
+}
+/* Phones that show more engine lines need the scenery's room for them */
+@media (orientation: portrait) and (min-height: 741px) and (max-width: 559px) {
+  [data-scene=kingdom][data-lines]:not(.playing) { --more: 0px; --strip: 0px; }
+  [data-scene=kingdom][data-lines]:not(.playing) body[data-tab=review]::before, [data-scene=kingdom][data-lines]:not(.playing) body[data-tab=review] #scenery { display: none; }
 }
 /* The mini has no room for the scenery */
 @media (orientation: portrait) and (min-height: 741px) and (max-width: 380px) {
