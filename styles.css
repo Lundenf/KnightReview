@@ -35,7 +35,7 @@ button { padding: 0; border: 0; background: none; color: inherit; cursor: pointe
 .pill.active, .btn.active { background: var(--accent); border-color: var(--accent); color: var(--on-accent); }
 
 /* Move quality colors */
-[data-cls=brilliant], [data-cls=great] { --q: var(--cool); }
+[data-cls=brilliant], [data-cls=great], [data-cls=tricky] { --q: var(--cool); }
 [data-cls=best], [data-cls=excellent], [data-cls=good] { --q: var(--good); }
 [data-cls=book] { --q: var(--dim); }
 [data-cls=inaccuracy] { --q: var(--warn); }

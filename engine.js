@@ -159,44 +159,154 @@
 
   const sfEngine = new StockfishEngine();
 
-  // One graded move. before and after are the engine's results for the positions around it.
-  function gradeMove(i, before, after, isBookMove) {
+  // ---- Move grades, after Chess.com's published rules ----
+  // support.chess.com: "How are moves classified?". Where the article gives no number, the limits here are ours.
+  const LOSS = { best: .005, excellent: .02, good: .05, inaccuracy: .10, mistake: .20 }; // expected points lost, up to
+  const LOSING = .35, WINNING = .65, COMPLETELY_WINNING = .80;                           // expected points held
+  const NEW_PLAYER = 1200; // below this rating, Great and Brilliant are given more generously
+  const isMate = cp => Math.abs(cp) >= 90000;
+
+  // Expected points (0 lost, 1 won) for the side to grade. An advantage is worth less to a lower-rated player.
+  // The curve is Lichess's, fitted to 2300+ games; the easing below that is our estimate. No rating: the plain curve.
+  function expectedPoints(cp, color, rating) {
+    const own = color === 'w' ? cp : -cp;
+    if (isMate(cp)) return own > 0 ? 1 : 0;
+    const ease = rating ? .8 + .2 * Math.max(0, Math.min(1, (rating - 800) / 1500)) : 1;
+    return 1 / (1 + Math.exp(-0.00368208 * ease * Math.max(-1500, Math.min(1500, own))));
+  }
+
+  // What the side to move wins at best by capturing on one square, with every recapture
+  function exchange(chess, square) {
+    const target = chess.get(square);
+    if (!target) return 0;
+    const takers = chess.moves({ verbose: true }).filter(m => m.to === square && m.captured);
+    if (!takers.length) return 0;
+    const m = takers.reduce((a, b) => PIECE_VALS[b.piece] < PIECE_VALS[a.piece] ? b : a);
+    const next = new Chess(chess.fen());
+    next.move({ from: m.from, to: m.to, promotion: 'q' });
+    return Math.max(0, PIECE_VALS[target.type] - exchange(next, square));
+  }
+
+  // The same position with the other side to move
+  function passTurn(fen) {
+    const f = fen.split(' ');
+    f[1] = f[1] === 'w' ? 'b' : 'w'; f[3] = '-';
+    return new Chess(f.join(' '));
+  }
+
+  // Does the mover give up a piece (not just pawns) in the line that follows?
+  function givesUpPiece(fenBefore, move, replies) {
+    const sign = move.color === 'w' ? 1 : -1;
+    const settled = replies.slice(0, Math.min(4, replies.length - replies.length % 2)); // ends after the mover's own move
+    if (!settled.length) return false;
+    const lost = (getMaterialDiff(fenBefore) - getMaterialDiff(settled[settled.length - 1].fenAfter)) * sign;
+    const c = new Chess(fenBefore);
+    c.move({ from: move.from, to: move.to, promotion: move.promotion || 'q' });
+    const pieceTaken = settled.some(m => {
+      const victim = c.get(m.to), taken = victim && victim.color === move.color && victim.type !== 'p';
+      c.move({ from: m.from, to: m.to, promotion: (m.san.match(/=(\w)/) || [])[1]?.toLowerCase() || 'q' });
+      return taken;
+    });
+    return pieceTaken && lost >= 2;
+  }
+
+  // Does the move leave a piece where taking it wins material, even if the opponent does better not to?
+  function offersPiece(move, fenAfter, atLeast) {
+    const c = new Chess(fenAfter), won = move.captured ? PIECE_VALS[move.captured] : 0;
+    const targets = new Set(c.moves({ verbose: true }).filter(m => m.captured && m.captured !== 'p').map(m => m.to));
+    return [...targets].some(square => exchange(c, square) - won >= atLeast);
+  }
+
+  const isRecapture = (move, prevMove) => !!(move.captured && prevMove && prevMove.captured && prevMove.to === move.to);
+
+  // Tactical threats a move makes: 'sacrifice', 'fork', 'mate'
+  function threatsOf(fenBefore, move, fenAfter, replies) {
+    const kinds = new Set();
+    if (givesUpPiece(fenBefore, move, replies) || offersPiece(move, fenAfter, 3)) kinds.add('sacrifice');
+    const again = passTurn(fenAfter); // as if the mover could move twice
+    const hits = again.moves({ square: move.to, verbose: true }).filter(m => m.captured && m.captured !== 'p');
+    const good = hits.filter(m => {
+      if (PIECE_VALS[m.captured] > PIECE_VALS[move.piece]) return true;
+      const c = new Chess(again.fen());
+      c.move({ from: m.from, to: m.to, promotion: 'q' });
+      return exchange(c, m.to) === 0; // the piece is undefended
+    });
+    if (new Set(good.map(m => m.to)).size >= 2) kinds.add('fork');
+    if (!new Chess(fenAfter).in_check() && again.moves({ verbose: true }).some(m => {
+      const c = new Chess(again.fen());
+      c.move({ from: m.from, to: m.to, promotion: m.promotion || 'q' });
+      return c.in_checkmate();
+    })) kinds.add('mate');
+    return kinds;
+  }
+
+  // A Good move or Inaccuracy that puts the opponent in a hard spot. What "most players at your rating" would find
+  // isn't knowable here, so the test is the reply: at most two answers may keep the opponent out of trouble.
+  function isTricky(i, before, after, replies) {
+    const move = state.moves[i], fenBefore = state.fens[i], fenAfter = state.fens[i + 1];
+    const forward = (Number(move.to[1]) - Number(move.from[1])) * (move.color === 'w' ? 1 : -1);
+    if (forward < 0 || isRecapture(move, state.moves[i - 1])) return false;
+    const opp = move.color === 'w' ? 'b' : 'w', rating = ratingOf(opp);
+    const third = (after.multiPvLines || [])[2];
+    if (!third || expectedPoints(after.cp, opp, rating) - expectedPoints(third.cp, opp, rating) < LOSS.inaccuracy) return false;
+    const kinds = threatsOf(fenBefore, move, fenAfter, replies);
+    if (!kinds.size) return false;
+    const line = uciListToLine(fenBefore, before.pv, 6);
+    const best = line[0] && new Chess(fenBefore).moves({ verbose: true }).find(m => m.san === line[0].san);
+    const bestKinds = best ? threatsOf(fenBefore, best, line[0].fenAfter, line.slice(1)) : new Set();
+    return [...kinds].some(k => !bestKinds.has(k));
+  }
+
+  const ratingOf = color => parseInt(color === 'w' ? state.gameMeta.whiteRating : state.gameMeta.blackRating, 10) || 0;
+
+  // One graded move. before and after are the engine's results for the positions around it, prev is the graded move before it.
+  function gradeMove(i, before, after, isBookMove, prev) {
     const move = state.moves[i], fenBefore = state.fens[i], fenAfter = state.fens[i + 1];
     const bestEval = before.cp, evalAfter = after.cp;
-    const bestMoveObj = before.bestMove, secondEval = before.secondCp;
+    const bestMoveObj = before.bestMove;
     const bestLine = uciListToLine(fenBefore, before.pv, 6);
     const afterLine = uciListToLine(fenAfter, after.pv, 5);
     const topLines = toTopLines(fenBefore, before, 6);
 
-    const isWhite = move.color === 'w';
-    const wpBest = isWhite ? cpToWinPct(bestEval) : 100 - cpToWinPct(bestEval);
-    const wpAfter = isWhite ? cpToWinPct(evalAfter) : 100 - cpToWinPct(evalAfter);
+    const isWhite = move.color === 'w', rating = ratingOf(move.color);
+    const points = cp => expectedPoints(cp, move.color, rating);
+    const epBest = points(bestEval), epAfter = points(evalAfter);
     const isTopMove = bestMoveObj && bestMoveObj.from === move.from && bestMoveObj.to === move.to && (!move.san.includes('=') || bestMoveObj.san === move.san);
-    const wpLoss = isTopMove ? 0 : Math.max(0, wpBest - wpAfter);
+    const loss = isTopMove ? 0 : Math.max(0, epBest - epAfter);
     const cpLoss = isWhite ? bestEval - evalAfter : evalAfter - bestEval;
+    // The best the mover could have had with any other move
+    const other = topLines.find(l => l.line[0].san !== move.san);
+    const epOther = other ? points(other.cp) : null;
+    const newPlayer = rating > 0 && rating < NEW_PLAYER;
 
-    let classification = 'good';
-    const booked = isBookMove && wpLoss <= 5.5;
-    if (booked) classification = 'book';
+    let classification;
+    if (isBookMove && loss <= LOSS.good) classification = 'book';
     else if (move.san.includes('#')) classification = 'best';
-    else if (isTopMove || wpLoss <= 0.5) {
-      const matDrop = isWhite
-        ? getMaterialDiff(fenBefore) - getMaterialDiff(fenAfter)
-        : getMaterialDiff(fenAfter) - getMaterialDiff(fenBefore);
-      const gap = secondEval !== null && !move.san.includes('x') ? Math.abs(cpToWinPct(bestEval) - cpToWinPct(secondEval)) : 0;
-      const end = afterLine[Math.min(4, afterLine.length - afterLine.length % 2) - 1];
-      const sac = end ? (getMaterialDiff(fenBefore) - getMaterialDiff(end.fenAfter)) * (isWhite ? 1 : -1) : matDrop;
-      if (sac >= 2 && wpAfter >= 55 && i >= 6) classification = 'brilliant';
-      else if (gap >= 12 && wpAfter >= 55) classification = 'great';
-      else classification = 'best';
-    } else if (wpLoss <= 2.5) classification = 'excellent';
-    else if (wpLoss <= 5.5) classification = 'good';
-    else if (wpLoss <= 11) classification = 'inaccuracy';
-    else if (wpLoss <= 20) classification = (wpBest >= 65 && wpAfter <= 55) ? 'miss' : 'mistake';
-    else classification = (wpBest >= 70 && wpAfter <= 55) ? 'miss' : 'blunder';
+    else if (loss <= LOSS.excellent && epOther !== null && epAfter >= .45 && epOther < COMPLETELY_WINNING
+      && (givesUpPiece(fenBefore, move, afterLine) || offersPiece(move, fenAfter, newPlayer ? 2 : 3))) classification = 'brilliant';
+    else if (loss <= LOSS.best) {
+      // Critical moves: the only good one, or the only one that turns the game (losing to equal, equal to winning).
+      // Taking a piece that is there to be taken is not a find.
+      const gap = epOther === null ? 0 : epBest - epOther;
+      const turns = (epBest >= WINNING && epOther < WINNING) || (epBest > LOSING && epOther <= LOSING);
+      const critical = epAfter >= .45 && epOther < COMPLETELY_WINNING && !move.captured && (gap >= LOSS.inaccuracy || (turns && gap >= (newPlayer ? LOSS.good : .07)));
+      classification = critical ? 'great' : 'best';
+    } else if (loss <= LOSS.excellent) classification = 'excellent';
+    else if (loss <= LOSS.good) classification = 'good';
+    else if (loss <= LOSS.inaccuracy) classification = 'inaccuracy';
+    else if (loss <= LOSS.mistake) classification = 'mistake';
+    else classification = 'blunder';
+
+    // Walking into a forced mate is never less than a mistake
+    const intoMate = !isTopMove && !isMate(bestEval) && isMate(evalAfter) && epAfter === 0;
+    if (intoMate && classification !== 'blunder') classification = 'mistake';
+    // The opponent had just gone wrong, and the winning position it offered is gone
+    const opponentErred = prev && ['mistake', 'miss', 'blunder'].includes(prev.classification);
+    if (['mistake', 'blunder'].includes(classification) && opponentErred && epBest >= WINNING && epAfter < WINNING) classification = 'miss';
+    if (['good', 'inaccuracy'].includes(classification) && isTricky(i, before, after, afterLine)) classification = 'tricky';
 
     return {
-      ply: i + 1, evalBefore: bestEval, evalAfter, cpLoss: Math.max(0, cpLoss), wpLoss,
+      ply: i + 1, evalBefore: bestEval, evalAfter, cpLoss: Math.max(0, cpLoss), wpLoss: loss * 100,
       bestMove: bestMoveObj, bestLine, afterLine, topLines, classification
     };
   }
@@ -219,7 +329,8 @@
     state.isAnalyzing = false;
     document.getElementById('analysisBanner').classList.add('hidden');
     const results = evals.map((e, i) => unpackEval(state.fens[i], e));
-    state.analysis = state.moves.map((_, i) => gradeMove(i, results[i], results[i + 1], i < book));
+    state.analysis = [];
+    state.moves.forEach((_, i) => { state.analysis[i] = gradeMove(i, results[i], results[i + 1], i < book, state.analysis[i - 1]); });
     [state.whiteAccuracy, state.blackAccuracy] = gameAccuracy(state.analysis, state.moves);
     document.getElementById('activeEngineBadge').textContent = `Stockfish d${depth}`;
   };
@@ -291,7 +402,7 @@
       // Another game may have been opened while the engine was thinking
       if (token !== state.analysisToken) return;
 
-      state.analysis[i] = gradeMove(i, before, after, isBookMove);
+      state.analysis[i] = gradeMove(i, before, after, isBookMove, state.analysis[i - 1]);
 
       const pct = Math.round(((i + 1) / total) * 100);
       bar.style.width = pct + '%';
