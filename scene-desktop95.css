@@ -164,9 +164,12 @@
 [data-scene=desktop95] #movesTable:empty { display: none; }
 [data-scene=desktop95] .move-row { grid-column: 1 / -1; grid-template-columns: subgrid; gap: 0; }
 [data-scene=desktop95] .move-row > .dim { padding-left: 8px; color: #000; }
-[data-scene=desktop95] #movesTable::before, [data-scene=desktop95] #movesTable::after { position: sticky; top: 0; z-index: 2; height: 24px; background: #c0c0c0; line-height: 24px; white-space: pre; box-shadow: var(--up-2); text-indent: 9px; }
-[data-scene=desktop95] #movesTable::before { content: 'No.'; grid-area: 1 / 1; }
-[data-scene=desktop95] #movesTable::after { content: 'White\A Black'; grid-area: 1 / 2 / 2 / 4; columns: 2; column-gap: 9px; padding-left: 9px; text-indent: 0; background: linear-gradient(#000, #000), linear-gradient(#808080, #808080), linear-gradient(#fff, #fff), #c0c0c0; background-size: 1px 100%, 1px 100%, 1px 100%, auto; background-position: calc(50% - .5px) 0, calc(50% - 1.5px) 0, calc(50% + .5px) 0, 0 0; background-repeat: no-repeat; }
+/* Each label sits in its own grid cell or tab stop: Safari does not break a line into CSS columns here */
+[data-scene=desktop95] #movesTable::before, [data-scene=desktop95] #movesTable::after { z-index: 2; height: 24px; background: #c0c0c0; line-height: 24px; white-space: pre; box-shadow: var(--up-2); padding-left: 9px; }
+[data-scene=desktop95] #movesTable::before { content: 'No.\9White'; grid-area: 1 / 1 / 2 / 3; tab-size: 48px; background: linear-gradient(90deg, #808080 1px, #000 0 2px, #fff 0) 46px 0 / 3px 100% no-repeat #c0c0c0; }
+[data-scene=desktop95] #movesTable::after { content: 'Black'; grid-area: 1 / 3; }
+/* The header stays put only where the list scrolls by itself. Where the whole page scrolls, moves would show above it, behind the clock */
+@media (orientation: landscape) and (min-width: 600px) and (min-height: 541px) { [data-scene=desktop95] #movesTable::before, [data-scene=desktop95] #movesTable::after { position: sticky; top: 0; } }
 [data-scene=desktop95] .move-cell { min-height: 36px; padding: 0 9px; }
 [data-scene=desktop95] .move-cell > span:first-child { color: #000; }
 [data-scene=desktop95] .move-cell.active > span { color: #fff !important; }
