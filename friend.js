@@ -100,9 +100,7 @@ function showFriendPosition() {
   closePromotionPicker();
   clearDragGhosts();
   Object.assign(state, { moves: [...game.moves], fens: [...game.fens], analysis: new Array(game.moves.length).fill(null), currentPly: game.moves.length });
-  let opening = 'Starting Position', line = '';
-  for (const m of game.moves.slice(0, 20)) { line = `${line} ${m.san}`.trim(); opening = OPENING_BOOK[line] || opening; }
-  state.gameMeta.opening = opening;
+  state.gameMeta.opening = openingOf(game.moves.map(m => m.san)).name;
   state.gameMeta.result = game.score();
   resetExploreState();
   keepScreenOn(friendNeedsScreen());

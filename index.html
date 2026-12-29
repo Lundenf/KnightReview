@@ -36,8 +36,8 @@
     });
   </script>
   <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
-  <link rel="stylesheet" href="styles.css?v=4.37" />
-  <script src="themes.js?v=4.37"></script>
+  <link rel="stylesheet" href="styles.css?v=4.38" />
+  <script src="themes.js?v=4.38"></script>
 </head>
 <body data-tab="review" data-list="moves">
 
@@ -233,6 +233,7 @@
             <div><span class="dim">Est. Elo</span><b id="revEloPair">-- / --</b></div>
             <div><span class="dim" id="revBlackName">Black</span><b id="revBlackAcc">--</b></div>
           </div>
+          <div class="dim">Accuracy by Lichess's formula. Est. Elo is a rough guess from the rating and accuracy.</div>
           <div class="chart tall"><canvas id="evalChartFull"></canvas></div>
           <div id="classificationBreakdown"></div>
           <div class="tiles">
@@ -372,9 +373,9 @@
         </div>
       </div>
       <div>
-        <label for="sfDepthSlider" class="row-between">Stockfish depth <span id="sfDepthValue">d12</span></label>
-        <input type="range" id="sfDepthSlider" min="8" max="20" step="1" value="12" />
-        <div class="dim">Lower is faster and saves battery. Higher is stronger.</div>
+        <label for="sfDepthSlider" class="row-between">Stockfish depth <span id="sfDepthValue">d16</span></label>
+        <input type="range" id="sfDepthSlider" min="8" max="20" step="1" value="16" />
+        <div class="dim">Lower is faster and saves battery. Higher grades more accurately.</div>
       </div>
       <div id="engineSpeedSetting" class="hidden">
         <div class="row-between setting">Review speed
@@ -412,15 +413,15 @@
 
   <div id="toast" role="status"></div>
 
-  <script src="chess.js?v=4.37"></script>
-  <script src="friend-game.js?v=4.37"></script>
-  <script src="motion.js?v=4.37"></script>
-  <script src="draw.js?v=4.37"></script>
-  <script src="app.js?v=4.37"></script>
-  <script src="engine.js?v=4.37"></script>
-  <script src="extras.js?v=4.37"></script>
-  <script src="friend.js?v=4.37"></script>
-  <script src="friend-online.js?v=4.37"></script>
-  <script src="friend-over.js?v=4.37"></script>
+  <script src="chess.js?v=4.38"></script>
+  <script src="friend-game.js?v=4.38"></script>
+  <script src="motion.js?v=4.38"></script>
+  <script src="draw.js?v=4.38"></script>
+  <script src="app.js?v=4.38"></script>
+  <script src="engine.js?v=4.38"></script>
+  <script src="extras.js?v=4.38"></script>
+  <script src="friend.js?v=4.38"></script>
+  <script src="friend-online.js?v=4.38"></script>
+  <script src="friend-over.js?v=4.38"></script>
 </body>
 </html>

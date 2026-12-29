@@ -1,4 +1,4 @@
-const APP_VERSION = '4.37';
+const APP_VERSION = '4.38';
     // =========================================================================
     // 2. CLASSIFICATION METADATA & MINI OPENING BOOK
     // =========================================================================
@@ -10,57 +10,80 @@ const APP_VERSION = '4.37';
       excellent:  { label: 'Excellent',  symbol: '▲', color: '#96bc4b' },
       good:       { label: 'Good',       symbol: '✓',  color: '#96af8b' },
       book:       { label: 'Book',       symbol: '≡', color: '#a88764' },
+      forced:     { label: 'Forced',     symbol: '→', color: '#6f8f98' },
       inaccuracy: { label: 'Inaccuracy', symbol: '?!', color: '#f7c631' },
       mistake:    { label: 'Mistake',    symbol: '?',  color: '#e6912c' },
       miss:       { label: 'Miss',       symbol: '×',  color: '#ff7769' },
       blunder:    { label: 'Blunder',    symbol: '??', color: '#fa412d' },
     };
 
+    // Lines with a name of their own. The whole Lichess list is added when it has loaded (see loadOpenings in extras.js).
     const OPENING_BOOK = {
-      'e4': "King's Pawn Opening",
-      'e4 e5': "Open Game",
+      'e4': "King's Pawn Game",
+      'e4 e5': "King's Pawn Game",
       'e4 e5 Nf3': "King's Knight Opening",
-      'e4 e5 Nf3 Nc6': "King's Knight Game",
-      'e4 e5 Nf3 Nc6 Bb5': "Ruy López (Spanish Opening)",
+      'e4 e5 Nf3 Nc6': "King's Knight Opening: Normal Variation",
+      'e4 e5 Nf3 Nc6 Bb5': "Ruy Lopez",
       'e4 e5 Nf3 Nc6 Bc4': "Italian Game",
-      'e4 e5 Nf3 Nc6 Bc4 Bc5': "Giuoco Piano",
-      'e4 e5 Nf3 Nc6 Bc4 Nf6': "Two Knights Defense",
+      'e4 e5 Nf3 Nc6 Bc4 Bc5': "Italian Game: Giuoco Piano",
+      'e4 e5 Nf3 Nc6 Bc4 Nf6': "Italian Game: Two Knights Defense",
       'e4 e5 Nf3 Nc6 d4': "Scotch Game",
       'e4 e5 Nf3 Nf6': "Petrov's Defense",
       'e4 e5 Nf3 d6': "Philidor Defense",
-      'e4 e5 Nf3 d6 d4': "Philidor Defense: Hanham/Exchange",
+      'e4 e5 Nf3 d6 d4': "Philidor Defense",
       'e4 e5 f4': "King's Gambit",
       'e4 e5 Bc4': "Bishop's Opening",
       'e4 c5': "Sicilian Defense",
-      'e4 c5 Nf3': "Open Sicilian",
-      'e4 c5 Nf3 d6': "Sicilian: Najdorf / Dragon Setup",
-      'e4 c5 Nf3 Nc6': "Sicilian: Classical / Sveshnikov Setup",
-      'e4 c5 Nf3 e6': "Sicilian: Taimanov / Kan Setup",
-      'e4 c5 c3': "Sicilian: Alapin Variation",
+      'e4 c5 Nf3': "Sicilian Defense",
+      'e4 c5 Nf3 d6': "Sicilian Defense: Modern Variations",
+      'e4 c5 Nf3 Nc6': "Sicilian Defense: Old Sicilian",
+      'e4 c5 Nf3 e6': "Sicilian Defense: French Variation",
+      'e4 c5 c3': "Sicilian Defense: Alapin Variation",
       'e4 e6': "French Defense",
       'e4 e6 d4 d5': "French Defense",
       'e4 c6': "Caro-Kann Defense",
       'e4 c6 d4 d5': "Caro-Kann Defense",
       'e4 d5': "Scandinavian Defense",
-      'e4 d5 exd5 Qxd5': "Scandinavian Defense: Main Line",
+      'e4 d5 exd5 Qxd5': "Scandinavian Defense: Mieses-Kotrč Variation",
       'e4 d6': "Pirc Defense",
       'e4 g6': "Modern Defense",
-      'd4': "Queen's Pawn Opening",
-      'd4 d5': "Closed Game",
+      'd4': "Queen's Pawn Game",
+      'd4 d5': "Queen's Pawn Game",
       'd4 d5 c4': "Queen's Gambit",
       'd4 d5 c4 e6': "Queen's Gambit Declined",
       'd4 d5 c4 c6': "Slav Defense",
       'd4 d5 c4 dxc4': "Queen's Gambit Accepted",
       'd4 Nf6': "Indian Defense",
-      'd4 Nf6 c4': "Indian Game",
-      'd4 Nf6 c4 g6': "King's Indian / Grünfeld Setup",
-      'd4 Nf6 c4 e6': "Nimzo/Queen's Indian Setup",
+      'd4 Nf6 c4': "Indian Defense: Normal Variation",
+      'd4 Nf6 c4 g6': "Indian Defense: West Indian Defense",
+      'd4 Nf6 c4 e6': "Indian Defense: Normal Variation",
       'd4 Nf6 c4 e6 Nc3 Bb4': "Nimzo-Indian Defense",
       'd4 Nf6 c4 e6 Nf3 b6': "Queen's Indian Defense",
-      'd4 d5 Bf4': "London System",
+      'd4 d5 Bf4': "Queen's Pawn Game: Accelerated London System",
       'c4': "English Opening",
-      'Nf3': "Réti Opening",
+      'Nf3': "Zukertort Opening",
     };
+    // The same moves in another order lead to the same opening, so lines are kept with each side's moves sorted
+    const bookKey = sans => [0, 1].map(side => sans.filter((_, i) => i % 2 === side).map(san => san.replace(/[+#]/g, '')).sort().join(' ')).join('|');
+    const BOOK_LINES = new Set(), OPENING_NAMES = new Map(); // every known line, also the ones on the way to a named one; and the named ones
+    function addOpening(line, name) {
+      const sans = line.split(' ');
+      sans.forEach((_, i) => BOOK_LINES.add(bookKey(sans.slice(0, i + 1))));
+      if (name) OPENING_NAMES.set(bookKey(sans), name);
+    }
+    for (const line in OPENING_BOOK) addOpening(line, OPENING_BOOK[line]);
+
+    // How many moves a game follows known openings, and the name of the last named opening it reaches
+    function openingOf(sans, startFen) {
+      let name = 'Starting Position', plies = 0;
+      if (startFen && startFen !== new Chess().fen()) return { name: 'Custom Position', plies };
+      for (let n = 1; n <= Math.min(40, sans.length); n++) {
+        const key = bookKey(sans.slice(0, n));
+        if (plies === n - 1 && BOOK_LINES.has(key)) plies = n;
+        name = OPENING_NAMES.get(key) || name;
+      }
+      return { name, plies };
+    }
 
     // =========================================================================
     // 3. ICONS (Lucide 0.460, ISC License, lucide.dev) & EVAL HELPERS
@@ -108,16 +131,15 @@ const APP_VERSION = '4.37';
       return `<span class="score" data-lead="${/^-/.test(score) ? 'b' : /^\+|^0\.0$/.test(score) ? 'w' : ''}">${score}</span>`;
     }
 
-    function estimateElo(accuracy) {
-      // Rough friendly estimate mapped from move accuracy
-      if (accuracy >= 96) return 2400;
-      if (accuracy >= 90) return 2000;
-      if (accuracy >= 84) return 1700;
-      if (accuracy >= 77) return 1450;
-      if (accuracy >= 70) return 1200;
-      if (accuracy >= 62) return 950;
-      if (accuracy >= 52) return 750;
-      return 600;
+    // How strong this one game looked: the player's rating, raised or lowered by how far the accuracy was from what is
+    // usual at that rating. ELO_TYPICAL is fitted to 145 Chess.com games reviewed here (depth 12, less the 1.3 points that depth 16 finds more); ELO_PER_POINT is our own estimate.
+    // Accuracy alone says little about strength, so without a rating, or with only a few moves, there is no number.
+    const ELO_TYPICAL = [67.4, 0.0053], ELO_PER_POINT = 20, ELO_MIN_MOVES = 10;
+    function estimateElo(accuracy, rating, moves) {
+      rating = parseInt(rating, 10);
+      if (accuracy === null || !rating || moves < ELO_MIN_MOVES) return null;
+      const elo = rating + ELO_PER_POINT * (accuracy - ELO_TYPICAL[0] - ELO_TYPICAL[1] * rating);
+      return Math.round(Math.max(100, Math.min(3200, elo)) / 50) * 50;
     }
 
     // =========================================================================
@@ -222,7 +244,8 @@ const APP_VERSION = '4.37';
       keyMomentFilter: 'all',
       settings: {
         theme: 'green',
-        sfDepth: 12,
+        sfDepth: 16,
+        depthChosen: true, // settings from before 4.38 lack this (see the start-up code at the end)
         showCoords: true,
         showLines: true,
         numLines: 1,
@@ -327,44 +350,56 @@ const APP_VERSION = '4.37';
       const bestSan = info.bestMove ? info.bestMove.san : null;
 
       if (cls === 'book') {
-        return `A standard theory move in the ${state.gameMeta.opening}. Solid opening development.`;
+        const { opening } = state.gameMeta;
+        return `A known opening move${/ Position$/.test(opening) ? '' : `, from the ${opening}`}.`;
       }
       if (san.includes('#')) {
         return `Checkmate! ${isWhite ? 'White' : 'Black'} seals the victory with ${san}.`;
       }
+      // Checkmates come first: they matter more than the grade
+      if (info.missedMate && info.mateIn <= 3) {
+        const mate = info.mateIn === 1 ? 'was checkmate at once' : `was checkmate in ${info.mateIn}`;
+        return info.missedMate === 'slower' ? `${san} still forces checkmate, but ${bestSan} ${mate}.` : `You had a forced win: ${bestSan} ${mate}.`;
+      }
+      if (info.intoMate) return `${san} lets ${isWhite ? 'Black' : 'White'} force checkmate.${bestSan ? ` ${bestSan} avoided it.` : ''}`;
       const own = currentScene().words?.[cls];
       if (own) return own(san, bestSan);
       if (cls === 'brilliant') {
-        return `${san} is brilliant! A bold tactical shot that keeps maximum pressure on the opponent.`;
+        return `${san} is brilliant! It gives up material, and it works.`;
       }
       if (cls === 'great') {
         return `Great find! ${san} was the one move that mattered here.`;
+      }
+      if (cls === 'forced') {
+        return `${san} was forced. It was the only legal move.`;
       }
       if (cls === 'tricky') {
         return `Tricky! ${isWhite ? 'Black' : 'White'} has few good answers${bestSan ? `, though ${bestSan} was stronger` : ''}.`;
       }
       if (cls === 'best') {
-        if (move.captured) return `${san} is the best move, winning key material cleanly.`;
-        if (san === 'O-O' || san === 'O-O-O') return `Great timing to castle and bring your king to safety.`;
+        if (!info.isTopMove && bestSan) return `${san} is as good as the best move, ${bestSan}.`;
+        if (info.recapture) return `${san} is the best move, and takes back.`;
+        if (info.wins > 0) return `${san} is the best move, and wins ${info.wins === 1 ? 'a pawn' : 'material'}.`;
+        if (san.startsWith('O-O')) return `Castling is the best move here.`;
         return `${san} is the strongest move in this position.`;
       }
       if (cls === 'excellent') {
         return `${san} is very solid and nearly matches the engine's top choice${bestSan ? ` (${bestSan})` : ''}.`;
       }
       if (cls === 'good') {
-        return `${san} is a playable move, though ${bestSan || 'another continuation'} was slightly sharper.`;
+        return `${san} is a playable move, though ${bestSan || 'another continuation'} was a little better.`;
       }
       if (cls === 'inaccuracy') {
         return `An inaccuracy. ${bestSan ? `${bestSan} was a stronger option here.` : 'A more active move was available.'}`;
       }
       if (cls === 'mistake') {
-        return `A mistake that swings the evaluation. Try finding ${bestSan ? 'a stronger move' : 'the best reply'} instead!`;
+        return `A mistake that gives away a good part of your chances. Try finding a stronger move!`;
       }
       if (cls === 'miss') {
-        return `You missed a big opportunity! ${bestSan ? `${bestSan} would have won a strong advantage.` : 'There was a much stronger tactical shot.'}`;
+        return `You missed a big opportunity! ${bestSan ? `${bestSan} would have kept a winning position.` : 'There was a much stronger move.'}`;
       }
       if (cls === 'blunder') {
-        return `Oh no, a blunder! This gives away significant ground. ${bestSan ? `${bestSan} kept things together.` : ''}`;
+        return `Oh no, a blunder! This gives away a lot. ${bestSan ? `${bestSan} was much better.` : ''}`;
       }
       return `Played ${san}.`;
     }
@@ -409,16 +444,9 @@ const APP_VERSION = '4.37';
       // Build FEN sequence
       const replay = new Chess(headers.FEN);
       const fens = [replay.fen()];
-      let detectedOpening = 'Starting Position';
-      const sanPrefix = [];
       for (let i = 0; i < history.length; i++) {
         replay.move(history[i]);
         fens.push(replay.fen());
-        if (i < 10) {
-          sanPrefix.push(history[i].san);
-          const key = sanPrefix.join(' ');
-          if (OPENING_BOOK[key]) detectedOpening = OPENING_BOOK[key];
-        }
       }
 
       state.moves = history;
@@ -451,7 +479,7 @@ const APP_VERSION = '4.37';
         blackRating: metaOverride.blackRating || headers.BlackElo || '',
         result: metaOverride.result || headers.Result || '*',
         timeClass: metaOverride.timeClass || headers.TimeControl || 'Standard',
-        opening: detectedOpening
+        opening: openingOf(history.map(m => m.san), fens[0]).name
       };
 
       for (const k in state.gameMeta) state.gameMeta[k] = clean(state.gameMeta[k]);
@@ -741,9 +769,8 @@ const APP_VERSION = '4.37';
       document.getElementById('revWhiteName').textContent = state.gameMeta.white;
       document.getElementById('revBlackName').textContent = state.gameMeta.black;
       document.getElementById('revEloPair').textContent =
-        state.whiteAccuracy !== null
-          ? `${estimateElo(state.whiteAccuracy)} / ${estimateElo(state.blackAccuracy)}`
-          : '-- / --';
+        [['w', state.whiteAccuracy, state.gameMeta.whiteRating], ['b', state.blackAccuracy, state.gameMeta.blackRating]]
+          .map(([color, acc, rating]) => estimateElo(acc, rating, state.moves.filter(m => m.color === color).length) ?? '--').join(' / ');
     }
 
     // The user's own account names. Looking up another player doesn't change them.
@@ -848,15 +875,15 @@ const APP_VERSION = '4.37';
         const opp = mv.color === 'w' ? 'b' : 'w';
 
         // 1. Mate motifs
+        const before = mv.color === 'w' ? evBefore : -evBefore; // for the player who moved
+        if (info.missedMate === 'lost' && (info.mateIn <= 3 || isWeak)) {
+          motifs.push({ label: 'Missed mate', kind: 'danger' });
+        }
         if (Math.abs(evAfter) >= 90000) {
           const matePlies = Math.max(1, Math.round((99000 - Math.abs(evAfter)) / 10));
           const winnerIsMover = (mv.color === 'w' && evAfter > 0) || (mv.color === 'b' && evAfter < 0);
-          motifs.push({
-            label: winnerIsMover ? (mv.san.includes('#') ? 'Checkmate!' : `Mate in ${matePlies}`) : `Allows mate`,
-            kind: winnerIsMover ? 'win' : 'danger'
-          });
-        } else if (isWeak && Math.abs(evBefore) >= 90000) {
-          motifs.push({ label: 'Missed mate', kind: 'danger' });
+          if (winnerIsMover) motifs.push({ label: mv.san.includes('#') ? 'Checkmate!' : `Mate in ${matePlies}`, kind: 'win' });
+          else if (before > -90000) motifs.push({ label: 'Allows mate', kind: 'danger' }); // not if it was coming anyway
         }
 
         // 2. Promotion
@@ -895,11 +922,11 @@ const APP_VERSION = '4.37';
           motifs.push({ label: `Fork (${names.join(' + ')})`, kind: isWeak ? 'danger' : 'tactic' });
         }
 
-        // 5. Simple hanging piece check on the moved piece or opponent's PV capture
+        // 5. A piece the opponent can win, counting what takes back and what this move took. An even trade is not a hanging piece.
         if (isWeak && info.afterLine && info.afterLine[0] && info.afterLine[0].san && info.afterLine[0].san.includes('x')) {
           const capSq = info.afterLine[0].to;
           const victim = cAfter.get(capSq);
-          if (victim && victim.color === mv.color && PIECE_VALS[victim.type] >= 3) {
+          if (victim && victim.color === mv.color && PIECE_VALS[victim.type] >= 3 && exchange(cAfter, capSq) - (PIECE_VALS[mv.captured] || 0) >= 2) {
             motifs.push({ label: `Hangs ${PIECE_NAMES[victim.type]}`, kind: 'danger' });
           }
         } else if (isWeak && (info.cpLoss || 0) >= 250 && motifs.length === 0) {
@@ -1011,15 +1038,17 @@ const APP_VERSION = '4.37';
 
     // gameSig for a game that isn't open, read from its text. Checks are left out, because some sites don't write them.
     const plainSig = sig => sig.replace(/[+#]/g, '');
-    function pgnSig(pgn, white, black) {
+    function pgnMoves(pgn) {
       let moves = pgn.replace(/^\s*\[\w+\s+".*$/gm, '').replace(/\{[^}]*\}|;.*$/gm, ' ');
       for (let before; before !== moves;) { before = moves; moves = moves.replace(/\([^()]*\)/g, ' '); } // variations, inner ones first
-      moves = moves.replace(/\$\d+|\d+\.+|1-0|0-1|1\/2-1\/2|[*!?\s]/g, '');
-      return plainSig(`${clean(white)}|${clean(black)}|${moves}`);
+      return moves.replace(/\$\d+|\d+\.+|1-0|0-1|1\/2-1\/2|[*!?]/g, ' ').trim().split(/\s+/);
     }
+    const pgnSig = (pgn, white, black) => plainSig(`${clean(white)}|${clean(black)}|${pgnMoves(pgn).join('')}`);
+    // A side that made no moves has no accuracy
+    const isReviewed = g => g.whiteAcc !== null || g.blackAcc !== null;
     // Puts a tick on the listed games that have been reviewed. Rows carry their game's signature in data-sig.
     function markReviewedGames() {
-      const done = new Set(loadJsonLS(LS_GAMES_KEY, []).filter(g => g.whiteAcc !== null).map(g => plainSig(g.sig)));
+      const done = new Set(loadJsonLS(LS_GAMES_KEY, []).filter(isReviewed).map(g => plainSig(g.sig)));
       document.querySelectorAll('#tab-games .item[data-sig]').forEach(row => row.classList.toggle('is-reviewed', done.has(row.dataset.sig)));
     }
 
@@ -1027,8 +1056,8 @@ const APP_VERSION = '4.37';
     function saveCurrentGameToLibrary(review) {
       if (!state.moves.length || !state.pgn || state.gameMeta.partial) return;
       const games = loadJsonLS(LS_GAMES_KEY, []);
-      const sig = gameSig(), others = state.gameMeta.others;
-      if (state.whiteAccuracy === null && games.some(g => g.sig === sig && g.whiteAcc !== null)) return; // keep the reviewed one
+      const sig = gameSig(), others = state.gameMeta.others, reviewed = state.whiteAccuracy !== null || state.blackAccuracy !== null;
+      if (!reviewed && games.some(g => g.sig === sig && isReviewed(g))) return; // keep the reviewed one
       const filtered = games.filter(g => g.sig !== sig);
       filtered.unshift({
         sig,
@@ -1040,7 +1069,7 @@ const APP_VERSION = '4.37';
         pgn: state.pgn,
         savedAt: Date.now(), opening: state.gameMeta.opening,
         ...(others && { others }), ...(review && { review }),
-        ...(state.whiteAccuracy !== null && !others && { phases: phaseCounts(), tactics: tacticCounts() }) // only once it is reviewed
+        ...(reviewed && !others && { phases: phaseCounts(), tactics: tacticCounts() }) // only once it is reviewed
       });
       saveGames(filtered);
       renderSavedLibrary();
@@ -1106,11 +1135,11 @@ const APP_VERSION = '4.37';
       games.forEach(g => {
         const row = document.createElement('div');
         row.className = 'item';
-        const accTxt = (g.whiteAcc !== null && g.blackAcc !== null) ? `${g.whiteAcc.toFixed(0)}% / ${g.blackAcc.toFixed(0)}%` : 'Not reviewed yet';
+        const accTxt = isReviewed(g) ? [g.whiteAcc, g.blackAcc].map(a => a ? `${a.toFixed(0)}%` : '--').join(' / ') : 'Not reviewed yet';
         row.innerHTML = `
           <button type="button">
             <span>${g.white} vs ${g.black}</span><span class="end">${g.result === '*' ? '' : g.result}</span>
-            <span class="dim">${g.whiteAcc !== null ? '<i class="tick" role="img" aria-label="Reviewed"></i> ' : ''}${g.opening || ''}</span><span class="end dim">${accTxt}</span>
+            <span class="dim">${isReviewed(g) ? '<i class="tick" role="img" aria-label="Reviewed"></i> ' : ''}${g.opening || ''}</span><span class="end dim">${accTxt}</span>
           </button>
           <button type="button" class="remove" aria-label="Remove ${g.white} vs ${g.black}">&times;</button>
         `;
@@ -1186,7 +1215,7 @@ const APP_VERSION = '4.37';
       const s = state.settings;
       document.body.classList.toggle('hide-coords', !s.showCoords);
       document.getElementById('btnToggleMute').textContent = `Sound: ${s.muted ? 'off' : 'on'}`;
-      s.sfDepth = parseInt(s.sfDepth, 10) || 12;
+      s.sfDepth = parseInt(s.sfDepth, 10) || 16;
 
       const slider = document.getElementById('sfDepthSlider');
       const depthVal = document.getElementById('sfDepthValue');
@@ -1647,7 +1676,7 @@ const APP_VERSION = '4.37';
       const box = document.getElementById('classificationBreakdown');
       box.innerHTML = '';
 
-      const order = ['brilliant', 'great', 'tricky', 'best', 'excellent', 'good', 'book', 'inaccuracy', 'mistake', 'miss', 'blunder'];
+      const order = ['brilliant', 'great', 'tricky', 'best', 'excellent', 'good', 'book', 'forced', 'inaccuracy', 'mistake', 'miss', 'blunder'];
       const wCounts = {}, bCounts = {};
       order.forEach(k => { wCounts[k] = 0; bCounts[k] = 0; });
 
@@ -2539,7 +2568,7 @@ const APP_VERSION = '4.37';
         });
       });
       document.getElementById('sfDepthSlider').addEventListener('input', e => {
-        state.settings.sfDepth = parseInt(e.target.value, 10) || 12;
+        state.settings.sfDepth = parseInt(e.target.value, 10) || 16;
         saveJsonLS(LS_SETTINGS_KEY, state.settings);
         applySettings();
       });
@@ -2690,6 +2719,12 @@ const APP_VERSION = '4.37';
 
       // Restore saved settings, game library & mistake vault
       const savedSet = loadJsonLS(LS_SETTINGS_KEY, null);
+      // The old standard depth graded a third of the moves differently from full Stockfish. Move to the new one, once.
+      if (savedSet && !savedSet.depthChosen) {
+        if (savedSet.sfDepth === 12) savedSet.sfDepth = 16;
+        savedSet.depthChosen = true;
+        saveJsonLS(LS_SETTINGS_KEY, savedSet);
+      }
       if (savedSet) state.settings = Object.assign({}, state.settings, savedSet);
       applySettings();
       renderSavedLibrary();
