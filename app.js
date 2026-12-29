@@ -1178,7 +1178,7 @@ const APP_VERSION = '4.37';
       const speed = state.settings.engineSpeed;
       if (speed === 'normal' || !isComputer()) return 1;
       const cores = navigator.hardwareConcurrency || 4;
-      const copies = speed === 'max' ? Math.min(12, cores - 1) : Math.min(8, Math.floor(cores / 2));
+      const copies = speed === 'max' ? Math.min(15, cores - 1) : Math.min(8, Math.floor(cores / 2));
       return Math.max(1, copies);
     }
 

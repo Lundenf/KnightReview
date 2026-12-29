@@ -8,6 +8,7 @@
     ['https://cdnjs.cloudflare.com/ajax/libs/stockfish.js/10.0.2/stockfish.js', 'Stockfish 10']
   ];
   const SF_MAX_MS = 8000;   // soft cap per position (sends "stop", keeps best-so-far)
+  const SF_SHARED_MS = 20000; // the same when several copies run: they slow each other down, and must still reach the full depth
   const SF_LOAD_MS = 25000; // max time to download/boot the engine
 
   function scoreToCp(l, sign) {            // -> centipawns from White's point of view
@@ -400,11 +401,11 @@
       const c = new Chess(fen);
       if (c.in_checkmate()) return { cp: c.turn() === 'w' ? -99999 : 99999, bestMove: null, secondCp: null };
       if (c.in_draw() || c.in_stalemate()) return { cp: 0, bestMove: null, secondCp: null };
-      if (engine === sfEngine || engine.closed) return sfEngine.evaluate(fen, depth);
-      return engine.evaluate(fen, depth).catch(err => {
+      if (engine === sfEngine || engine.closed) return sfEngine.evaluate(fen, depth, maxMs);
+      return engine.evaluate(fen, depth, maxMs).catch(err => {
         if (stopped()) throw err;
         engine.close(); // a copy that can't run here leaves its positions to the main engine
-        return sfEngine.evaluate(fen, depth);
+        return sfEngine.evaluate(fen, depth, maxMs);
       });
     };
 
@@ -413,6 +414,7 @@
     const running = SF_ENGINES.filter(([, name]) => name === window.KR_ENGINE);
     const mine = helpers = Array.from({ length: Math.min(engineCopies(), total + 1) - 1 }, () => new StockfishEngine(running));
     const engines = [sfEngine, ...mine];
+    const maxMs = engines.length > 1 ? SF_SHARED_MS : SF_MAX_MS;
     const pending = [];
     for (let idx = 0; idx <= total; idx++) {
       const engine = engines[idx % engines.length], previous = pending[idx - engines.length] || Promise.resolve();
