@@ -40,6 +40,9 @@ Section 7 of `styles.css` holds all three:
 - **Closed** (iPhone Duo outer display): board, then coach, with controls and tabs in a rail on the right
 - **Wide** (iPhone Duo unfolded sideways, tablets, computers): board on the left half, coach and moves on the right half, nothing on the fold
 
+## Review speed on computers
+Settings > Review speed appears on computers only. Several copies of Stockfish share the positions of a review: Normal runs one, Fast half as many as the processor has cores (up to 8), Max all but one (up to 12). The extra copies close when the review ends. Phones and tablets always run one copy (`engineCopies` in `app.js`).
+
 ## How moves are graded
 `gradeMove` in `engine.js` follows Chess.com's published rules ([How are moves classified?](https://support.chess.com/en/articles/8572705-how-are-moves-classified-what-is-a-blunder-or-brilliant-etc)). A grade is the share of the expected result a move gives away: Excellent up to 2%, Good 5%, Inaccuracy 10%, Mistake 20%, then Blunder.
 - **Brilliant**: a best or nearly best move that gives up a piece, when you aren't in a bad position after it and weren't completely winning without it

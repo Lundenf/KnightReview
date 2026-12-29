@@ -36,8 +36,8 @@
     });
   </script>
   <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
-  <link rel="stylesheet" href="styles.css?v=4.35" />
-  <script src="themes.js?v=4.35"></script>
+  <link rel="stylesheet" href="styles.css?v=4.36" />
+  <script src="themes.js?v=4.36"></script>
 </head>
 <body data-tab="review" data-list="moves">
 
@@ -376,6 +376,16 @@
         <input type="range" id="sfDepthSlider" min="8" max="20" step="1" value="12" />
         <div class="dim">Lower is faster and saves battery. Higher is stronger.</div>
       </div>
+      <div id="engineSpeedSetting" class="hidden">
+        <div class="row-between setting">Review speed
+          <div class="pills" id="engineSpeedButtons">
+            <button type="button" class="pill" data-speed="normal">Normal</button>
+            <button type="button" class="pill" data-speed="fast">Fast</button>
+            <button type="button" class="pill" data-speed="max">Max</button>
+          </div>
+        </div>
+        <div class="dim">For this computer, from the next review. Fast uses about half of the processor, Max nearly all of it.</div>
+      </div>
       <label class="row-between setting">Board coordinates <input type="checkbox" id="toggleCoords" checked /></label>
       <label class="row-between setting">Move animations <input type="checkbox" id="toggleAnimate" checked /></label>
       <label class="row-between setting">Engine lines in Coach <input type="checkbox" id="toggleShowLines" checked /></label>
@@ -402,15 +412,15 @@
 
   <div id="toast" role="status"></div>
 
-  <script src="chess.js?v=4.35"></script>
-  <script src="friend-game.js?v=4.35"></script>
-  <script src="motion.js?v=4.35"></script>
-  <script src="draw.js?v=4.35"></script>
-  <script src="app.js?v=4.35"></script>
-  <script src="engine.js?v=4.35"></script>
-  <script src="extras.js?v=4.35"></script>
-  <script src="friend.js?v=4.35"></script>
-  <script src="friend-online.js?v=4.35"></script>
-  <script src="friend-over.js?v=4.35"></script>
+  <script src="chess.js?v=4.36"></script>
+  <script src="friend-game.js?v=4.36"></script>
+  <script src="motion.js?v=4.36"></script>
+  <script src="draw.js?v=4.36"></script>
+  <script src="app.js?v=4.36"></script>
+  <script src="engine.js?v=4.36"></script>
+  <script src="extras.js?v=4.36"></script>
+  <script src="friend.js?v=4.36"></script>
+  <script src="friend-online.js?v=4.36"></script>
+  <script src="friend-over.js?v=4.36"></script>
 </body>
 </html>

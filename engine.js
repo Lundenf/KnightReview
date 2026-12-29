@@ -50,12 +50,19 @@
   }
 
   class StockfishEngine {
-    constructor() { this.worker = null; this.readyPromise = null; this.chain = Promise.resolve(); }
+    constructor(engines = SF_ENGINES) { this.engines = engines; this.worker = null; this.readyPromise = null; this.chain = Promise.resolve(); }
 
     // Drop the worker; the next init() starts a fresh one
     reset() {
       if (this.worker) this.worker.terminate();
       this.worker = this.readyPromise = null;
+    }
+
+    // Stop for good, also in the middle of a position
+    close() {
+      this.closed = true;
+      this.reset();
+      if (this.abort) this.abort(new Error('Stockfish closed'));
     }
 
     boot([url, name]) {
@@ -80,8 +87,9 @@
     }
 
     init() {
+      if (this.closed) return Promise.reject(new Error('Stockfish closed'));
       this.readyPromise ||= (async () => {
-        for (const engine of SF_ENGINES) {
+        for (const engine of this.engines) {
           try { return await this.boot(engine); }
           catch (_) { if (this.worker) this.worker.terminate(); this.worker = null; }
         }
@@ -113,8 +121,9 @@
         let finished = false;
         const done = (fn, val) => {
           if (finished) return; finished = true;
-          clearTimeout(softT); clearTimeout(hardT); w.onmessage = w.onerror = null; fn(val);
+          clearTimeout(softT); clearTimeout(hardT); w.onmessage = w.onerror = this.abort = null; fn(val);
         };
+        this.abort = err => done(reject, err);
         const softT = setTimeout(() => w.postMessage('stop'), maxMs);
         const crash = msg => { this.reset(); done(reject, new Error(msg)); };
         const hardT = setTimeout(() => crash('Stockfish timeout'), maxMs + 6000);
@@ -158,6 +167,9 @@
   }
 
   const sfEngine = new StockfishEngine();
+  // On computers, extra copies of Stockfish that exist only while a review runs (see engineCopies in app.js)
+  let helpers = [];
+  const closeHelpers = () => { helpers.forEach(h => h.close()); helpers = []; };
 
   // ---- Move grades, after Chess.com's published rules ----
   // support.chess.com: "How are moves classified?". Where the article gives no number, the limits here are ours.
@@ -351,6 +363,7 @@
       console.warn(msg, err);
       if (token !== state.analysisToken) return;
       state.isAnalyzing = false;
+      closeHelpers();
       banner.classList.add('hidden');
       renderAll();
       showToast(msg);
@@ -374,15 +387,33 @@
     let inBook = true, bookMoves = 0;
     const posEvals = new Array(total + 1).fill(null);
 
-    const getEval = async idx => {
-      if (posEvals[idx]) return posEvals[idx];
+    const stopped = () => token !== state.analysisToken || !state.isAnalyzing;
+    const evalPosition = async (idx, engine) => {
+      if (stopped()) throw new Error('This review was stopped');
       const fen = state.fens[idx];
       const c = new Chess(fen);
-      if (c.in_checkmate()) posEvals[idx] = { cp: c.turn() === 'w' ? -99999 : 99999, bestMove: null, secondCp: null };
-      else if (c.in_draw() || c.in_stalemate()) posEvals[idx] = { cp: 0, bestMove: null, secondCp: null };
-      else posEvals[idx] = await sfEngine.evaluate(fen, depth);
-      return posEvals[idx];
+      if (c.in_checkmate()) return { cp: c.turn() === 'w' ? -99999 : 99999, bestMove: null, secondCp: null };
+      if (c.in_draw() || c.in_stalemate()) return { cp: 0, bestMove: null, secondCp: null };
+      if (engine === sfEngine || engine.closed) return sfEngine.evaluate(fen, depth);
+      return engine.evaluate(fen, depth).catch(err => {
+        if (stopped()) throw err;
+        engine.close(); // a copy that can't run here leaves its positions to the main engine
+        return sfEngine.evaluate(fen, depth);
+      });
     };
+
+    // The copies take turns: with three, the first gets positions 0, 3, 6... Always the same split, so the same grades.
+    closeHelpers();
+    const running = SF_ENGINES.filter(([, name]) => name === window.KR_ENGINE);
+    const mine = helpers = Array.from({ length: Math.min(engineCopies(), total + 1) - 1 }, () => new StockfishEngine(running));
+    const engines = [sfEngine, ...mine];
+    const pending = [];
+    for (let idx = 0; idx <= total; idx++) {
+      const engine = engines[idx % engines.length], previous = pending[idx - engines.length] || Promise.resolve();
+      pending[idx] = previous.then(() => evalPosition(idx, engine));
+      pending[idx].catch(() => {}); // reported below, when its move is graded
+    }
+    Promise.allSettled(pending).then(() => mine.forEach(h => h.close())); // finished, or another game was opened
 
     for (let i = 0; i < total; i++) {
       if (token !== state.analysisToken) return;
@@ -394,8 +425,8 @@
 
       let before, after;
       try {
-        before = await getEval(i);
-        after = await getEval(i + 1);
+        before = posEvals[i] = await pending[i];
+        after = posEvals[i + 1] = await pending[i + 1];
       } catch (err) {
         return fail(err, 'Stockfish stopped responding. Tap Re-analyze to try again.');
       }
