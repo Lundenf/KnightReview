@@ -1,4 +1,4 @@
-const APP_VERSION = '4.35';
+const APP_VERSION = '4.36';
     // =========================================================================
     // 2. CLASSIFICATION METADATA & MINI OPENING BOOK
     // =========================================================================
@@ -228,6 +228,7 @@ const APP_VERSION = '4.35';
         numLines: 1,
         animateMoves: true, // pieces glide (see motion.js)
         coachBox: 'side', // or 'clock' (see placeCoach)
+        engineSpeed: 'fast', // or 'normal', 'max'; used on computers only (see engineCopies)
         muted: false
       },
       friend: null,    // the game with a friend being played right now (see friend.js)
@@ -1165,6 +1166,22 @@ const APP_VERSION = '4.35';
     // =========================================================================
     // SETTINGS & THEME APPLICATION
     // =========================================================================
+    // Phones and tablets always run one copy of Stockfish. An iPad calls itself a Mac, but has a touch screen.
+    function isComputer() {
+      const ua = navigator.userAgent;
+      return matchMedia('(pointer: fine)').matches && !/iPhone|iPad|iPod|Android|Mobile/.test(ua)
+        && !(ua.includes('Macintosh') && navigator.maxTouchPoints > 1);
+    }
+
+    // How many copies of Stockfish share a review
+    function engineCopies() {
+      const speed = state.settings.engineSpeed;
+      if (speed === 'normal' || !isComputer()) return 1;
+      const cores = navigator.hardwareConcurrency || 4;
+      const copies = speed === 'max' ? Math.min(12, cores - 1) : Math.min(8, Math.floor(cores / 2));
+      return Math.max(1, copies);
+    }
+
     function applySettings() {
       const s = state.settings;
       document.body.classList.toggle('hide-coords', !s.showCoords);
@@ -1189,6 +1206,10 @@ const APP_VERSION = '4.35';
       // The coach's box grows with the number of engine lines (see --more in styles.css)
       if (s.showLines && s.numLines > 1) document.documentElement.dataset.lines = Math.min(3, s.numLines);
       else delete document.documentElement.dataset.lines;
+      document.getElementById('engineSpeedSetting').classList.toggle('hidden', !isComputer());
+      document.querySelectorAll('#engineSpeedButtons [data-speed]').forEach(btn => {
+        btn.classList.toggle('active', btn.dataset.speed === (['normal', 'max'].includes(s.engineSpeed) ? s.engineSpeed : 'fast'));
+      });
       document.querySelectorAll('#coachBoxButtons [data-coach-box]').forEach(btn => {
         btn.classList.toggle('active', btn.dataset.coachBox === (s.coachBox === 'clock' ? 'clock' : 'side'));
       });
@@ -2546,6 +2567,13 @@ const APP_VERSION = '4.35';
         });
       });
 
+      document.querySelectorAll('#engineSpeedButtons [data-speed]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          state.settings.engineSpeed = btn.dataset.speed;
+          saveJsonLS(LS_SETTINGS_KEY, state.settings);
+          applySettings();
+        });
+      });
       document.querySelectorAll('#coachBoxButtons [data-coach-box]').forEach(btn => {
         btn.addEventListener('click', () => {
           state.settings.coachBox = btn.dataset.coachBox;
