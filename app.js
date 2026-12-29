@@ -10,6 +10,7 @@ const APP_VERSION = '4.38';
       excellent:  { label: 'Excellent',  symbol: '▲', color: '#96bc4b' },
       good:       { label: 'Good',       symbol: '✓',  color: '#96af8b' },
       book:       { label: 'Book',       symbol: '≡', color: '#a88764' },
+      forced:     { label: 'Forced',     symbol: '→', color: '#6f8f98' },
       inaccuracy: { label: 'Inaccuracy', symbol: '?!', color: '#f7c631' },
       mistake:    { label: 'Mistake',    symbol: '?',  color: '#e6912c' },
       miss:       { label: 'Miss',       symbol: '×',  color: '#ff7769' },
@@ -339,6 +340,9 @@ const APP_VERSION = '4.38';
       }
       if (cls === 'great') {
         return `Great find! ${san} was the one move that mattered here.`;
+      }
+      if (cls === 'forced') {
+        return `${san} was forced. It was the only legal move.`;
       }
       if (cls === 'tricky') {
         return `Tricky! ${isWhite ? 'Black' : 'White'} has few good answers${bestSan ? `, though ${bestSan} was stronger` : ''}.`;
@@ -1647,7 +1651,7 @@ const APP_VERSION = '4.38';
       const box = document.getElementById('classificationBreakdown');
       box.innerHTML = '';
 
-      const order = ['brilliant', 'great', 'tricky', 'best', 'excellent', 'good', 'book', 'inaccuracy', 'mistake', 'miss', 'blunder'];
+      const order = ['brilliant', 'great', 'tricky', 'best', 'excellent', 'good', 'book', 'forced', 'inaccuracy', 'mistake', 'miss', 'blunder'];
       const wCounts = {}, bCounts = {};
       order.forEach(k => { wCounts[k] = 0; bCounts[k] = 0; });
 

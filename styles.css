@@ -37,7 +37,7 @@ button { padding: 0; border: 0; background: none; color: inherit; cursor: pointe
 /* Move quality colors */
 [data-cls=brilliant], [data-cls=great], [data-cls=tricky] { --q: var(--cool); }
 [data-cls=best], [data-cls=excellent], [data-cls=good] { --q: var(--good); }
-[data-cls=book] { --q: var(--dim); }
+[data-cls=book], [data-cls=forced] { --q: var(--dim); }
 [data-cls=inaccuracy] { --q: var(--warn); }
 [data-cls=mistake], [data-cls=miss], [data-cls=blunder] { --q: var(--bad); }
 .q { color: var(--q); }

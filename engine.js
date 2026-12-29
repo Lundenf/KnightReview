@@ -207,20 +207,17 @@
     return new Chess(f.join(' '));
   }
 
-  // Does the mover give up a piece (not just pawns) in the line that follows?
+  // Does the opponent take a piece (not just a pawn) at once, leaving the mover down material in the line that follows?
+  // A piece given up later in the line is another move's sacrifice.
   function givesUpPiece(fenBefore, move, replies) {
     const sign = move.color === 'w' ? 1 : -1;
     const settled = replies.slice(0, Math.min(4, replies.length - replies.length % 2)); // ends after the mover's own move
     if (!settled.length) return false;
-    const lost = (getMaterialDiff(fenBefore) - getMaterialDiff(settled[settled.length - 1].fenAfter)) * sign;
     const c = new Chess(fenBefore);
     c.move({ from: move.from, to: move.to, promotion: move.promotion || 'q' });
-    const pieceTaken = settled.some(m => {
-      const victim = c.get(m.to), taken = victim && victim.color === move.color && victim.type !== 'p';
-      c.move({ from: m.from, to: m.to, promotion: (m.san.match(/=(\w)/) || [])[1]?.toLowerCase() || 'q' });
-      return taken;
-    });
-    return pieceTaken && lost >= 2;
+    const taken = c.get(settled[0].to);
+    if (!taken || taken.color !== move.color || taken.type === 'p') return false;
+    return (getMaterialDiff(fenBefore) - getMaterialDiff(settled[settled.length - 1].fenAfter)) * sign >= 2;
   }
 
   // Does the move leave a piece where taking it wins material, even if the opponent does better not to?
@@ -301,6 +298,7 @@
     let classification;
     if (isBookMove && loss <= LOSS.good) classification = 'book';
     else if (move.san.includes('#')) classification = 'best';
+    else if (new Chess(fenBefore).moves().length === 1) classification = 'forced';
     else if (loss <= LOSS.excellent && epOther !== null && epAfter >= .45 && epOther < COMPLETELY_WINNING
       && (givesUpPiece(fenBefore, move, afterLine) || offersPiece(move, fenAfter, newPlayer ? 2 : 3))) classification = 'brilliant';
     else if (loss <= LOSS.best) {
@@ -322,7 +320,7 @@
     // The opponent had just gone wrong, and the winning position it offered is gone
     const opponentErred = prev && ['mistake', 'miss', 'blunder'].includes(prev.classification);
     if (['mistake', 'blunder'].includes(classification) && opponentErred && epBest >= WINNING && epAfter < WINNING) classification = 'miss';
-    if (['good', 'inaccuracy'].includes(classification) && isTricky(i, before, after, afterLine)) classification = 'tricky';
+    if (['good', 'inaccuracy'].includes(classification) && epAfter > LOSING && isTricky(i, before, after, afterLine)) classification = 'tricky';
 
     return {
       ply: i + 1, evalBefore: bestEval, evalAfter, cpLoss: Math.max(0, cpLoss), wpLoss: loss * 100,
