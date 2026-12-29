@@ -45,7 +45,7 @@ Settings > Review speed appears on computers only. Several copies of Stockfish s
 
 ## How moves are graded
 `gradeMove` in `engine.js` follows Chess.com's published rules ([How are moves classified?](https://support.chess.com/en/articles/8572705-how-are-moves-classified-what-is-a-blunder-or-brilliant-etc)). A grade is the share of the expected result a move gives away: Excellent up to 2%, Good 5%, Inaccuracy 10%, Mistake 20%, then Blunder.
-- **Brilliant**: a best or nearly best move that gives up a piece, when you aren't in a bad position after it and weren't completely winning without it
+- **Brilliant**: a best or nearly best move that gives up a piece without winning it straight back, when you aren't in a bad position after it and weren't completely winning without it
 - **Great**: the only good move, or the only one that turns the game
 - **Tricky**: a Good move or Inaccuracy with a sacrifice, fork or mate threat that leaves few good answers
 - **Miss**: the opponent went wrong and the winning chance was not taken

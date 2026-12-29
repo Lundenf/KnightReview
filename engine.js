@@ -223,10 +223,16 @@
   }
 
   // Does the move leave a piece where taking it wins material, even if the opponent does better not to?
+  // It isn't given up if the mover wins it back elsewhere at once, such as by taking the queen in return.
   function offersPiece(move, fenAfter, atLeast) {
     const c = new Chess(fenAfter), won = move.captured ? PIECE_VALS[move.captured] : 0;
-    const targets = new Set(c.moves({ verbose: true }).filter(m => m.captured && m.captured !== 'p').map(m => m.to));
-    return [...targets].some(square => exchange(c, square) - won >= atLeast);
+    const best = chess => Math.max(0, ...[...new Set(chess.moves({ verbose: true }).filter(m => m.captured).map(m => m.to))].map(square => exchange(chess, square)));
+    return c.moves({ verbose: true }).some(m => {
+      if (!m.captured || m.captured === 'p' || exchange(c, m.to) - won < atLeast) return false;
+      const next = new Chess(fenAfter);
+      next.move({ from: m.from, to: m.to, promotion: 'q' });
+      return PIECE_VALS[m.captured] - best(next) - won >= 2;
+    });
   }
 
   const isRecapture = (move, prevMove) => !!(move.captured && prevMove && prevMove.captured && prevMove.to === move.to);
