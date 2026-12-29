@@ -1,7 +1,6 @@
 const DAY = 864e5, VAULT_DAYS = [0, 1, 3, 7, 16, 35];
 ['e4 e5 Nf3 Nc6 Bb5 a6 Ba4 Nf6 O-O Be7','e4 e5 Nf3 Nc6 Bc4 Bc5 c3 Nf6 d3 d6','e4 c5 Nf3 d6 d4 cxd4 Nxd4 Nf6 Nc3 a6','e4 c5 Nf3 Nc6 d4 cxd4 Nxd4 Nf6 Nc3 e5','e4 e6 d4 d5 Nc3 Nf6 Bg5 Be7','e4 c6 d4 d5 Nc3 dxe4 Nxe4 Bf5','d4 d5 c4 e6 Nc3 Nf6 Bg5 Be7','d4 d5 c4 c6 Nf3 Nf6 Nc3 dxc4','d4 Nf6 c4 g6 Nc3 Bg7 e4 d6 Nf3 O-O','d4 d5 Bf4 Nf6 e3 c5 c3 Nc6'].forEach(line => {
-  let key = '', name = 'Opening';
-  line.split(' ').forEach(san => { key = (key + ' ' + san).trim(); name = OPENING_BOOK[key] || (OPENING_BOOK[key] = name); });
+  addOpening(line);
 });
 function phaseCounts() {
   const out = { opening: 0, middlegame: 0, endgame: 0 };
@@ -15,9 +14,12 @@ function tacticCounts() {
   const out = {};
   myErrors().forEach(({ a, i }) => {
     const sign = state.moves[i].color === 'w' ? 1 : -1;
-    const best = (a.bestMove && a.bestMove.san) || '', reply = (a.afterLine && a.afterLine[0] && a.afterLine[0].san) || '';
+    const best = (a.bestMove && a.bestMove.san) || '';
+    // Material really won: what is taken, less what can be taken back. Even trades don't count.
+    const won = (fen, step) => { const p = step && step.san.includes('x') && new Chess(fen).get(step.to); return p ? PIECE_VALS[p.type] - exchange(new Chess(step.fenAfter), step.to) : 0; };
+    const lost = won(state.fens[i + 1], a.afterLine && a.afterLine[0]) - (PIECE_VALS[state.moves[i].captured] || 0);
     const kind = a.evalAfter * sign <= -90000 ? 'allowed mate' : a.evalBefore * sign >= 90000 ? 'missed mate'
-      : reply.includes('x') ? 'allowed a capture' : best.includes('x') ? 'missed a capture' : best.includes('+') ? 'missed a check' : 'positional';
+      : lost > 0 ? 'allowed a capture' : won(state.fens[i], a.bestLine && a.bestLine[0]) > 0 ? 'missed a capture' : best.includes('+') ? 'missed a check' : 'positional';
     out[kind] = (out[kind] || 0) + 1;
   });
   return out;
@@ -347,28 +349,41 @@ window.addEventListener('load', () => {
   watchForUpdates();
 });
 
-let openingCount = Object.keys(OPENING_BOOK).length;
 async function loadOpenings() {
-  for (const f of 'abcde') {
+  await Promise.all([...'abcde'].map(async f => {
     try {
       const r = await fetch(`https://cdn.jsdelivr.net/gh/lichess-org/chess-openings@master/${f}.tsv`);
-      if (!r.ok) continue;
+      if (!r.ok) return;
       (await r.text()).split('\n').slice(1).forEach(row => {
         const [, name, pgn] = row.split('\t');
         if (!pgn) return;
-        const moves = pgn.replace(/\d+\.\s*/g, '').trim().split(' ');
-        moves.forEach((_, i) => { const k = moves.slice(0, i + 1).join(' '); OPENING_BOOK[k] ||= clean(name); });
-        OPENING_BOOK[moves.join(' ')] = clean(name);
+        addOpening(pgn.replace(/\d+\.\s*/g, '').trim(), clean(name));
       });
     } catch (_) {}
+  }));
+}
+// Names given before the list arrived, or by older versions, are looked up again
+function renameOpenings() {
+  if (state.moves.length && !state.drillId) {
+    state.gameMeta.opening = openingOf(state.moves.map(m => m.san), state.fens[0]).name;
+    renderPlayerBars();
+    renderCoachPanel();
   }
-  openingCount = Object.keys(OPENING_BOOK).length;
+  const games = loadJsonLS(LS_GAMES_KEY, []);
+  let changed = false;
+  games.forEach(g => {
+    if (/^\s*\[FEN /m.test(g.pgn)) return;
+    const { name } = openingOf(pgnMoves(g.pgn).slice(0, 40));
+    if (name !== g.opening) { g.opening = name; changed = true; }
+  });
+  if (changed) { saveGames(games); renderSavedLibrary(); renderStats(); }
 }
 window.addEventListener('load', () => {
-  loadOpenings();
+  window.openingsReady = loadOpenings();
+  window.openingsReady.then(renameOpenings);
   document.getElementById('btnOpenSettings').addEventListener('click', show);
   function show() {
-    document.getElementById('xVersion').textContent = `Version ${APP_VERSION} · Engine: ${window.KR_ENGINE || 'not loaded yet'} · Openings: ${openingCount}`;
+    document.getElementById('xVersion').textContent = `Version ${APP_VERSION} · Engine: ${window.KR_ENGINE || 'not loaded yet'} · Openings: ${OPENING_NAMES.size}`;
   }
 });
 

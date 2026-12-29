@@ -45,14 +45,23 @@ Settings > Review speed appears on computers only. Several copies of Stockfish s
 
 ## How moves are graded
 `gradeMove` in `engine.js` follows Chess.com's published rules ([How are moves classified?](https://support.chess.com/en/articles/8572705-how-are-moves-classified-what-is-a-blunder-or-brilliant-etc)). A grade is the share of the expected result a move gives away: Excellent up to 2%, Good 5%, Inaccuracy 10%, Mistake 20%, then Blunder.
-- **Brilliant**: a best or nearly best move that gives up a piece without winning it straight back, when you aren't in a bad position after it and weren't completely winning without it
+- **Brilliant**: a best or nearly best move that gives up a piece without winning it straight back, when you aren't in a bad position after it and weren't completely winning without it. Giving it up must be a choice: not when every other move loses as much, nor when a trade is just being finished (`byChoice`)
 - **Great**: the only good move, or the only one that turns the game
 - **Tricky**: a Good move or Inaccuracy with a sacrifice, fork or mate threat that leaves few good answers, and doesn't leave you losing
 - **Forced**: the only legal move
 - **Miss**: the opponent went wrong and the winning chance was not taken
 - Walking into a forced mate is always at least a Mistake (our own rule)
+- Missing a checkmate in 3 or less is never better than Good, or Excellent if the move still forces a slower one (our own rule)
 
 Chess.com doesn't publish how much a rating changes the result, or what counts as "completely winning". Those numbers are our estimates.
+
+The engine gets the whole game, not only the position, so it sees repetitions. A game that ends on a position's third appearance counts as drawn. The accuracy percentage is Lichess's formula, not Chess.com's, so the two sites' numbers can differ by several points.
+
+**Est. Elo** is the player's rating, moved by 20 for each point the accuracy is above or below what is usual at that rating (`estimateElo` in `app.js`). The 20 is our estimate. Without a rating, or with fewer than 10 moves, it shows "--".
+
+**Openings** are named from the Lichess list by position, whatever the move order (`openingOf` in `app.js`).
+
+The standard depth is 16. On 196 test positions, 74% of the grades were the same as with full Stockfish at depth 20, against 66% at depth 12. A position gets 8 seconds at most (20 when several copies run), so the label shows the depths really reached, such as d14-16.
 
 ## Releasing a new version
 Change the version number in all of these together, or people keep the old version or lose themes offline:

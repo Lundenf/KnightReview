@@ -9,6 +9,17 @@
 //
 // Every method that depends on the time takes it as its last argument, in milliseconds.
 // =========================================================================
+// How often the last of these positions has come up. En passant only makes a position different if it can be played.
+function timesSeen(fens) {
+  const key = fen => {
+    const [board, turn, castling, ep] = fen.split(' ');
+    const real = ep !== '-' && new Chess(fen).moves({ verbose: true }).some(m => m.flags === 'e');
+    return [board, turn, castling, real ? ep : '-'].join(' ');
+  };
+  const last = fens[fens.length - 1], now = key(last), board = last.split(' ')[0];
+  return fens.filter(f => f.split(' ')[0] === board && key(f) === now).length;
+}
+
 class FriendGame {
   constructor({ white = 'White', black = 'Black', time = null, me = null, date = Date.now() } = {}) {
     Object.assign(this, { white, black, time, date });
@@ -88,15 +99,8 @@ class FriendGame {
   }
 
   // ---- Draw rules ----
-  // How often the position on the board has come up. En passant only makes a position different if it can be played.
   repeats() {
-    const key = fen => {
-      const [board, turn, castling, ep] = fen.split(' ');
-      const real = ep !== '-' && new Chess(fen).moves({ verbose: true }).some(m => m.flags === 'e');
-      return [board, turn, castling, real ? ep : '-'].join(' ');
-    };
-    const now = key(this.fen), board = this.fen.split(' ')[0];
-    return this.fens.filter(f => f.split(' ')[0] === board && key(f) === now).length;
+    return timesSeen(this.fens);
   }
   // False if nobody can be checkmated: bare kings, one knight or bishop, or only bishops on one color
   static canMate(fen) {

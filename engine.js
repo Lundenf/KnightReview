@@ -102,8 +102,9 @@
 
     // Positions are evaluated strictly one at a time (queued).
     // If the engine stalls or crashes, it is restarted and the position is tried once more.
-    evaluate(fen, depth, maxMs = SF_MAX_MS) {
-      const search = () => this.init().then(() => this.search(fen, depth, maxMs));
+    // position: the game that led here, so the engine knows which positions have come up before.
+    evaluate(fen, depth, maxMs = SF_MAX_MS, position = 'fen ' + fen) {
+      const search = () => this.init().then(() => this.search(fen, depth, maxMs, position));
       const p = this.chain.then(() => this.init()).then(() => search().catch(search));
       this.chain = p.catch(() => {});
       return p;
@@ -114,7 +115,7 @@
       this.chain = this.chain.then(() => this.worker && this.worker.postMessage('ucinewgame'));
     }
 
-    search(fen, depth, maxMs) {
+    search(fen, depth, maxMs, position) {
       return new Promise((resolve, reject) => {
         const w = this.worker;
         const sign = fen.split(' ')[1] === 'b' ? -1 : 1;
@@ -161,7 +162,7 @@
             });
           }
         };
-        w.postMessage('position fen ' + fen);
+        w.postMessage('position ' + position);
         w.postMessage('go depth ' + depth);
       });
     }
@@ -178,26 +179,17 @@
   const LOSING = .35, WINNING = .65, COMPLETELY_WINNING = .80;                           // expected points held
   const NEW_PLAYER = 1200; // below this rating, Great and Brilliant are given more generously
   const isMate = cp => Math.abs(cp) >= 90000;
+  // In how many moves this side gives checkmate, or 0 if it has no forced mate. Works for scores made by scoreToCp.
+  const matingIn = (cp, color) => isMate(cp) && (cp > 0) === (color === 'w') ? Math.max(1, Math.round((99000 - Math.abs(cp)) / 10)) : 0;
 
   // Expected points (0 lost, 1 won) for the side to grade. An advantage is worth less to a lower-rated player.
   // The curve is Lichess's, fitted to 2300+ games; the easing below that is our estimate. No rating: the plain curve.
+  // 1,592 analysed Lichess games agree that the same lead is worth less at lower ratings, and suggest at least this much less.
   function expectedPoints(cp, color, rating) {
     const own = color === 'w' ? cp : -cp;
     if (isMate(cp)) return own > 0 ? 1 : 0;
     const ease = rating ? .8 + .2 * Math.max(0, Math.min(1, (rating - 800) / 1500)) : 1;
     return 1 / (1 + Math.exp(-0.00368208 * ease * Math.max(-1500, Math.min(1500, own))));
-  }
-
-  // What the side to move wins at best by capturing on one square, with every recapture
-  function exchange(chess, square) {
-    const target = chess.get(square);
-    if (!target) return 0;
-    const takers = chess.moves({ verbose: true }).filter(m => m.to === square && m.captured);
-    if (!takers.length) return 0;
-    const m = takers.reduce((a, b) => PIECE_VALS[b.piece] < PIECE_VALS[a.piece] ? b : a);
-    const next = new Chess(chess.fen());
-    next.move({ from: m.from, to: m.to, promotion: 'q' });
-    return Math.max(0, PIECE_VALS[target.type] - exchange(next, square));
   }
 
   // The same position with the other side to move
@@ -233,12 +225,46 @@
     });
   }
 
+  // The most material the side to move can win by captures, up to the limit hi. It may stop at any point.
+  function captureGain(chess, lo, hi, plies, skip) {
+    let best = 0;
+    if (!plies || best >= hi) return best;
+    const takes = chess._genAllLegalRaw().filter(m => m.captured && m.to !== skip && (!m.promotion || m.promotion === 'q'))
+      .sort((a, b) => PIECE_VALS[b.captured] - PIECE_VALS[a.captured] || PIECE_VALS[a.piece] - PIECE_VALS[b.piece]);
+    for (const m of takes) {
+      chess._applyRaw(m);
+      const gain = PIECE_VALS[m.captured] - captureGain(chess, PIECE_VALS[m.captured] - hi, PIECE_VALS[m.captured] - Math.max(lo, best), plies - 1, skip);
+      chess._undoRaw();
+      if (gain > best) best = gain;
+      if (best >= hi) break;
+    }
+    return best;
+  }
+
+  // Did the mover choose to put material at risk? Not if every other move loses as much (a fork, an attacked piece),
+  // and not if the piece that can be taken has just taken one itself: that is a trade being finished.
+  function byChoice(fenBefore, move, ownPrev) {
+    const c = new Chess(fenBefore);
+    const traded = ownPrev && ownPrev.captured && ownPrev.to !== move.from && PIECE_VALS[ownPrev.captured] >= PIECE_VALS[ownPrev.piece] - 1 ? ownPrev.to : null;
+    const risk = (m, hi) => {
+      const won = m.captured ? PIECE_VALS[m.captured] : 0;
+      c._applyRaw(m);
+      const lost = captureGain(c, 0, hi + won, 8, traded) - won;
+      c._undoRaw();
+      return lost;
+    };
+    const legal = c._genAllLegalRaw();
+    const played = legal.find(m => m.from === move.from && m.to === move.to && (m.promotion || '') === (move.promotion || ''));
+    const own = played ? risk(played, 20) : 0;
+    return own >= 2 && legal.some(m => m !== played && risk(m, own - 1) <= own - 2);
+  }
+
   const isRecapture = (move, prevMove) => !!(move.captured && prevMove && prevMove.captured && prevMove.to === move.to);
 
   // Tactical threats a move makes: 'sacrifice', 'fork', 'mate'
-  function threatsOf(fenBefore, move, fenAfter, replies) {
+  function threatsOf(fenBefore, move, fenAfter, replies, ownPrev) {
     const kinds = new Set();
-    if (givesUpPiece(fenBefore, move, replies) || offersPiece(move, fenAfter, 3)) kinds.add('sacrifice');
+    if ((givesUpPiece(fenBefore, move, replies) || offersPiece(move, fenAfter, 3)) && byChoice(fenBefore, move, ownPrev)) kinds.add('sacrifice');
     const again = passTurn(fenAfter); // as if the mover could move twice
     const hits = again.moves({ square: move.to, verbose: true }).filter(m => m.captured && m.captured !== 'p');
     const good = hits.filter(m => {
@@ -265,11 +291,11 @@
     const opp = move.color === 'w' ? 'b' : 'w', rating = ratingOf(opp);
     const third = (after.multiPvLines || [])[2];
     if (!third || expectedPoints(after.cp, opp, rating) - expectedPoints(third.cp, opp, rating) < LOSS.inaccuracy) return false;
-    const kinds = threatsOf(fenBefore, move, fenAfter, replies);
+    const kinds = threatsOf(fenBefore, move, fenAfter, replies, state.moves[i - 2]);
     if (!kinds.size) return false;
     const line = uciListToLine(fenBefore, before.pv, 6);
     const best = line[0] && new Chess(fenBefore).moves({ verbose: true }).find(m => m.san === line[0].san);
-    const bestKinds = best ? threatsOf(fenBefore, best, line[0].fenAfter, line.slice(1)) : new Set();
+    const bestKinds = best ? threatsOf(fenBefore, best, line[0].fenAfter, line.slice(1), state.moves[i - 2]) : new Set();
     return [...kinds].some(k => !bestKinds.has(k));
   }
 
@@ -296,11 +322,12 @@
     const newPlayer = rating > 0 && rating < NEW_PLAYER;
 
     let classification;
-    if (isBookMove && loss <= LOSS.good) classification = 'book';
-    else if (move.san.includes('#')) classification = 'best';
+    if (move.san.includes('#')) classification = 'best';
+    else if (isBookMove && loss <= LOSS.good) classification = 'book';
     else if (new Chess(fenBefore).moves().length === 1) classification = 'forced';
     else if (loss <= LOSS.excellent && epOther !== null && epAfter >= .45 && epOther < COMPLETELY_WINNING
-      && (givesUpPiece(fenBefore, move, afterLine) || offersPiece(move, fenAfter, newPlayer ? 2 : 3))) classification = 'brilliant';
+      && (givesUpPiece(fenBefore, move, afterLine) || offersPiece(move, fenAfter, newPlayer ? 2 : 3))
+      && byChoice(fenBefore, move, state.moves[i - 2])) classification = 'brilliant';
     else if (loss <= LOSS.best) {
       // Critical moves: the only good one, or the only one that turns the game (losing to equal, equal to winning).
       // Taking a piece that is there to be taken is not a find.
@@ -314,23 +341,32 @@
     else if (loss <= LOSS.mistake) classification = 'mistake';
     else classification = 'blunder';
 
+    // A checkmate in 3 or less that was there: a slower one is Excellent at most, losing it is Good at most
+    const wasMate = matingIn(bestEval, move.color), nowMate = matingIn(evalAfter, move.color);
+    const missedMate = !isTopMove && !move.san.includes('#') && wasMate && (!nowMate || nowMate >= wasMate) ? (nowMate ? 'slower' : 'lost') : null;
+    if (missedMate && wasMate <= 3 && ['brilliant', 'great', 'best', 'excellent'].includes(classification)) classification = missedMate === 'slower' ? 'excellent' : 'good';
+
     // Walking into a forced mate is never less than a mistake
     const intoMate = !isTopMove && !isMate(bestEval) && isMate(evalAfter) && epAfter === 0;
     if (intoMate && classification !== 'blunder') classification = 'mistake';
     // The opponent had just gone wrong, and the winning position it offered is gone
     const opponentErred = prev && ['mistake', 'miss', 'blunder'].includes(prev.classification);
     if (['mistake', 'blunder'].includes(classification) && opponentErred && epBest >= WINNING && epAfter < WINNING) classification = 'miss';
-    if (['good', 'inaccuracy'].includes(classification) && epAfter > LOSING && isTricky(i, before, after, afterLine)) classification = 'tricky';
+    if (['good', 'inaccuracy'].includes(classification) && epAfter > LOSING && !missedMate && isTricky(i, before, after, afterLine)) classification = 'tricky';
 
     return {
       ply: i + 1, evalBefore: bestEval, evalAfter, cpLoss: Math.max(0, cpLoss), wpLoss: loss * 100,
-      bestMove: bestMoveObj, bestLine, afterLine, topLines, classification
+      bestMove: bestMoveObj, bestLine, afterLine, topLines, classification,
+      isTopMove: !!isTopMove, missedMate, mateIn: wasMate, intoMate,
+      recapture: isRecapture(move, state.moves[i - 1]),
+      wins: move.captured ? PIECE_VALS[move.captured] - exchange(new Chess(fenAfter), move.to) : 0 // material, after any recapture
     };
   }
 
   // The engine's results as stored with a saved game: per position, each line's score and moves
+  // depth is what the engine reached, such as 16 or '14-16'
   function packReview(posEvals, depth, book) {
-    return { depth, book, evals: posEvals.map(e => !e.bestMove ? [e.cp]
+    return { depth, book, ...(window.KR_ENGINE === 'Stockfish 10' && { engine: window.KR_ENGINE }), evals: posEvals.map(e => !e.bestMove ? [e.cp]
       : e.multiPvLines.flatMap(l => [l.cp, l.pv.slice(0, 6).join(' ')])) };
   }
   function unpackEval(fen, [cp, pv, ...rest]) {
@@ -341,7 +377,7 @@
   }
 
   // Show a game's stored review instead of running the engine again
-  window.showSavedReview = function showSavedReview({ depth, book, evals }) {
+  window.showSavedReview = function showSavedReview({ depth, book, evals, engine = 'Stockfish' }) {
     state.analysisToken++;
     state.isAnalyzing = false;
     document.getElementById('analysisBanner').classList.add('hidden');
@@ -349,7 +385,7 @@
     state.analysis = [];
     state.moves.forEach((_, i) => { state.analysis[i] = gradeMove(i, results[i], results[i + 1], i < book, state.analysis[i - 1]); });
     [state.whiteAccuracy, state.blackAccuracy] = gameAccuracy(state.analysis, state.moves);
-    document.getElementById('activeEngineBadge').textContent = `Stockfish d${depth}`;
+    document.getElementById('activeEngineBadge').textContent = `${engine} d${depth}`;
   };
 
   window.runFullAnalysis = async function runFullAnalysis() {
@@ -388,8 +424,11 @@
     if (engineBadge) engineBadge.textContent = 'Stockfish';
 
     const total = state.moves.length;
-    const sanPrefix = [];
-    let inBook = true, bookMoves = 0;
+    // The opening list may still be on its way. Give it a moment, or the first moves would not be recognised.
+    await Promise.race([window.openingsReady, new Promise(r => setTimeout(r, 4000))]);
+    if (token !== state.analysisToken) return;
+    const bookMoves = openingOf(state.moves.map(m => m.san), state.fens[0]).plies;
+    const starts = 'fen ' + state.fens[0] + ' moves ', uci = state.moves.map(m => m.from + m.to + (m.promotion || ''));
     const posEvals = new Array(total + 1).fill(null);
 
     const stopped = () => token !== state.analysisToken || !state.isAnalyzing;
@@ -399,11 +438,13 @@
       const c = new Chess(fen);
       if (c.in_checkmate()) return { cp: c.turn() === 'w' ? -99999 : 99999, bestMove: null, secondCp: null };
       if (c.in_draw() || c.in_stalemate()) return { cp: 0, bestMove: null, secondCp: null };
-      if (engine === sfEngine || engine.closed) return sfEngine.evaluate(fen, depth, maxMs);
-      return engine.evaluate(fen, depth, maxMs).catch(err => {
+      if (idx === total && !/^(1-0|0-1)$/.test(state.gameMeta.result) && timesSeen(state.fens) >= 3) return { cp: 0, bestMove: null, secondCp: null };
+      const position = idx ? starts + uci.slice(0, idx).join(' ') : undefined;
+      if (engine === sfEngine || engine.closed) return sfEngine.evaluate(fen, depth, maxMs, position);
+      return engine.evaluate(fen, depth, maxMs, position).catch(err => {
         if (stopped()) throw err;
         engine.close(); // a copy that can't run here leaves its positions to the main engine
-        return sfEngine.evaluate(fen, depth, maxMs);
+        return sfEngine.evaluate(fen, depth, maxMs, position);
       });
     };
 
@@ -424,10 +465,6 @@
     for (let i = 0; i < total; i++) {
       if (token !== state.analysisToken) return;
 
-      sanPrefix.push(state.moves[i].san);
-      const isBookMove = inBook && !!OPENING_BOOK[sanPrefix.join(' ')];
-      if (isBookMove) bookMoves++;
-      else inBook = false;
 
       let before, after;
       try {
@@ -439,7 +476,7 @@
       // Another game may have been opened while the engine was thinking
       if (token !== state.analysisToken) return;
 
-      state.analysis[i] = gradeMove(i, before, after, isBookMove, state.analysis[i - 1]);
+      state.analysis[i] = gradeMove(i, before, after, i < bookMoves, state.analysis[i - 1]);
 
       const pct = Math.round(((i + 1) / total) * 100);
       bar.style.width = pct + '%';
@@ -458,8 +495,11 @@
     state.blackAccuracy = b;
     state.isAnalyzing = false;
 
-    const finalLabel = `Stockfish d${depth}`;
-    try { saveCurrentGameToLibrary(packReview(posEvals, depth, bookMoves)); saveMistakesToVault(); } catch (_) {}
+    // Hard positions run out of time before the chosen depth, so show what was really reached
+    const depths = posEvals.map(e => e.depth).filter(Boolean), low = Math.min(...depths), high = Math.max(...depths);
+    const reached = !depths.length ? depth : low === high ? low : `${low}-${high}`;
+    const finalLabel = `${window.KR_ENGINE === 'Stockfish 10' ? window.KR_ENGINE : 'Stockfish'} d${reached}`;
+    try { saveCurrentGameToLibrary(packReview(posEvals, reached, bookMoves)); saveMistakesToVault(); } catch (_) {}
     if (engineBadge) engineBadge.textContent = finalLabel;
     statusEl.textContent = `Review Complete (${finalLabel})!`;
     setTimeout(() => state.isAnalyzing || banner.classList.add('hidden'), 1400);
@@ -487,10 +527,22 @@
   };
 })();
   
+// What the side to move wins at best by capturing on one square, with every recapture
+function exchange(chess, square) {
+  const target = chess.get(square);
+  if (!target) return 0;
+  const takers = chess.moves({ verbose: true }).filter(m => m.to === square && m.captured);
+  if (!takers.length) return 0;
+  const m = takers.reduce((a, b) => PIECE_VALS[b.piece] < PIECE_VALS[a.piece] ? b : a);
+  const next = new Chess(chess.fen());
+  next.move({ from: m.from, to: m.to, promotion: 'q' });
+  return Math.max(0, PIECE_VALS[target.type] - exchange(next, square));
+}
+
 // Lichess's method: mean of a volatility-weighted average and a harmonic mean
 function gameAccuracy(analysis, moves) {
   const win = cp => 50 + 50 * (2 / (1 + Math.exp(-0.00368208 * Math.max(-1000, Math.min(1000, cp)))) - 1);
-  if (!analysis.length) return [0, 0];
+  if (!analysis.length) return [null, null];
   const wp = [win(analysis[0].evalBefore), ...analysis.map(a => win(a.evalAfter))];
   const size = Math.max(2, Math.min(8, Math.floor(moves.length / 10)));
   const weights = moves.map((_, i) => {
@@ -507,6 +559,6 @@ function gameAccuracy(analysis, moves) {
       const acc = loss === 0 ? 100 : Math.max(0, Math.min(100, 103.1668 * Math.exp(-0.04354 * loss) - 2.1669));
       sum += acc * weights[i]; total += weights[i]; inverse += 1 / Math.max(acc, 1); n++;
     });
-    return n ? Math.round((sum / total + n / inverse) * 5) / 10 : 0;
+    return n ? Math.round((sum / total + n / inverse) * 5) / 10 : null; // no moves, no accuracy
   });
 }

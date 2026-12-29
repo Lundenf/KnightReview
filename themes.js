@@ -131,8 +131,8 @@ const SCENES = {
       brilliant: move => `${move} is brilliant! Saved to your permanent files.`,
       great: move => `${move} was the only good option in the menu. You found it!`,
       mistake: () => 'This move performed an illegal operation. Try finding a stronger one!',
-      miss: (move, best) => `You have an unread message. ${best ? `It says ${best} would have won a strong advantage.` : 'It says there was a much stronger move.'}`,
-      blunder: (move, best) => `This position has stopped responding. ${best ? `${best} kept it running.` : ''}`
+      miss: (move, best) => `You have an unread message. ${best ? `It says ${best} would have kept a winning position.` : 'It says there was a much stronger move.'}`,
+      blunder: (move, best) => `This position has stopped responding. ${best ? `${best} was much better.` : ''}`
     },
     sounds: {
       move: [['square', 1100, 900, 0, .018, .05], ['triangle', 300, 180, 0, .04, .16]],
@@ -152,8 +152,8 @@ const SCENES = {
     words: {
       brilliant: move => `${move} is brilliant! That one goes on top of the tree.`,
       mistake: () => 'That one goes on the naughty list. Try finding a stronger move!',
-      miss: (move, best) => `You left a present unopened. ${best ? `${best} would have won a strong advantage.` : 'There was a much stronger move.'}`,
-      blunder: (move, best) => `A lump of coal for that one. ${best ? `${best} kept things together.` : ''}`
+      miss: (move, best) => `You left a present unopened. ${best ? `${best} would have kept a winning position.` : 'There was a much stronger move.'}`,
+      blunder: (move, best) => `A lump of coal for that one. ${best ? `${best} was much better.` : ''}`
     }
   },
   kingdom: {
