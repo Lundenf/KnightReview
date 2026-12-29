@@ -1,10 +1,11 @@
-const APP_VERSION = '4.33';
+const APP_VERSION = '4.34';
     // =========================================================================
     // 2. CLASSIFICATION METADATA & MINI OPENING BOOK
     // =========================================================================
     const CLASS_META = {
       brilliant:  { label: 'Brilliant',  symbol: '!!', color: '#26c2a3' },
       great:      { label: 'Great',      symbol: '!',  color: '#5c8bb0' },
+      tricky:     { label: 'Tricky',     symbol: '!?', color: '#8a6cf0' },
       best:       { label: 'Best',       symbol: '★',  color: '#81b64c' },
       excellent:  { label: 'Excellent',  symbol: '▲', color: '#96bc4b' },
       good:       { label: 'Good',       symbol: '✓',  color: '#96af8b' },
@@ -336,7 +337,10 @@ const APP_VERSION = '4.33';
         return `${san} is brilliant! A bold tactical shot that keeps maximum pressure on the opponent.`;
       }
       if (cls === 'great') {
-        return `Great find! ${san} was the only critical move to keep the upper hand.`;
+        return `Great find! ${san} was the one move that mattered here.`;
+      }
+      if (cls === 'tricky') {
+        return `Tricky! ${isWhite ? 'Black' : 'White'} has few good answers${bestSan ? `, though ${bestSan} was stronger` : ''}.`;
       }
       if (cls === 'best') {
         if (move.captured) return `${san} is the best move, winning key material cleanly.`;
@@ -905,7 +909,7 @@ const APP_VERSION = '4.33';
         if (!isWeak && info.classification === 'brilliant') {
           motifs.push({ label: 'Sacrifice', kind: 'win' });
         } else if (!isWeak && info.classification === 'great') {
-          motifs.push({ label: 'Only winning move', kind: 'win' });
+          motifs.push({ label: 'Only good move', kind: 'win' });
         }
       } catch (_) {}
       return motifs.slice(0, 3);
@@ -956,7 +960,7 @@ const APP_VERSION = '4.33';
         else if (i === 0) body += `${moveNo(i)}... `;
         body += mv.san;
         const a = state.analysis[i];
-        if (a) body += ({ brilliant: '!!', great: '!', inaccuracy: '?!', mistake: '?', miss: '?', blunder: '??' }[a.classification] || '') + ` { ${formatEval(a.evalAfter)} }`;
+        if (a) body += ({ brilliant: '!!', great: '!', tricky: '!?', inaccuracy: '?!', mistake: '?', miss: '?', blunder: '??' }[a.classification] || '') + ` { ${formatEval(a.evalAfter)} }`;
         if (state.explore.active && state.explore.basePly === i && state.explore.history.length > 0) {
           const varStr = state.explore.history.map((s, k) => {
             const pfx = s.color === 'w' ? `${s.moveNum}. ` : (k === 0 ? `${s.moveNum}... ` : '');
@@ -1576,7 +1580,7 @@ const APP_VERSION = '4.33';
         if (!info) return;
         const c = info.classification;
         if (filter === 'all') {
-          if (['brilliant', 'great', 'miss', 'blunder', 'mistake'].includes(c)) {
+          if (['brilliant', 'great', 'tricky', 'miss', 'blunder', 'mistake'].includes(c)) {
             moments.push({ idx: i, move: state.moves[i], info });
           }
         } else if (filter === 'mistake') {
@@ -1607,7 +1611,7 @@ const APP_VERSION = '4.33';
       const box = document.getElementById('classificationBreakdown');
       box.innerHTML = '';
 
-      const order = ['brilliant', 'great', 'best', 'excellent', 'good', 'book', 'inaccuracy', 'mistake', 'miss', 'blunder'];
+      const order = ['brilliant', 'great', 'tricky', 'best', 'excellent', 'good', 'book', 'inaccuracy', 'mistake', 'miss', 'blunder'];
       const wCounts = {}, bCounts = {};
       order.forEach(k => { wCounts[k] = 0; bCounts[k] = 0; });
 
