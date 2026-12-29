@@ -205,6 +205,8 @@
 [data-scene=desktop95] .item .remove { position: relative; color: #000; font-size: 1em; }
 [data-scene=desktop95] .list .empty { padding: 10px; }
 [data-scene=desktop95] #btnClearVault { align-self: flex-start; }
+[data-scene=desktop95] .tick { width: 14px; height: 14px; margin-right: 3px; vertical-align: -2px; --tick: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='3 3 7 7' shape-rendering='crispEdges'%3E%3Cpath d='M9 3h1v3H9v1H8v1H7v1H6v1H5V9H4V8H3V5h1v1h1v1h1V6h1V5h1V4h1z'/%3E%3C/svg%3E"); }
+[data-scene=desktop95] .item > button:first-child:active .tick { background: #fff; }
 /* The win rate's button stands below the title bar it belongs to */
 [data-scene=desktop95] #winRate { position: relative; }
 [data-scene=desktop95] #winRate > h2 { overflow: visible; }

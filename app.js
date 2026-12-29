@@ -1,4 +1,4 @@
-const APP_VERSION = '4.34';
+const APP_VERSION = '4.35';
     // =========================================================================
     // 2. CLASSIFICATION METADATA & MINI OPENING BOOK
     // =========================================================================
@@ -1008,6 +1008,20 @@ const APP_VERSION = '4.34';
 
     const gameSig = () => `${state.gameMeta.white}|${state.gameMeta.black}|${state.moves.map(m => m.san).join('')}`;
 
+    // gameSig for a game that isn't open, read from its text. Checks are left out, because some sites don't write them.
+    const plainSig = sig => sig.replace(/[+#]/g, '');
+    function pgnSig(pgn, white, black) {
+      let moves = pgn.replace(/^\s*\[\w+\s+".*$/gm, '').replace(/\{[^}]*\}|;.*$/gm, ' ');
+      for (let before; before !== moves;) { before = moves; moves = moves.replace(/\([^()]*\)/g, ' '); } // variations, inner ones first
+      moves = moves.replace(/\$\d+|\d+\.+|1-0|0-1|1\/2-1\/2|[*!?\s]/g, '');
+      return plainSig(`${clean(white)}|${clean(black)}|${moves}`);
+    }
+    // Puts a tick on the listed games that have been reviewed. Rows carry their game's signature in data-sig.
+    function markReviewedGames() {
+      const done = new Set(loadJsonLS(LS_GAMES_KEY, []).filter(g => g.whiteAcc !== null).map(g => plainSig(g.sig)));
+      document.querySelectorAll('#tab-games .item[data-sig]').forEach(row => row.classList.toggle('is-reviewed', done.has(row.dataset.sig)));
+    }
+
     // review: the engine's results (see packReview in engine.js), or nothing if the game isn't reviewed yet
     function saveCurrentGameToLibrary(review) {
       if (!state.moves.length || !state.pgn || state.gameMeta.partial) return;
@@ -1077,6 +1091,7 @@ const APP_VERSION = '4.34';
     }
 
     function renderSavedLibrary() {
+      markReviewedGames();
       const list = document.getElementById('savedGamesList');
       const count = document.getElementById('savedGamesCount');
       if (!list) return;
@@ -1094,7 +1109,7 @@ const APP_VERSION = '4.34';
         row.innerHTML = `
           <button type="button">
             <span>${g.white} vs ${g.black}</span><span class="end">${g.result === '*' ? '' : g.result}</span>
-            <span class="dim">${g.opening || ''}</span><span class="end dim">${accTxt}</span>
+            <span class="dim">${g.whiteAcc !== null ? '<i class="tick" role="img" aria-label="Reviewed"></i> ' : ''}${g.opening || ''}</span><span class="end dim">${accTxt}</span>
           </button>
           <button type="button" class="remove" aria-label="Remove ${g.white} vs ${g.black}">&times;</button>
         `;
@@ -2272,9 +2287,10 @@ const APP_VERSION = '4.34';
 
         const row = document.createElement('div');
         row.className = 'item';
+        row.dataset.sig = pgnSig(g.pgn || '', g.white.username, g.black.username);
         row.innerHTML = `<button type="button">
           <span>${opp.username} <span class="dim">${opp.rating}</span></span><span class="end q" data-cls="${resCls}">${resLabel}</span>
-          <span class="dim">${isWhite ? 'White' : 'Black'}, ${g.time_class || 'game'}</span><span class="end dim">${dateStr}</span>
+          <span class="dim">${isWhite ? 'White' : 'Black'}, ${g.time_class || 'game'}<span class="reviewed"><i class="tick"></i> Reviewed</span></span><span class="end dim">${dateStr}</span>
         </button>`;
         const btn = row.firstElementChild;
         btn.addEventListener('click', () => {
@@ -2290,6 +2306,7 @@ const APP_VERSION = '4.34';
         });
         list.appendChild(row);
       });
+      markReviewedGames();
     }
 
 

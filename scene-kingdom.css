@@ -94,6 +94,9 @@
 [data-scene=kingdom] #fetchedGamesList .q[data-cls=blunder]::before { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 11 11' shape-rendering='crispEdges'%3E%3Cpath d='M9 0h2v2h-1v1H9v1H8V3H7V2h1V1h1zM5 4h1v1h1v1H6v1H5v1H4V7H3V6h1V5h1z' fill='%23c9d0ea'/%3E%3Cpath d='M1 5h1v1h1v1h1v1h1v1h1v1H5V9H3v1H2v1H0V9h1V8h1V6H1z' fill='%23a8683c'/%3E%3C/svg%3E"); }
 [data-scene=kingdom] #fetchedGamesList .q[data-cls=book]::before { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 11 11' shape-rendering='crispEdges'%3E%3Cpath d='M1 0h9v6H9v2H8v1H7v1H6v1H5v-1H4V9H3V8H2V6H1z' fill='%237b7fae'/%3E%3Cpath d='M5 1h1v8H5zM2 4h7v1H2z' fill='%23f4b942'/%3E%3C/svg%3E"); }
 
+/* A pixel tick for reviewed games */
+[data-scene=kingdom] .tick { width: 14px; height: 14px; vertical-align: -1px; --tick: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='3 3 7 7' shape-rendering='crispEdges'%3E%3Cpath d='M9 3h1v3H9v1H8v1H7v1H6v1H5V9H4V8H3V5h1v1h1v1h1V6h1V5h1V4h1z'/%3E%3C/svg%3E"); }
+
 /* Where the castle and moon stand. When a tab covers the board they sit lower, below the cards. */
 [data-scene=kingdom] body { --castle: 1.3334px; --moon: 1.6667px; --moon-x: 50px; --moon-y: calc(var(--castle-y) - 33px); --castle-x: calc(100vw - 76px); --castle-y: calc(var(--top) + var(--coach-h) - 18px); }
 

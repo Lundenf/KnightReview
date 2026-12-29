@@ -111,16 +111,18 @@ function listGames(games, lookup = false) {
   box.innerHTML = '';
   box.dataset.lookup = lookup ? '1' : '';
   games.forEach(pgn => {
-    const tag = k => (pgn.match(new RegExp(`\\[${k} "([^"]*)"`)) || [])[1] || '?';
+    const tag = (k, none = '?') => (pgn.match(new RegExp(`\\[${k} "([^"]*)"`)) || [])[1] || none;
     const row = document.createElement('div');
     row.className = 'item';
-    row.innerHTML = '<button type="button"><span></span><span class="end"></span></button>';
+    row.innerHTML = '<button type="button"><span></span><span class="end"></span><span class="reviewed"><i class="tick"></i> Reviewed</span></button>';
+    row.dataset.sig = pgnSig(pgn, tag('White', 'White'), tag('Black', 'Black'));
     const b = row.firstElementChild;
     b.children[0].textContent = `${tag('White')} vs ${tag('Black')}`;
     b.children[1].textContent = tag('Result');
     b.onclick = () => loadGameFromPgn(pgn, { lookup });
     box.appendChild(row);
   });
+  markReviewedGames();
   box.scrollIntoView({ behavior: 'smooth', block: 'center' });
 }
 function renderStats() {
