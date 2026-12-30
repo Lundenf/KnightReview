@@ -1,4 +1,4 @@
-const APP_VERSION = '4.40';
+const APP_VERSION = '4.41';
     // =========================================================================
     // 2. CLASSIFICATION METADATA & MINI OPENING BOOK
     // =========================================================================
@@ -119,16 +119,19 @@ const APP_VERSION = '4.40';
       return 50 + 50 * (2 / (1 + Math.exp(-0.00368208 * clamped)) - 1);
     }
 
+    // How many moves away a forced checkmate is. For scores of 90000 and up, made by scoreToCp in engine.js.
+    const mateMoves = cp => Math.max(1, Math.round((99000 - Math.abs(cp)) / 10));
+
     function formatEval(cp) {
-      if (cp >= 90000) return '+M';
-      if (cp <= -90000) return '-M';
+      if (Math.abs(cp) === 99999) return cp > 0 ? '1-0' : '0-1'; // checkmate is on the board
+      if (Math.abs(cp) >= 90000) return `${cp > 0 ? '+' : '-'}M${mateMoves(cp)}`;
       const val = (cp / 100);
       return (val > 0 ? '+' : '') + val.toFixed(1);
     }
 
     // A score that a theme can show on a light or dark plate, for the side that is ahead
     function scoreTag(score) {
-      return `<span class="score" data-lead="${/^-/.test(score) ? 'b' : /^\+|^0\.0$/.test(score) ? 'w' : ''}">${score}</span>`;
+      return `<span class="score" data-lead="${/^-|^0-1$/.test(score) ? 'b' : /^\+|^0\.0$|^1-0$/.test(score) ? 'w' : ''}">${score}</span>`;
     }
 
     // How strong this one game looked: the player's rating, raised or lowered by how far the accuracy was from what is
@@ -728,7 +731,7 @@ const APP_VERSION = '4.40';
       fillTop.style.background = state.flipped ? white : black;
       fillBot.style.background = state.flipped ? black : white;
 
-      const scoreText = formatEval(cp);
+      const scoreText = formatEval(cp).replace(/^[+-]M/, 'M'); // the bar is narrow, and its color shows who mates
       const topEl = document.getElementById('evalScoreTop');
       const botEl = document.getElementById('evalScoreBottom');
 
@@ -880,9 +883,8 @@ const APP_VERSION = '4.40';
           motifs.push({ label: 'Missed mate', kind: 'danger' });
         }
         if (Math.abs(evAfter) >= 90000) {
-          const matePlies = Math.max(1, Math.round((99000 - Math.abs(evAfter)) / 10));
           const winnerIsMover = (mv.color === 'w' && evAfter > 0) || (mv.color === 'b' && evAfter < 0);
-          if (winnerIsMover) motifs.push({ label: mv.san.includes('#') ? 'Checkmate!' : `Mate in ${matePlies}`, kind: 'win' });
+          if (winnerIsMover) motifs.push({ label: mv.san.includes('#') ? 'Checkmate!' : `Mate in ${mateMoves(evAfter)}`, kind: 'win' });
           else if (before > -90000) motifs.push({ label: 'Allows mate', kind: 'danger' }); // not if it was coming anyway
         }
 
