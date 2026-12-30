@@ -3,7 +3,7 @@
 // stored always works offline. The page then loads it (see watchForUpdates in extras.js).
 //
 // For a new version, change VERSION here, APP_VERSION in app.js, and every ?v= in index.html and theme-maker.html.
-const VERSION = '4.39';
+const VERSION = '4.40';
 const CACHE_NAME = 'knightreview-' + VERSION;
 const OUTSIDE = 'knightreview-outside'; // fonts, the graph library and opening names, kept across versions
 const APP_SHELL = [
@@ -111,8 +111,11 @@ self.addEventListener('fetch', (event) => {
     return;
   }
 
-  // Chess.com and Lichess: the newest games, or the last answer when offline
-  if (url.hostname.endsWith('chess.com') || url.hostname === 'lichess.org') {
+  // Chess.com: app.js keeps its own copies, and says so when it can't get anything newer
+  if (url.hostname.endsWith('chess.com')) return;
+
+  // Lichess: the newest games, or the last answer when offline
+  if (url.hostname === 'lichess.org') {
     event.respondWith((async () => {
       const cache = await caches.open(CACHE_NAME);
       try {

@@ -20,7 +20,7 @@ Everything needed to host KnightReview on HTTPS and install it on your iPhone, i
 - `friend-online.js` — Play a friend on two devices: inviting, joining, and keeping both boards the same
 - `friend-link.js` — The direct connection between two devices (uses `trystero-0.27.0.js`; `qrcode.js` draws the QR code)
 - `friend-over.js` — The screen at the end of a game with a friend: victory, defeat, or a draw
-- `sw.js` — Service worker (keeps a complete copy of one version for offline use, and swaps it only when every file of the next one has arrived; network-first for Chess.com and Lichess)
+- `sw.js` — Service worker (keeps a complete copy of one version for offline use, and swaps it only when every file of the next one has arrived; network-first for Lichess)
 - `icon-192.png`, `icon-512.png`, `apple-touch-icon.png`, `icon.svg` — App icons
 
 ## Quick Deploy (30 seconds, free HTTPS)
@@ -42,6 +42,12 @@ Section 7 of `styles.css` holds all three:
 
 ## Review speed on computers
 Settings > Review speed appears on computers only. Several copies of Stockfish share the positions of a review: Normal runs one, Fast half as many as the processor has cores (up to 8), Max all but one (up to 15). The extra copies close when the review ends. Phones and tablets always run one copy (`engineCopies` in `app.js`).
+
+## Chess.com games
+Chess.com hands out copies of its game lists that can be many minutes old, so a game that has just ended can be missing. The app can't make Chess.com faster. Instead (`fetchChessComGames` in `app.js`):
+- The user's last list is kept on the device and shown right away. Finished months are kept too
+- Coming back to the app or the Games tab looks for new games, and keeps looking for about half an hour while the list is on screen
+- A request that gets no answer in 30 seconds is given up
 
 ## How moves are graded
 `gradeMove` in `engine.js` follows Chess.com's published rules ([How are moves classified?](https://support.chess.com/en/articles/8572705-how-are-moves-classified-what-is-a-blunder-or-brilliant-etc)). A grade is the share of the expected result a move gives away: Excellent up to 2%, Good 5%, Inaccuracy 10%, Mistake 20%, then Blunder.

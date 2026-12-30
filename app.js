@@ -1,4 +1,4 @@
-const APP_VERSION = '4.39';
+const APP_VERSION = '4.40';
     // =========================================================================
     // 2. CLASSIFICATION METADATA & MINI OPENING BOOK
     // =========================================================================
@@ -298,7 +298,7 @@ const APP_VERSION = '4.39';
       if (tab === 'stats' || tab === 'practice') renderStats();
       if (tab === 'practice') renderMistakeVault();
       if (tab === 'stats') renderWinRate();
-      if (tab === 'games') renderFriendCard();
+      if (tab === 'games') { renderFriendCard(); refreshChessGames(); }
       renderCharts();
       scrollMoveIntoView();
       if (state.friend) pauseIfBoardHidden();
@@ -2236,65 +2236,165 @@ const APP_VERSION = '4.39';
     // =========================================================================
     // 10. CHESS.COM PUBLIC API IMPORT
     // =========================================================================
-    async function fetchChessComGames(username) {
+    // Games already fetched are kept on the device: the user's last list, shown right away the next time, and finished
+    // months, which no longer change. Not in localStorage, where saved reviews need the room.
+    const CHESS_STORE = 'chesscom-games', CHESS_SHOWN = 30;
+    // Seconds between checks for a game that isn't there yet. Chess.com hands out copies that can be many minutes old.
+    const CHESS_CHECKS = [60, 60, 60, 120, 120, 180, 300, 300, 300, 300];
+    const chessCom = { run: 0, busy: false, manual: false, user: '', at: 0, timer: null, abort: null };
+
+    async function chessKept(key, value) {
+      try {
+        const store = await caches.open(CHESS_STORE), at = 'kept?' + encodeURIComponent(key);
+        if (value === undefined) return await (await store.match(at))?.json();
+        await store.delete(at); // so that keys() lists the newest last
+        await store.put(at, new Response(JSON.stringify(value)));
+        const months = (await store.keys()).filter(r => r.url.includes('kept?http'));
+        await Promise.all(months.slice(0, -4).map(r => store.delete(r)));
+      } catch (_) {}
+    }
+
+    async function chessJson(url) {
+      const abort = chessCom.abort = new AbortController();
+      const timer = setTimeout(() => abort.abort(), 30000);
+      try {
+        const res = await fetch(url, { cache: 'no-cache', signal: abort.signal }); // ask, even if the browser has a copy
+        if (!res.ok) throw Object.assign(new Error(`Chess.com returned error ${res.status}. Try again in a minute.`), { status: res.status });
+        return await res.json();
+      } catch (e) {
+        if (e.status) throw e;
+        throw new Error(abort.signal.aborted ? 'Chess.com is taking too long to answer.' : 'Could not reach Chess.com.');
+      } finally {
+        clearTimeout(timer);
+      }
+    }
+
+    async function chessMonth(url) {
+      const [year, month] = url.split('/').slice(-2).map(Number);
+      const finished = Date.now() > Date.UTC(year, month, 3); // the 3rd of the month after, so late games are in
+      const kept = finished && await chessKept(url);
+      if (kept) return kept;
+      const games = (await chessJson(url)).games || [];
+      if (finished) await chessKept(url, games);
+      return games;
+    }
+
+    async function chessGames(user) {
+      const player = `https://api.chess.com/pub/player/${encodeURIComponent(user)}/games/`;
+      let months;
+      try {
+        months = (await chessJson(player + 'archives')).archives || [];
+      } catch (e) {
+        throw e.status === 404 ? new Error(`Player "${user}" not found on Chess.com.`) : e;
+      }
+      if (!months.length) throw new Error(`No public games found for "${user}".`);
+      let all = [];
+      // The list of months can be old too, and miss a month that has just begun
+      const now = new Date().toISOString().slice(0, 7).replace('-', '/');
+      if (!months[months.length - 1].endsWith(now)) all = await chessMonth(player + now).catch(() => []);
+      // The latest 1-2 months, so there are plenty of games
+      for (const url of months.slice(-2).reverse()) {
+        if (all.length >= 25) break;
+        all = all.concat(await chessMonth(url));
+      }
+      return all
+        .filter(g => g.pgn && (g.rules || 'chess') === 'chess') // no Chess960, Crazyhouse and the like
+        .sort((a, b) => (b.end_time || 0) - (a.end_time || 0));
+    }
+
+    function showChessGames(user, games) {
+      state.fetchedGames = games.slice(0, CHESS_SHOWN).map(g => ({ ...g, _user: user }));
+      document.getElementById('fetchedGamesWrap').classList.remove('hidden');
+      renderFetchedGamesList();
+    }
+
+    // The list from last time. It is only kept for the user's own account.
+    async function showKeptChessGames(user) {
+      const kept = await chessKept('last');
+      if (!kept || kept.user !== user || state.fetchedGames[0]?._user === user) return;
+      showChessGames(user, kept.games);
+    }
+
+    // check: 0 when the user asks or comes back to the app, then 1, 2... for the checks that follow by themselves
+    async function fetchChessComGames(username, { quiet = false, check = 0 } = {}) {
       const user = username.trim().toLowerCase();
       if (!user) return;
 
       const status = document.getElementById('fetchStatusMsg');
-      const wrap = document.getElementById('fetchedGamesWrap');
-      const list = document.getElementById('fetchedGamesList');
       const btn = document.getElementById('btnFetchGames');
-
-      status.className = 'status';
-      status.textContent = `Looking up "${user}" on Chess.com...`;
-      btn.disabled = true;
+      const run = ++chessCom.run;
+      chessCom.abort?.abort();
+      clearTimeout(chessCom.timer);
+      Object.assign(chessCom, { busy: true, manual: !quiet, user, at: Date.now() });
+      // Screen readers read out every change, so the checks that follow stay silent unless there is news
+      const say = (cls, text) => { status.className = 'status' + cls; status.textContent = text; };
+      const checkAgain = () => {
+        chessCom.timer = setTimeout(() => {
+          if (chessListVisible()) fetchChessComGames(user, { quiet: true, check: check + 1 });
+        }, CHESS_CHECKS[check] * 1000);
+      };
+      btn.disabled = !quiet;
 
       try {
-        const archRes = await fetch(`https://api.chess.com/pub/player/${encodeURIComponent(user)}/games/archives`);
-        if (!archRes.ok) {
-          throw new Error(archRes.status === 404 ? `Player "${user}" not found on Chess.com.` : `Chess.com returned error ${archRes.status}.`);
-        }
-        const archData = await archRes.json();
-        const archives = archData.archives || [];
-        if (archives.length === 0) {
-          throw new Error(`No public games found for "${user}".`);
-        }
+        if (!check) say('', quiet ? 'Checking for new games...' : `Looking up "${user}" on Chess.com...`);
+        if (!quiet) await showKeptChessGames(user);
+        if (run !== chessCom.run) return;
+        const shown = state.fetchedGames.filter(g => g._user === user);
+        let games = await chessGames(user);
+        if (run !== chessCom.run) return;
+        // An older copy than last time must not take games away
+        const newest = games[0]?.end_time || 0;
+        games = shown.filter(g => g.end_time > newest).concat(games);
+        if (!games.length) throw new Error(`No standard chess games found for "${user}" lately.`);
 
-        // Pull latest 1-2 monthly archives so user gets plenty of games
-        let allGames = [];
-        for (let i = archives.length - 1; i >= Math.max(0, archives.length - 2); i--) {
-          const gRes = await fetch(archives[i]);
-          if (gRes.ok) {
-            const gData = await gRes.json();
-            if (Array.isArray(gData.games)) {
-              allGames = allGames.concat(gData.games);
-            }
-          }
-          if (allGames.length >= 25) break;
+        const fresh = games.filter(g => g.end_time > (shown[0]?.end_time || 0)).length;
+        if (fresh || !shown.length) showChessGames(user, games);
+        const more = shown.length > 0 && check < CHESS_CHECKS.length;
+        const loaded = `Loaded ${state.fetchedGames.length} recent games for ${user}.`;
+        const said = !shown.length ? loaded
+          : fresh ? `${fresh} new game${fresh === 1 ? '' : 's'}.${more ? ' Checking for more.' : ''}`
+          : !more ? `${loaded} Tap Get games to check again.`
+          : check ? '' : 'No new games yet. Chess.com can take a while to list a game, so this keeps checking.';
+        if (said) {
+          say(' ok', said);
+          askWhose(status, 'chess', user, () => {
+            saveWinRate(user, games);
+            chessKept('last', { user, games: games.slice(0, CHESS_SHOWN) });
+          });
         }
-
-        allGames = allGames
-          .filter(g => g.pgn && (g.rules || 'chess') === 'chess') // no Chess960, Crazyhouse and the like
-          .sort((a, b) => (b.end_time || 0) - (a.end_time || 0));
-        if (allGames.length === 0) {
-          throw new Error(`No standard chess games found for "${user}" lately.`);
-        }
-
-        // The list shows the newest 30; every downloaded game counts for the win rate
-        state.fetchedGames = allGames.slice(0, 30).map(g => ({ ...g, _user: user }));
-
-        status.className = 'status ok';
-        status.textContent = `Loaded ${state.fetchedGames.length} recent games for ${user}.`;
-        askWhose(status, 'chess', user, () => saveWinRate(user, allGames));
-        wrap.classList.remove('hidden');
-        renderFetchedGamesList();
+        if (more) checkAgain();
       } catch (err) {
-        status.className = 'status error';
-        status.textContent = err.message || 'Could not reach Chess.com right now. Try pasting a PGN below.';
-        list.innerHTML = '';
+        if (run !== chessCom.run) return;
+        if (check && check < CHESS_CHECKS.length) return checkAgain(); // one failed check is no news
+        const have = state.fetchedGames[0]?._user === user;
+        say(' error', err.message + (have ? ' This list may be out of date.' : ''));
+        if (!have) {
+          state.fetchedGames = [];
+          document.getElementById('fetchedGamesWrap').classList.add('hidden');
+        }
       } finally {
-        btn.disabled = false;
+        if (run === chessCom.run) {
+          chessCom.busy = false;
+          btn.disabled = false;
+        }
       }
+    }
+
+    const chessListVisible = () => !document.hidden && document.body.dataset.tab === 'games';
+
+    // Back in the app or on the Games tab, perhaps after a game on Chess.com: look for new ones
+    async function refreshChessGames() {
+      if (!chessListVisible()) return;
+      if (!chessCom.user) {
+        const mine = myName('chess');
+        if (!mine) return;
+        await showKeptChessGames(mine);
+        if (chessCom.user || !state.fetchedGames.length) return;
+        chessCom.user = mine;
+      }
+      if (Date.now() - chessCom.at < 20000) return;
+      // A request from before the app was left can be dead, so it is made again
+      fetchChessComGames(chessCom.user, { quiet: !(chessCom.busy && chessCom.manual) });
     }
 
     // Whose account is this? The first one looked up is taken to be the user's own. After that, another player's
@@ -2677,6 +2777,8 @@ const APP_VERSION = '4.39';
         e.preventDefault();
         fetchChessComGames(document.getElementById('chessComUsername').value);
       });
+      document.addEventListener('visibilitychange', refreshChessGames);
+      window.addEventListener('online', refreshChessGames);
       document.getElementById('timeClassFilter').addEventListener('change', renderFetchedGamesList);
 
       // PGN import button
