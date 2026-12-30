@@ -221,11 +221,6 @@
       <!-- STATS -->
       <section class="page" id="tab-stats" aria-label="Stats">
         <h1>Stats</h1>
-        <div class="card" id="winRate">
-          <h2 class="row-between">Win rate <button type="button" class="btn" id="btnWinRate">Get games</button></h2>
-          <div class="dim" id="winRateInfo"></div>
-          <div id="winRateBody"></div>
-        </div>
         <div class="card">
           <h2>This game</h2>
           <div class="tiles">
@@ -233,7 +228,6 @@
             <div><span class="dim">Est. Elo</span><b id="revEloPair">-- / --</b></div>
             <div><span class="dim" id="revBlackName">Black</span><b id="revBlackAcc">--</b></div>
           </div>
-          <div class="dim">Accuracy by Lichess's formula. Est. Elo is a rough guess from the rating and accuracy.</div>
           <div class="chart tall"><canvas id="evalChartFull"></canvas></div>
           <div id="classificationBreakdown"></div>
           <div class="tiles">
@@ -241,6 +235,11 @@
             <div><span class="dim">Moves</span><b id="statTotalMoves">--</b></div>
             <div><span class="dim">Ratings</span><b id="statElo">-- / --</b></div>
           </div>
+        </div>
+        <div class="card" id="winRate">
+          <h2 class="row-between">Win rate <button type="button" class="btn" id="btnWinRate">Get games</button></h2>
+          <div class="dim" id="winRateInfo"></div>
+          <div id="winRateBody"></div>
         </div>
         <div class="card">
           <h2>All reviewed games</h2>
