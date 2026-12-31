@@ -507,6 +507,9 @@
     showToast(`Review complete with ${finalLabel}!`);
   };
 
+  // Also used by losses.js
+  Object.assign(window, { expectedPoints, uciListToLine });
+
   // The same search a game review runs on each position
   window.evaluateForReview = async function evaluateForReview(fen) {
     const res = await sfEngine.evaluate(fen, state.settings.sfDepth);

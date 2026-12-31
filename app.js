@@ -1,4 +1,4 @@
-const APP_VERSION = '4.43';
+const APP_VERSION = '4.44';
     // =========================================================================
     // 2. CLASSIFICATION METADATA & MINI OPENING BOOK
     // =========================================================================
@@ -300,7 +300,7 @@ const APP_VERSION = '4.43';
       document.querySelector('.col-side').scrollTop = 0;
       if (tab === 'stats' || tab === 'practice') renderStats();
       if (tab === 'practice') renderMistakeVault();
-      if (tab === 'stats') renderWinRate();
+      if (tab === 'stats') { renderWinRate(); renderLosses(); }
       if (tab === 'games') { renderFriendCard(); refreshChessGames(); }
       renderCharts();
       scrollMoveIntoView();
@@ -1073,6 +1073,8 @@ const APP_VERSION = '4.43';
         ...(others && { others }), ...(review && { review }),
         ...(reviewed && !others && { phases: phaseCounts(), tactics: tacticCounts() }) // only once it is reviewed
       });
+      const side = savedGameSide(filtered[0]);
+      if (review && !others && side && isLostGame(filtered[0], side)) filtered[0].why = lossOf(filtered[0], side) || undefined;
       saveGames(filtered);
       renderSavedLibrary();
     }

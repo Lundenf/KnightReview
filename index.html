@@ -36,8 +36,8 @@
     });
   </script>
   <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
-  <link rel="stylesheet" href="styles.css?v=4.43" />
-  <script src="themes.js?v=4.43"></script>
+  <link rel="stylesheet" href="styles.css?v=4.44" />
+  <script src="themes.js?v=4.44"></script>
 </head>
 <body data-tab="review" data-list="moves">
 
@@ -243,6 +243,10 @@
             <div><span class="dim">Ratings</span><b id="statElo">-- / --</b></div>
           </div>
         </div>
+        <div class="card" id="losses">
+          <h2>What costs you games</h2>
+          <div id="lossesBody"></div>
+        </div>
         <div class="card" id="winRate">
           <h2 class="row-between">Win rate <button type="button" class="btn" id="btnWinRate">Get games</button></h2>
           <div class="dim" id="winRateInfo"></div>
@@ -419,15 +423,16 @@
 
   <div id="toast" role="status"></div>
 
-  <script src="chess.js?v=4.43"></script>
-  <script src="friend-game.js?v=4.43"></script>
-  <script src="motion.js?v=4.43"></script>
-  <script src="draw.js?v=4.43"></script>
-  <script src="app.js?v=4.43"></script>
-  <script src="engine.js?v=4.43"></script>
-  <script src="extras.js?v=4.43"></script>
-  <script src="friend.js?v=4.43"></script>
-  <script src="friend-online.js?v=4.43"></script>
-  <script src="friend-over.js?v=4.43"></script>
+  <script src="chess.js?v=4.44"></script>
+  <script src="friend-game.js?v=4.44"></script>
+  <script src="motion.js?v=4.44"></script>
+  <script src="draw.js?v=4.44"></script>
+  <script src="app.js?v=4.44"></script>
+  <script src="engine.js?v=4.44"></script>
+  <script src="extras.js?v=4.44"></script>
+  <script src="losses.js?v=4.44"></script>
+  <script src="friend.js?v=4.44"></script>
+  <script src="friend-online.js?v=4.44"></script>
+  <script src="friend-over.js?v=4.44"></script>
 </body>
 </html>

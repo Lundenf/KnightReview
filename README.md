@@ -6,6 +6,7 @@ Everything needed to host KnightReview on HTTPS and install it on your iPhone, i
 - `index.html` — Complete KnightReview app with iOS/Android PWA meta tags & service worker registration
 - `manifest.webmanifest` — Web App Manifest (standalone fullscreen, icons, dark theme colors)
 - `app.js`, `chess.js`, `engine.js`, `extras.js` — App, chess rules, Stockfish analysis, and vault/stats/theme extras
+- `losses.js` — What costs you games: the cause of each lost game, on the Stats tab
 - `motion.js` — Move animations: gliding pieces
 - `draw.js` — Marks and arrows drawn on the board with the right mouse button
 - `friend-game.js`, `friend.js` — Two people playing on one device: the game itself (turns, clocks, draws), and its screen
@@ -69,6 +70,13 @@ The engine gets the whole game, not only the position, so it sees repetitions. A
 **Openings** are named from the Lichess list by position, whatever the move order (`openingOf` in `app.js`).
 
 The standard depth is 16. On 196 test positions, 74% of the grades were the same as with full Stockfish at depth 20, against 66% at depth 12. A position gets 8 seconds at most (20 when several copies run), so the label shows the depths really reached, such as d14-16.
+
+## What costs you games
+`lossOf` in `losses.js` gives each reviewed game the user lost one cause, from the engine's saved results:
+1. **Running out of time**: lost on the clock with a position that still held 20% of the points or more. **Giving up too soon**: resigned or left with 40% or more
+2. Otherwise it finds the move that lost the game: the most costly one since the user last held 40% or more. If it allowed a checkmate in 5 or less: **Letting in checkmate**. If the opponent's best reply takes a piece at a profit, or the user didn't take a piece back: **Leaving pieces to be taken**. If the engine's line wins 2 points of material or more later on: **Falling for tactics**. If the user could have won that much, or forced checkmate: **Missing your own chances**. Anything else: **Being outplayed**
+
+These limits are our own. The user's side comes from their usernames, so games between others don't count, and nor do games that aren't reviewed. The cause is stored with the saved game (`why`); raise `LOSS_VERSION` when the rules change. No cause is called the costliest before there are 5 lost games.
 
 ## Releasing a new version
 Change the version number in all of these together, or people keep the old version or lose themes offline:

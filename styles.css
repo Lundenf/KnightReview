@@ -194,6 +194,19 @@ input[type=range] { width: 100%; height: 32px; accent-color: var(--accent); }
 .rate { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 0 10px; padding: 8px 0; border-bottom: 1px solid var(--line); }
 .end { text-align: right; }
 summary { min-height: 44px; display: flex; align-items: center; color: var(--accent); cursor: pointer; }
+/* What costs you games: each cause opens to its games */
+#lossesBody { display: flex; flex-direction: column; }
+#lossesBody p { margin: 0 0 6px; }
+.cause { border-bottom: 1px solid var(--line); }
+.cause summary { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-content: center; gap: 6px 10px; padding: 8px 0; color: var(--text); }
+.cause summary::-webkit-details-marker { display: none; }
+/* The arrow points down to open and up to close, as on .fold */
+.cause .end::after { content: ''; display: inline-block; width: 7px; height: 7px; margin: 0 3px 3px 12px; border: solid var(--dim); border-width: 0 2px 2px 0; transform: rotate(45deg); }
+.cause[open] .end::after { margin-bottom: -1px; transform: rotate(225deg); }
+.share { grid-column: 1 / -1; height: 6px; background: var(--line); }
+.share > i { display: block; height: 100%; background: var(--accent); }
+.cause .item:last-child { border-bottom: 0; }
+.cause .item > button:first-child { grid-template-columns: minmax(0, 1fr); align-content: center; }
 #extraStats { white-space: pre-line; line-height: 1.5; }
 
 /* 6. DIALOGS -------------------------------------------------------------- */
