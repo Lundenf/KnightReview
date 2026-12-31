@@ -5,10 +5,13 @@ const DAY = 864e5, VAULT_DAYS = [0, 1, 3, 7, 16, 35];
 function phaseCounts() {
   const out = { opening: 0, middlegame: 0, endgame: 0 };
   myErrors().forEach(({ i }) => {
-    const pieces = state.fens[i].split(' ')[0].replace(/[^qrbn]/gi, '').length;
-    out[pieces <= 6 ? 'endgame' : i < 20 ? 'opening' : 'middlegame']++;
+    out[phaseOf(state.fens[i], i)]++;
   });
   return out;
+}
+function phaseOf(fen, i) {
+  const pieces = fen.split(' ')[0].replace(/[^qrbn]/gi, '').length;
+  return pieces <= 6 ? 'endgame' : i < 20 ? 'opening' : 'middlegame';
 }
 function tacticCounts() {
   const out = {};
