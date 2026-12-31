@@ -109,9 +109,8 @@ function engineReply() {
 }
 // lookup: these are the games of a player who was looked up
 function listGames(games, lookup = false) {
-  const box = document.getElementById('extraGames');
+  const box = document.getElementById(lookup ? 'lichessGamesList' : 'extraGames');
   box.innerHTML = '';
-  box.dataset.lookup = lookup ? '1' : '';
   games.forEach(pgn => {
     const tag = (k, none = '?') => (pgn.match(new RegExp(`\\[${k} "([^"]*)"`)) || [])[1] || none;
     const row = document.createElement('div');
@@ -125,7 +124,11 @@ function listGames(games, lookup = false) {
     box.appendChild(row);
   });
   markReviewedGames();
-  box.scrollIntoView({ behavior: 'smooth', block: 'center' });
+  if (lookup) {
+    document.getElementById('lichessGamesWrap').classList.remove('hidden');
+    foldList('lichessGamesWrap', false, games.length);
+  }
+  (lookup ? box.closest('.card') : box).scrollIntoView({ behavior: 'smooth', block: lookup ? 'nearest' : 'center' });
 }
 function renderStats() {
   const total = {}, openings = {};
@@ -308,6 +311,10 @@ window.addEventListener('load', () => {
     showToast('Your move. The engine will reply.');
   });
   on('xFile', 'change', async e => e.target.files[0] && listGames(splitPgn(await e.target.files[0].text())));
+  on('btnFoldLichess', 'click', () => {
+    const wrap = document.getElementById('lichessGamesWrap');
+    foldList('lichessGamesWrap', !wrap.classList.contains('folded'), wrap.querySelectorAll('.item').length);
+  });
   on('xLichess', 'click', async () => {
     const user = document.getElementById('xUser').value.trim(), status = document.getElementById('lichessStatus');
     if (!user) return document.getElementById('xUser').focus();

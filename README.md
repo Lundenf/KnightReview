@@ -48,6 +48,7 @@ Chess.com hands out copies of its game lists that can be many minutes old, so a 
 - The user's last list is kept on the device and shown right away. Finished months are kept too
 - Coming back to the app or the Games tab looks for new games, and keeps looking for about half an hour while the list is on screen
 - A request that gets no answer in 30 seconds is given up
+- The list can be hidden, and stays hidden (`chessFolded` in the settings) until the user shows it or taps Get games
 
 ## How moves are graded
 `gradeMove` in `engine.js` follows Chess.com's published rules ([How are moves classified?](https://support.chess.com/en/articles/8572705-how-are-moves-classified-what-is-a-blunder-or-brilliant-etc)). A grade is the share of the expected result a move gives away: Excellent up to 2%, Good 5%, Inaccuracy 10%, Mistake 20%, then Blunder.

@@ -36,8 +36,8 @@
     });
   </script>
   <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
-  <link rel="stylesheet" href="styles.css?v=4.41" />
-  <script src="themes.js?v=4.41"></script>
+  <link rel="stylesheet" href="styles.css?v=4.42" />
+  <script src="themes.js?v=4.42"></script>
 </head>
 <body data-tab="review" data-list="moves">
 
@@ -157,15 +157,18 @@
           </form>
           <div id="fetchStatusMsg" class="status hidden" role="status"></div>
           <div id="fetchedGamesWrap" class="hidden">
-            <label class="row-between">Show
-              <select id="timeClassFilter">
-                <option value="all">All</option>
-                <option value="rapid">Rapid</option>
-                <option value="blitz">Blitz</option>
-                <option value="bullet">Bullet</option>
-                <option value="daily">Daily</option>
-              </select>
-            </label>
+            <div class="row-between">
+              <button type="button" id="btnFoldChess" class="btn fold"></button>
+              <label class="row-between">Show
+                <select id="timeClassFilter">
+                  <option value="all">All</option>
+                  <option value="rapid">Rapid</option>
+                  <option value="blitz">Blitz</option>
+                  <option value="bullet">Bullet</option>
+                  <option value="daily">Daily</option>
+                </select>
+              </label>
+            </div>
             <div id="fetchedGamesList" class="list"></div>
           </div>
         </div>
@@ -176,6 +179,10 @@
             <button type="button" id="xLichess" class="btn primary">Get games</button>
           </div>
           <div id="lichessStatus" class="status hidden" role="status"></div>
+          <div id="lichessGamesWrap" class="hidden">
+            <button type="button" id="btnFoldLichess" class="btn fold"></button>
+            <div id="lichessGamesList" class="list"></div>
+          </div>
         </div>
         <div class="card">
           <label for="pgnInput">Paste PGN</label>
@@ -412,15 +419,15 @@
 
   <div id="toast" role="status"></div>
 
-  <script src="chess.js?v=4.41"></script>
-  <script src="friend-game.js?v=4.41"></script>
-  <script src="motion.js?v=4.41"></script>
-  <script src="draw.js?v=4.41"></script>
-  <script src="app.js?v=4.41"></script>
-  <script src="engine.js?v=4.41"></script>
-  <script src="extras.js?v=4.41"></script>
-  <script src="friend.js?v=4.41"></script>
-  <script src="friend-online.js?v=4.41"></script>
-  <script src="friend-over.js?v=4.41"></script>
+  <script src="chess.js?v=4.42"></script>
+  <script src="friend-game.js?v=4.42"></script>
+  <script src="motion.js?v=4.42"></script>
+  <script src="draw.js?v=4.42"></script>
+  <script src="app.js?v=4.42"></script>
+  <script src="engine.js?v=4.42"></script>
+  <script src="extras.js?v=4.42"></script>
+  <script src="friend.js?v=4.42"></script>
+  <script src="friend-online.js?v=4.42"></script>
+  <script src="friend-over.js?v=4.42"></script>
 </body>
 </html>

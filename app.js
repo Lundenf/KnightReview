@@ -1,4 +1,4 @@
-const APP_VERSION = '4.41';
+const APP_VERSION = '4.42';
     // =========================================================================
     // 2. CLASSIFICATION METADATA & MINI OPENING BOOK
     // =========================================================================
@@ -2416,9 +2416,23 @@ const APP_VERSION = '4.41';
       status.append(` Your own account is ${myName(site)}. `, btn);
     }
 
+    // Folded, a fetched list is only the button that brings it back
+    function foldList(wrapId, folded, count) {
+      const wrap = document.getElementById(wrapId);
+      wrap.classList.toggle('folded', !!folded);
+      wrap.querySelector('.fold').textContent = folded ? `Show ${count} game${count === 1 ? '' : 's'}` : 'Hide games';
+    }
+    // Remembered, because the Chess.com list comes back by itself when the app is opened
+    function foldChessGames(folded) {
+      state.settings.chessFolded = folded;
+      saveJsonLS(LS_SETTINGS_KEY, state.settings);
+      foldList('fetchedGamesWrap', folded, state.fetchedGames.length);
+    }
+
     function renderFetchedGamesList() {
       const list = document.getElementById('fetchedGamesList');
       const filter = document.getElementById('timeClassFilter').value;
+      foldList('fetchedGamesWrap', state.settings.chessFolded, state.fetchedGames.length);
       list.innerHTML = '';
 
       const filtered = state.fetchedGames.filter(g => filter === 'all' || g.time_class === filter);
@@ -2777,11 +2791,13 @@ const APP_VERSION = '4.41';
       // Chess.com import form
       document.getElementById('chessComForm').addEventListener('submit', e => {
         e.preventDefault();
+        foldChessGames(false);
         fetchChessComGames(document.getElementById('chessComUsername').value);
       });
       document.addEventListener('visibilitychange', refreshChessGames);
       window.addEventListener('online', refreshChessGames);
       document.getElementById('timeClassFilter').addEventListener('change', renderFetchedGamesList);
+      document.getElementById('btnFoldChess').addEventListener('click', () => foldChessGames(!state.settings.chessFolded));
 
       // PGN import button
       document.getElementById('btnLoadPgn').addEventListener('click', () => {
@@ -2802,9 +2818,7 @@ const APP_VERSION = '4.41';
       window.addEventListener('pageshow', syncClearPgn); // some browsers put the text back after a reload
       clearPgn.addEventListener('click', () => {
         pgnInput.value = '';
-        // The games found in the pasted text go with it. A looked-up player's games stay.
-        const list = document.getElementById('extraGames');
-        if (!list.dataset.lookup) list.innerHTML = '';
+        document.getElementById('extraGames').innerHTML = ''; // the games found in the pasted text go with it
         pgnInput.focus(); // ready for the next paste
         syncClearPgn();
       });
