@@ -1,4 +1,4 @@
-const APP_VERSION = '4.42';
+const APP_VERSION = '4.43';
     // =========================================================================
     // 2. CLASSIFICATION METADATA & MINI OPENING BOOK
     // =========================================================================
@@ -2479,32 +2479,28 @@ const APP_VERSION = '4.42';
     // =========================================================================
     // 11. EVENT LISTENERS & INIT
     // =========================================================================
-    // Touch- & Mouse-friendly Drag-and-Drop (with scroll/cancel ghost cleanup for iOS)
+    // Touch- & Mouse-friendly Drag-and-Drop
     let dragState = null;
+    // Calls off the drag, if there is one, and takes away the piece that follows the finger
     function clearDragGhosts() {
-      document.querySelectorAll('.drag-ghost').forEach(el => {
-        if (el && el.parentNode) el.parentNode.removeChild(el);
-      });
+      if (dragState) dragState.end();
     }
+    // Whatever happened to the last drag, a new touch anywhere never leaves its piece on screen
+    window.addEventListener('pointerdown', clearDragGhosts, true);
+
     function startPieceDrag(ev, fromSq, piece, turnColor) {
       if (ev.button && ev.button !== 0) return;
       if (!piece || piece.color !== turnColor) return;
       if (state.friend && !friendIsLive()) return;
-      // Clean up any leftover ghost before starting a new gesture
-      clearDragGhosts();
-      const pointerId = ev.pointerId;
-      dragState = { from: fromSq, piece, pointerId, startX: ev.clientX, startY: ev.clientY, ghost: null, moved: false };
+      const pointerId = ev.pointerId, pressed = ev.currentTarget, listening = new AbortController();
       const cleanup = () => {
-        window.removeEventListener('pointermove', onMove);
-        window.removeEventListener('pointerup', onUp);
-        window.removeEventListener('pointercancel', onCancel);
-        window.removeEventListener('blur', onCancel);
-        document.removeEventListener('scroll', onCancel, true);
-        clearDragGhosts();
+        listening.abort();
+        dragState?.ghost?.remove();
         dragState = null;
       };
-      const onCancel = () => {
-        cleanup();
+      dragState = { from: fromSq, piece, pointerId, startX: ev.clientX, startY: ev.clientY, ghost: null, moved: false, end: cleanup };
+      const onCancel = (ce) => {
+        if (ce.pointerId === undefined || ce.pointerId === pointerId) cleanup();
       };
       const onMove = (me) => {
         if (!dragState || (pointerId !== undefined && me.pointerId !== pointerId)) return;
@@ -2513,7 +2509,6 @@ const APP_VERSION = '4.42';
         if (!dragState.moved && Math.hypot(dx, dy) < 10) return;
         if (!dragState.moved) {
           dragState.moved = true;
-          clearDragGhosts();
           const g = document.createElement('div');
           g.className = 'drag-ghost';
           g.innerHTML = PIECE_SVGS[piece.color + piece.type];
@@ -2545,11 +2540,17 @@ const APP_VERSION = '4.42';
           droppedOn = null;
         }
       };
-      window.addEventListener('pointermove', onMove);
-      window.addEventListener('pointerup', onUp);
-      window.addEventListener('pointercancel', onCancel);
-      window.addEventListener('blur', onCancel);
-      document.addEventListener('scroll', onCancel, true);
+      // renderBoard replaces the pressed square, but a touch keeps reporting to the old one, where window
+      // no longer hears it. So the square itself listens too, or the piece would stay under a lifted finger.
+      const { signal } = listening;
+      for (const target of [window, pressed]) {
+        target.addEventListener('pointermove', onMove, { signal });
+        target.addEventListener('pointerup', onUp, { signal });
+        target.addEventListener('pointercancel', onCancel, { signal });
+      }
+      for (const type of ['touchend', 'touchcancel']) pressed.addEventListener(type, onCancel, { signal }); // after pointerup
+      window.addEventListener('blur', onCancel, { signal });
+      document.addEventListener('scroll', onCancel, { signal, capture: true });
     }
 
     function syncHintButtons() {
