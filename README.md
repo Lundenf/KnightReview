@@ -17,6 +17,8 @@ Everything needed to host KnightReview on HTTPS and install it on your iPhone, i
 - `theme-maker.html` — The theme maker opened from Settings
 - `styles.css` — All styles and the three layouts
 - `stockfish-19-lite-single.js` / `.wasm` — Stockfish engine
+- `stockfish-19-single.js` / `.wasm` — The full Stockfish (95 MB), downloaded only on computers where the user asks for it
+- `full-engine.js` — That download, its setting, and its storage
 - `connect-test.html` — Checks whether two devices can connect directly. Not linked from the app
 - `friend-online.js` — Play a friend on two devices: inviting, joining, and keeping both boards the same
 - `friend-link.js` — The direct connection between two devices (uses `trystero-0.27.0.js`; `qrcode.js` draws the QR code)
@@ -43,6 +45,13 @@ Section 7 of `styles.css` holds all three:
 
 ## Review speed on computers
 Settings > Review speed appears on computers only. Several copies of Stockfish share the positions of a review: Normal runs one, Fast half as many as the processor has cores (up to 8), Max all but one (up to 15). The extra copies close when the review ends. Phones and tablets always run one copy (`engineCopies` in `app.js`).
+
+## The full Stockfish on computers
+Settings > Engine appears on computers only. Lite is the standard. Choosing Full downloads `stockfish-19-single.wasm` once (95 MB), checks it against its SHA-256, and stores it in a cache of its own, which `sw.js` keeps when the app is updated. Nothing is stored until the whole file has arrived, and Lite is used until then, or if the full engine can't start.
+
+A review made with it is labelled "Stockfish Full d16". In the cloud, on three games with three copies, it took 23% longer than Lite at depth 16 and 34% longer at depth 20, and about 330 MB of memory per copy instead of 90. 72% of the grades were the same.
+
+The files come from the npm package `stockfish` 19.0.2, unchanged. For a newer one, change the names, size and SHA-256 in `full-engine.js` and the cache name there and in `sw.js`. GitHub refuses files over 100 MiB (this one is 94.6), so a bigger one has to be split.
 
 ## Chess.com games
 Chess.com hands out copies of its game lists that can be many minutes old, so a game that has just ended can be missing. The app can't make Chess.com faster. Instead (`fetchChessComGames` in `app.js`):

@@ -3,9 +3,12 @@
 // stored always works offline. The page then loads it (see watchForUpdates in extras.js).
 //
 // For a new version, change VERSION here, APP_VERSION in app.js, and every ?v= in index.html and theme-maker.html.
-const VERSION = '4.44';
+const VERSION = '4.45';
 const CACHE_NAME = 'knightreview-' + VERSION;
 const OUTSIDE = 'knightreview-outside'; // fonts, the graph library and opening names, kept across versions
+// The full Stockfish, kept across versions too. Only full-engine.js fills it, on computers, when the user asks.
+// Never add its files to APP_SHELL: every phone would download 95 MB.
+const FULL_ENGINE = 'knightreview-full-19.0.2';
 const APP_SHELL = [
   './',
   './stockfish-19-lite-single.js',
@@ -40,6 +43,7 @@ const APP_SHELL = [
   './motion.js',
   './draw.js',
   './app.js',
+  './full-engine.js',
   './engine.js',
   './extras.js',
   './losses.js',
@@ -89,7 +93,7 @@ self.addEventListener('install', (event) => {
 self.addEventListener('activate', (event) => {
   event.waitUntil((async () => {
     // Other apps on the same address keep theirs
-    const old = (await caches.keys()).filter((k) => k.startsWith('knightreview') && k !== CACHE_NAME && k !== OUTSIDE);
+    const old = (await caches.keys()).filter((k) => k.startsWith('knightreview') && ![CACHE_NAME, OUTSIDE, FULL_ENGINE].includes(k));
     await Promise.all(old.map((k) => caches.delete(k)));
     await self.clients.claim();
   })());

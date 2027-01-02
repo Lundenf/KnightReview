@@ -66,8 +66,10 @@
       if (this.abort) this.abort(new Error('Stockfish closed'));
     }
 
-    boot([url, name]) {
-      return new Promise((resolve, reject) => {
+    async boot([address, name]) {
+      const url = typeof address === 'function' ? await address() : address; // the full engine's is made from its stored copy
+      if (this.closed) throw new Error('Stockfish closed');
+      await new Promise((resolve, reject) => {
         let blobUrl = null;
         let workerUrl = url;
         if (url.startsWith('http')) {
@@ -81,7 +83,7 @@
         w.onerror = e => { e.preventDefault(); clearTimeout(timer); revoke(); reject(new Error('worker error')); };
         w.onmessage = e => {
           if (e.data === 'uciok') { w.postMessage('setoption name MultiPV value 3'); w.postMessage('isready'); }
-          else if (e.data === 'readyok') { clearTimeout(timer); revoke(); window.KR_ENGINE = name; resolve(); }
+          else if (e.data === 'readyok') { clearTimeout(timer); revoke(); window.KR_ENGINE = this.name = name; resolve(); }
         };
         w.postMessage('uci');
       });
@@ -92,7 +94,11 @@
       this.readyPromise ||= (async () => {
         for (const engine of this.engines) {
           try { return await this.boot(engine); }
-          catch (_) { if (this.worker) this.worker.terminate(); this.worker = null; }
+          catch (_) {
+            if (this.worker) this.worker.terminate();
+            this.worker = null;
+            if (engine[1] === fullEngine.NAME && this.engines.length > 1 && !this.closed) fullEngine.failed();
+          }
         }
         this.readyPromise = null;
         throw new Error('Stockfish could not load');
@@ -106,6 +112,18 @@
     evaluate(fen, depth, maxMs = SF_MAX_MS, position = 'fen ' + fen) {
       const search = () => this.init().then(() => this.search(fen, depth, maxMs, position));
       const p = this.chain.then(() => this.init()).then(() => search().catch(search));
+      this.chain = p.catch(() => {});
+      return p;
+    }
+
+    // Switch between Lite and the full engine if the choice in Settings has changed, once the position in hand is done
+    useChosen() {
+      const p = this.chain.then(() => fullEngine.choice()).then(first => {
+        const engines = [...first, ...SF_ENGINES];
+        if (engines[0][1] === this.engines[0][1]) return;
+        this.engines = engines;
+        this.reset();
+      });
       this.chain = p.catch(() => {});
       return p;
     }
@@ -158,7 +176,8 @@
               bestMove: uciToMove(fen, bestUci),
               pv: pvFull,
               multiPvLines,
-              depth: l1.depth
+              depth: l1.depth,
+              engine: this.name
             });
           }
         };
@@ -365,8 +384,8 @@
 
   // The engine's results as stored with a saved game: per position, each line's score and moves
   // depth is what the engine reached, such as 16 or '14-16'
-  function packReview(posEvals, depth, book) {
-    return { depth, book, ...(window.KR_ENGINE === 'Stockfish 10' && { engine: window.KR_ENGINE }), evals: posEvals.map(e => !e.bestMove ? [e.cp]
+  function packReview(posEvals, depth, book, engine) {
+    return { depth, book, ...(engine !== 'Stockfish' && { engine }), evals: posEvals.map(e => !e.bestMove ? [e.cp]
       : e.multiPvLines.flatMap(l => [l.cp, l.pv.slice(0, 6).join(' ')])) };
   }
   function unpackEval(fen, [cp, pv, ...rest]) {
@@ -415,7 +434,7 @@
     pctEl.textContent = '0%';
 
     statusEl.textContent = 'Loading Stockfish...';
-    try { await sfEngine.init(); }
+    try { await sfEngine.useChosen(); await sfEngine.init(); }
     catch (err) { return fail(err, 'Stockfish could not load. Check your connection, then tap Re-analyze.'); }
     if (token !== state.analysisToken) return;
 
@@ -450,7 +469,7 @@
 
     // The copies take turns: with three, the first gets positions 0, 3, 6... Always the same split, so the same grades.
     closeHelpers();
-    const running = SF_ENGINES.filter(([, name]) => name === window.KR_ENGINE);
+    const running = sfEngine.engines.filter(([, name]) => name === window.KR_ENGINE);
     const mine = helpers = Array.from({ length: Math.min(engineCopies(), total + 1) - 1 }, () => new StockfishEngine(running));
     const engines = [sfEngine, ...mine];
     const maxMs = engines.length > 1 ? SF_SHARED_MS : SF_MAX_MS;
@@ -498,8 +517,11 @@
     // Hard positions run out of time before the chosen depth, so show what was really reached
     const depths = posEvals.map(e => e.depth).filter(Boolean), low = Math.min(...depths), high = Math.max(...depths);
     const reached = !depths.length ? depth : low === high ? low : `${low}-${high}`;
-    const finalLabel = `${window.KR_ENGINE === 'Stockfish 10' ? window.KR_ENGINE : 'Stockfish'} d${reached}`;
-    try { saveCurrentGameToLibrary(packReview(posEvals, reached, bookMoves)); saveMistakesToVault(); } catch (_) {}
+    // The full engine is named only if it did the whole review
+    const names = new Set(posEvals.map(e => e.engine).filter(Boolean));
+    const engineName = names.has('Stockfish 10') ? 'Stockfish 10' : names.size === 1 && names.has(fullEngine.NAME) ? 'Stockfish Full' : 'Stockfish';
+    const finalLabel = `${engineName} d${reached}`;
+    try { saveCurrentGameToLibrary(packReview(posEvals, reached, bookMoves, engineName)); saveMistakesToVault(); } catch (_) {}
     if (engineBadge) engineBadge.textContent = finalLabel;
     statusEl.textContent = `Review Complete (${finalLabel})!`;
     setTimeout(() => state.isAnalyzing || banner.classList.add('hidden'), 1400);
@@ -512,6 +534,7 @@
 
   // The same search a game review runs on each position
   window.evaluateForReview = async function evaluateForReview(fen) {
+    if (!state.isAnalyzing) await sfEngine.useChosen();
     const res = await sfEngine.evaluate(fen, state.settings.sfDepth);
     return { evalBefore: res.cp, bestMove: res.bestMove, topLines: toTopLines(fen, res, 1) };
   };
@@ -519,6 +542,7 @@
   // Expose live single-position evaluation for Analysis / Explore variations
   window.evaluateCustomPosition = async function evaluateCustomPosition(fen) {
     const d = Math.min(14, Math.max(8, state.settings.sfDepth - 1));
+    if (!state.isAnalyzing) await sfEngine.useChosen();
     const res = await sfEngine.evaluate(fen, d, 2800);
     return {
       cp: res.cp,
