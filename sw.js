@@ -3,7 +3,7 @@
 // stored always works offline. The page then loads it (see watchForUpdates in extras.js).
 //
 // For a new version, change VERSION here, APP_VERSION in app.js, and every ?v= in index.html and theme-maker.html.
-const VERSION = '4.47';
+const VERSION = '4.48';
 const CACHE_NAME = 'knightreview-' + VERSION;
 const OUTSIDE = 'knightreview-outside'; // fonts, the graph library and opening names, kept across versions
 // The full Stockfish, kept across versions too. Only full-engine.js fills it, on computers, when the user asks.
@@ -47,17 +47,8 @@ const APP_SHELL = [
   './engine.js',
   './extras.js',
   './losses.js',
+  './openings.js',
   './trainer.js',
-  './opening-open-sicilian.json',
-  './opening-london.json',
-  './opening-italian.json',
-  './opening-e4-others.json',
-  './opening-dragon.json',
-  './opening-najdorf.json',
-  './opening-sveshnikov.json',
-  './opening-anti-sicilian.json',
-  './opening-qgd.json',
-  './opening-qgd-flank.json',
   './friend-game.js',
   './friend.js',
   './friend-online.js',
@@ -75,12 +66,22 @@ const APP_SHELL = [
 
 const CDN = ['https://fonts.googleapis.com/css2?family=VT323&family=Jacquard+24&display=swap', 'https://fonts.googleapis.com/css2?family=VT323&display=swap', 'https://fonts.googleapis.com/css2?family=Nunito:wght@400;800&family=Grandstander:wght@800&display=swap', 'https://fonts.googleapis.com/css2?family=Inter:wght@400;600;800&display=swap', 'https://fonts.googleapis.com/css2?family=Arimo:wght@400;700&display=swap', 'https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js'];
 
+// The trainer's openings, one file each
+importScripts('./openings.js?v=' + VERSION);
+const OPENING_FILES = OPENING_IDS.map((id) => `./opening-${id}.json`);
+
 self.addEventListener('install', (event) => {
   event.waitUntil((async () => {
     const cache = await caches.open(CACHE_NAME);
     try {
       // 'no-cache' asks the server instead of using the browser's own copy, which can be from the last version
       await Promise.all(APP_SHELL.map((u) => cache.add(new Request(u, { cache: 'no-cache' }))));
+      // An opening that isn't on the server must not hold up the whole update. Without a connection, all of it waits as usual
+      await Promise.all(OPENING_FILES.map(async (u) => {
+        const res = await fetch(new Request(u, { cache: 'no-cache' }));
+        if (res.ok) await cache.put(u, res);
+        else if (res.status !== 404) throw new Error(`${u}: ${res.status}`);
+      }));
       // A server that has only just been updated can still hand out a file from the last version
       for (const u of ['./index.html', './app.js']) {
         if (!(await (await cache.match(u)).text()).includes(VERSION)) throw new Error('Files from two versions');

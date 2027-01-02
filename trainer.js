@@ -5,20 +5,13 @@
 //
 // opening-*.json, one file per opening, made from rated Lichess games (CC0):
 //   lines    the lines to learn, 16 to 26 half-moves each, with one answer to every reply
-//   why      position -> why the line plays its move there
+//   why      position -> why the line plays its move there. Where two lines play different moves, the second has its note under position + move
 //   good     position -> other moves for the user that are as good (strong players use them, and Stockfish agrees)
 //   replies  position -> "move:a,b,c,d ..." how often the other side plays each move, by Lichess rating: under 1200, 1600, 2000, and above
 // A position is the hash of the first three fields of its FEN, so other move orders lead to the same one.
 // =========================================================================
 const LS_TRAINER_KEY = 'kr_openings_v1'; // { opening: { lines: { line: { box, due } }, best, runs } }
 const LS_TRAINER_PICK_KEY = 'kr_opening_pick';
-// In the order of the menu. Each has its opening-<id>.json
-const OPENINGS = [
-  ['As White', [['london', 'London System'], ['italian', 'Italian Game'], ['open-sicilian', 'Open Sicilian'], ['e4-others', '1.e4 against the rest']]],
-  ['As Black against e4', [['dragon', 'Sicilian Dragon'], ['najdorf', 'Sicilian Najdorf'], ['sveshnikov', 'Sicilian Sveshnikov'], ['anti-sicilian', 'When White avoids the Sicilian']]],
-  ['As Black against d4 and the rest', [['qgd', "Queen's Gambit Declined"], ['qgd-flank', 'Same setup against Nf3, c4, others']]]
-];
-const OPENING_IDS = OPENINGS.flatMap(([, list]) => list.map(([id]) => id));
 function trainerPicked() {
   const id = loadJsonLS(LS_TRAINER_PICK_KEY, ''), saved = loadJsonLS(LS_TRAINER_KEY, {});
   return OPENING_IDS.includes(id) ? id : OPENING_IDS.find(id => saved[id]) || OPENING_IDS[0];
@@ -27,6 +20,8 @@ const playLength = op => op.plays || 10; // moves of the user in Play
 const PLAY_UNLOCKS_AT = 2; // lines learned
 const REPLY_DELAY = 750;
 const openings = new Map();
+const BAD_OPENING = 'This opening has a problem. The others still work.';
+const openingError = e => e.message === BAD_OPENING ? BAD_OPENING : 'Could not load this opening. Check your connection.';
 
 const plainSan = san => san.replace(/[+#]/g, '');
 function positionId(fen) {
@@ -39,21 +34,25 @@ async function loadOpening(id) {
   if (openings.has(id)) return openings.get(id);
   const r = await fetch(`./opening-${id}.json?v=${APP_VERSION}`);
   if (!r.ok) throw new Error(`Opening ${id}: ${r.status}`);
-  const op = await r.json();
+  const op = await r.json().catch(() => null);
+  if (!isObject(op) || !['w', 'b'].includes(op.side) || !Array.isArray(op.lines)) throw new Error(BAD_OPENING);
+  for (const part of ['why', 'good', 'replies']) if (!isObject(op[part])) op[part] = {};
+  op.id = id;
   op.taught = new Map(); // position -> the move to learn there
-  op.lines.forEach(line => {
-    const chess = new Chess();
+  // A line with a mistake in it is left out, and the others still work
+  op.lines = op.lines.filter(line => {
+    if (!line?.id || !line.name || typeof line.moves !== 'string') return false;
+    const chess = new Chess(), spots = [];
     line.sans = line.moves.split(' ');
-    line.spots = []; // the positions where it is the user's turn
-    line.sans.forEach(san => {
-      if (chess.turn() === op.side) {
-        const at = positionId(chess.fen());
-        line.spots.push(at);
-        op.taught.set(at, san);
-      }
-      chess.move(san);
-    });
+    for (const san of line.sans) {
+      if (chess.turn() === op.side) spots.push([positionId(chess.fen()), san]);
+      if (!chess.move(san)) return false;
+    }
+    line.spots = spots.map(([at]) => at); // the positions where it is the user's turn
+    spots.forEach(([at, san]) => { if (!op.taught.has(at)) op.taught.set(at, san); });
+    return true;
   });
+  if (!op.lines.length) throw new Error(BAD_OPENING);
   openings.set(id, op);
   return op;
 }
@@ -113,7 +112,7 @@ async function startTraining(id, mode, lineId, seen = new Set()) {
   const online = state.friend?.online;
   if (online?.seat && !online.parked && !online.quit && !state.friend.game.result) return showToast('Finish your game first.');
   let op;
-  try { op = await loadOpening(id); } catch (_) { return showToast('Could not load this opening. Check your connection.'); }
+  try { op = await loadOpening(id); } catch (e) { return showToast(openingError(e)); }
   const line = mode === 'play' ? null
     : op.lines.find(l => l.id === lineId)
     || (mode === 'learn' ? nextNewLine(op) || op.lines[0] : dueLines(op).find(l => !seen.has(l.id)) || learnedLines(op).find(l => !seen.has(l.id)) || learnedLines(op)[0]);
@@ -171,7 +170,12 @@ const trainerMyTurn = t => new Chess(trainerFen(t)).turn() === t.op.side;
 function trainerWant(t) {
   return t.line ? t.line.sans[t.moves.length] : t.op.taught.get(positionId(trainerFen(t)));
 }
-const trainerWhy = t => t.op.why[positionId(trainerFen(t))] || '';
+// The note for a move there, or nothing when no line plays it
+function whyMove(op, fen, san) {
+  const at = positionId(fen);
+  return op.why[at + plainSan(san)] || (plainSan(op.taught.get(at) || '') === plainSan(san) && op.why[at]) || '';
+}
+const trainerWhy = t => { const want = trainerWant(t); return want ? whyMove(t.op, trainerFen(t), want) : ''; };
 const goodMove = t => (t.op.good[positionId(trainerFen(t))] || '').split(' ')[0]; // the other good move that is played most
 // Learn shows every move with an arrow, also those that a learned line has in common with this one
 const trainerShows = t => t.mode === 'learn';
@@ -220,11 +224,11 @@ async function trainerReply() {
   let san = t.line?.sans[t.moves.length];
   if (!san && t.op.replies[at]) {
     const legal = new Chess(fen).moves().map(plainSan); // en passant isn't part of a position's id, so a move may be missing here
-    const rows = t.op.replies[at].split(' ').map(x => { const [move, n] = x.split(':'); return [move, n.split(',').map(Number)]; }).filter(([move]) => legal.includes(plainSan(move)));
+    const rows = t.op.replies[at].split(' ').map(x => { const [move, n] = x.split(':'); return [move, (n || '').split(',').map(x => +x || 0)]; }).filter(([move]) => legal.includes(plainSan(move)));
     const level = rows.reduce((sum, [, n]) => sum + n[t.level], 0);
     const weight = n => level >= 15 ? n[t.level] : n.reduce((a, b) => a + b, 0); // too few games at this level: all of them
     // What it played last time is less likely, so runs differ
-    if (rows.length) san = t.replies[at] = pickWeighted(rows.map(([move, n]) => [move, weight(n) * (t.last[at] === move ? .35 : 1)]));
+    if (rows.some(([, n]) => weight(n) > 0)) san = t.replies[at] = pickWeighted(rows.map(([move, n]) => [move, weight(n) * (t.last[at] === move ? .35 : 1)]));
   }
   if (!san) { // out of the book: one of Stockfish's nearly equal moves
     const res = await window.evaluateCustomPosition(fen).catch(() => null);
@@ -267,7 +271,7 @@ async function playTrainingMove(input) {
     trainerTurn();
   };
   if (want && plainSan(want) === plainSan(san)) return accept();
-  if (good && !t.line && !opening) return accept();
+  if (good && !t.line && !opening) return accept(whyMove(t.op, fen, san) || (want ? `${san} is fine too. The usual move is ${want}.` : ''));
 
   // Not the expected move. Stockfish says whether it is a good one
   let sound = good, before, after;
@@ -439,7 +443,7 @@ function renderTrainerPanel() {
   updatePlayReviewCard();
 }
 // Why the move just played is good, while the computer answers
-const trainerWhyBefore = t => (t.fens.length > 1 && t.op.why[positionId(t.fens[t.fens.length - 2])]) || '';
+const trainerWhyBefore = t => t.moves.length ? whyMove(t.op, t.fens[t.fens.length - 2], t.moves[t.moves.length - 1].san) : '';
 
 // The moves of a line from where the opening's lines go apart
 function lineStart(op, line) {
@@ -448,7 +452,7 @@ function lineStart(op, line) {
 }
 // Lines due in each opening, from the saved progress alone
 function renderTrainerPick() {
-  const saved = loadJsonLS(LS_TRAINER_KEY, {}), due = id => Object.values(saved[id]?.lines || {}).filter(l => l.due <= Date.now()).length;
+  const saved = loadJsonLS(LS_TRAINER_KEY, {}), due = id => openings.has(id) ? dueLines(openings.get(id)).length : Object.values(saved[id]?.lines || {}).filter(l => l.due <= Date.now()).length;
   const pick = document.getElementById('trainerPick'), total = OPENING_IDS.reduce((sum, id) => sum + due(id), 0);
   pick.replaceChildren(...OPENINGS.map(([label, list]) => {
     const group = document.createElement('optgroup');
@@ -463,11 +467,14 @@ async function renderTrainerCard() {
   const id = trainerPicked(), info = document.getElementById('trainerInfo');
   renderTrainerPick();
   let op;
-  try { op = await loadOpening(id); } catch (_) {
+  try { op = await loadOpening(id); } catch (e) {
     if (id !== trainerPicked()) return;
     for (const b of ['btnTrainLearn', 'btnTrainPractice', 'btnTrainPlay']) document.getElementById(b).disabled = true;
     document.getElementById('trainerLines').innerHTML = '';
-    info.textContent = 'Could not load. Check your connection.';
+    document.getElementById('trainerLineCount').textContent = 'Lines';
+    document.getElementById('trainerLocked').textContent = '';
+    document.getElementById('trainerBar').style.width = '0';
+    info.textContent = openingError(e);
     return;
   }
   if (id !== trainerPicked()) return; // another one was picked meanwhile
