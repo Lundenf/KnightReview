@@ -9,6 +9,7 @@ Everything needed to host KnightReview on HTTPS and install it on your iPhone, i
 - `losses.js` — What costs you games: the cause of each lost game, on the Stats tab
 - `motion.js` — Move animations: gliding pieces
 - `draw.js` — Marks and arrows drawn on the board with the right mouse button
+- `trainer.js`, `opening-*.json` — The opening trainer on the Practice tab, and the book of each opening (made from rated Lichess games, CC0)
 - `friend-game.js`, `friend.js` — Two people playing on one device: the game itself (turns, clocks, draws), and its screen
 - `themes.js` — Every theme: colors, fonts and pieces
 - `scene-snow.css`, `pieces-toys.webp` — Scenery and pieces for the Snow day theme (loaded only when it is used)

@@ -81,6 +81,7 @@ async function openVault(v) {
   }
   state.vaultSeen.add(v.id);
   if (state.friend) leaveFriendGame();
+  if (state.trainer) leaveTraining();
   Object.assign(state, { moves: [mv], fens: [v.fenBefore, c.fen()], currentPly: 1, spent: [], pgn: '', playReviewMode: false, flipped: mv.color === 'b', drillId: v.id,
     analysis: [{ evalBefore: v.evalBefore, evalAfter: v.evalBefore, bestMove: v.bestMove, topLines: v.topLines, classification: v.classification, comment: 'Find a stronger move.' }] });
   // Show the players from the game this puzzle came from
@@ -202,7 +203,7 @@ function renderWinRate() {
 // ---- Backup ----
 const isObject = v => !!v && typeof v === 'object' && !Array.isArray(v);
 const BACKUP_TEXT = [LS_THEME_KEY, LS_PIECES_KEY, ...Object.values(ME_KEYS)]; // stored as plain text, the rest as JSON
-const backupKeys = () => [LS_GAMES_KEY, LS_VAULT_KEY, LS_REMOVED_KEY, LS_SETTINGS_KEY, LS_MY_THEMES_KEY, LS_WINRATE_KEY, LS_FRIEND_KEY, LS_FRIEND_SETUP_KEY];
+const backupKeys = () => [LS_GAMES_KEY, LS_VAULT_KEY, LS_REMOVED_KEY, LS_SETTINGS_KEY, LS_MY_THEMES_KEY, LS_WINRATE_KEY, LS_FRIEND_KEY, LS_FRIEND_SETUP_KEY, LS_TRAINER_KEY];
 function downloadBackup() {
   const payload = Object.fromEntries(backupKeys().map(k => [k, loadJsonLS(k, null)]));
   try { BACKUP_TEXT.forEach(k => { payload[k] = localStorage.getItem(k); }); } catch (_) {}
@@ -260,6 +261,7 @@ async function restoreBackup(file) {
   const rate = data[LS_WINRATE_KEY], newest = r => r?.rows?.[0]?.time || 0;
   if (isObject(rate) && typeof rate.user === 'string' && Array.isArray(rate.rows) && rate.rows.every(r => isObject(r) && typeof r.opening === 'string')
     && newest(rate) > newest(loadJsonLS(LS_WINRATE_KEY, null))) saveJsonLS(LS_WINRATE_KEY, rate);
+  if (isObject(data[LS_TRAINER_KEY])) saveJsonLS(LS_TRAINER_KEY, mergeTrainer(loadJsonLS(LS_TRAINER_KEY, {}), data[LS_TRAINER_KEY]));
   if (isObject(data[LS_FRIEND_SETUP_KEY])) saveJsonLS(LS_FRIEND_SETUP_KEY, data[LS_FRIEND_SETUP_KEY]);
   if (!state.friend && !loadJsonLS(LS_FRIEND_KEY, null) && isObject(data[LS_FRIEND_KEY])) saveJsonLS(LS_FRIEND_KEY, data[LS_FRIEND_KEY]);
   try {
@@ -279,7 +281,7 @@ function watchForUpdates() {
   let touched = false;
   for (const ev of ['pointerdown', 'keydown']) window.addEventListener(ev, () => { touched = true; }, { capture: true, once: true });
   const idle = () => !location.hash && !document.querySelector('.backdrop:not(.hidden), #themeMaker:not(.hidden)')
-    && (!touched || !!state.friend?.online?.outdated || (!state.moves.length && !state.explore.active && !state.friend && document.body.dataset.tab === 'review'));
+    && (!touched || !!state.friend?.online?.outdated || (!state.moves.length && !state.explore.active && !state.friend && !state.trainer && document.body.dataset.tab === 'review'));
   let reloaded = '';
   try { reloaded = sessionStorage.getItem('kr_updated_to'); } catch (_) {}
   const check = () => {

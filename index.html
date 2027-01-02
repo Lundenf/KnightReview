@@ -36,8 +36,8 @@
     });
   </script>
   <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
-  <link rel="stylesheet" href="styles.css?v=4.45" />
-  <script src="themes.js?v=4.45"></script>
+  <link rel="stylesheet" href="styles.css?v=4.46" />
+  <script src="themes.js?v=4.46"></script>
 </head>
 <body data-tab="review" data-list="moves">
 
@@ -217,6 +217,18 @@
         <div class="card feature">
           <div><h2>This game <span id="playReviewBadge" class="hidden"></span></h2><span class="dim" id="playReviewSubtitle"></span></div>
           <button type="button" id="btnStartPlayReview" class="btn primary">Start</button>
+        </div>
+        <div class="card" id="trainerCard">
+          <h2>Openings</h2>
+          <div><strong>Open Sicilian</strong><div class="dim" id="trainerInfo">Loading...</div></div>
+          <div class="share"><i id="trainerBar" style="width:0"></i></div>
+          <div class="field-row trainer-buttons">
+            <button type="button" id="btnTrainLearn" class="btn" disabled>Learn</button>
+            <button type="button" id="btnTrainPractice" class="btn" disabled>Practice</button>
+            <button type="button" id="btnTrainPlay" class="btn" disabled>Play</button>
+          </div>
+          <div class="dim" id="trainerLocked"></div>
+          <details><summary id="trainerLineCount">All lines</summary><div id="trainerLines" class="list"></div></details>
         </div>
         <div class="card">
           <h2 class="row-between">Mistake Vault <span class="dim" id="vaultCountLabel">0 saved</span></h2>
@@ -433,17 +445,18 @@
 
   <div id="toast" role="status"></div>
 
-  <script src="chess.js?v=4.45"></script>
-  <script src="friend-game.js?v=4.45"></script>
-  <script src="motion.js?v=4.45"></script>
-  <script src="draw.js?v=4.45"></script>
-  <script src="full-engine.js?v=4.45"></script>
-  <script src="app.js?v=4.45"></script>
-  <script src="engine.js?v=4.45"></script>
-  <script src="extras.js?v=4.45"></script>
-  <script src="losses.js?v=4.45"></script>
-  <script src="friend.js?v=4.45"></script>
-  <script src="friend-online.js?v=4.45"></script>
-  <script src="friend-over.js?v=4.45"></script>
+  <script src="chess.js?v=4.46"></script>
+  <script src="friend-game.js?v=4.46"></script>
+  <script src="motion.js?v=4.46"></script>
+  <script src="draw.js?v=4.46"></script>
+  <script src="full-engine.js?v=4.46"></script>
+  <script src="app.js?v=4.46"></script>
+  <script src="engine.js?v=4.46"></script>
+  <script src="extras.js?v=4.46"></script>
+  <script src="losses.js?v=4.46"></script>
+  <script src="trainer.js?v=4.46"></script>
+  <script src="friend.js?v=4.46"></script>
+  <script src="friend-online.js?v=4.46"></script>
+  <script src="friend-over.js?v=4.46"></script>
 </body>
 </html>

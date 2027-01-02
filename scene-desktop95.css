@@ -317,6 +317,13 @@
   [data-scene=desktop95][data-coach=clock]:not(.playing) .coach .lines { column-gap: 24px; margin: 0 2px 2px; padding: 3px 8px; }
 }
 
+/* Opening trainer on the Duo: the title bar goes across, and the buttons stand below it */
+@media (orientation: portrait) and (min-height: 741px) and (min-width: 560px) {
+  [data-scene=desktop95].training .coach .coach-head { grid-column: 1 / 3; }
+  [data-scene=desktop95].training .coach .friend-actions { grid-row: 2; }
+  [data-scene=desktop95].training .coach .friend-actions .btn { min-height: 40px; }
+}
+
 /* Phones */
 @media (orientation: portrait) and (min-height: 741px) and (max-width: 559px) {
   [data-scene=desktop95] {

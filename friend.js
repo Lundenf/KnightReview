@@ -26,6 +26,7 @@ function newFriendGame(setup) {
 function openFriendGame(game, turnBoard, online = null) {
   if (state.friend?.online && state.friend.online !== online) sayGoodbye(state.friend.online); // this one takes its place
   if (state.friend) leaveFriendGame();
+  if (state.trainer) leaveTraining();
   leaveParkedGame(online);
   stopAutoPlay();
   restoreArrow();
