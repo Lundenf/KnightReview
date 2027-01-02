@@ -80,17 +80,21 @@ function mergeTrainer(here, backup) {
 }
 const learnedLines = op => { const { lines } = trainerProgress(op.id); return op.lines.filter(l => lines[l.id]); };
 const dueLines = op => { const { lines } = trainerProgress(op.id); return learnedLines(op).filter(l => lines[l.id].due <= Date.now()).sort((a, b) => lines[a.id].due - lines[b.id].due); };
-const nextNewLine = op => { const { lines } = trainerProgress(op.id); return op.lines.find(l => !lines[l.id]); };
+// The first line not learned yet, from `after` on, or else from the top
+function nextNewLine(op, after) {
+  const { lines } = trainerProgress(op.id), from = op.lines.indexOf(after) + 1;
+  return [...op.lines.slice(from), ...op.lines.slice(0, from)].find(l => !lines[l.id]);
+}
 // A line that was missed comes back sooner, like the mistakes in the vault
 function gradeLine(op, line, clean) {
-  const progress = trainerProgress(op.id), was = progress.lines[line.id];
+  const progress = trainerProgress(op.id), was = progress.lines[line.id] || { box: 0, due: 0 };
   if (!clean) progress.lines[line.id] = { box: 0, due: Date.now() };
   else if (was.due <= Date.now()) {
     const box = Math.min(was.box + 1, VAULT_DAYS.length - 1);
     progress.lines[line.id] = { box, due: Date.now() + VAULT_DAYS[box] * DAY };
   }
   saveTrainerProgress(op.id, progress);
-  return progress.lines[line.id];
+  return progress.lines[line.id] || was;
 }
 
 // The user's rating, from their newest saved game, as a column of `replies`. Lichess ratings run higher than Chess.com's: 250 is our estimate
@@ -106,12 +110,14 @@ function trainerLevel() {
 
 // ---- Starting and leaving ----
 async function startTraining(id, mode, lineId, seen = new Set()) {
+  const online = state.friend?.online;
+  if (online?.seat && !online.parked && !online.quit && !state.friend.game.result) return showToast('Finish your game first.');
   let op;
   try { op = await loadOpening(id); } catch (_) { return showToast('Could not load this opening. Check your connection.'); }
   const line = mode === 'play' ? null
     : op.lines.find(l => l.id === lineId)
-    || (mode === 'learn' ? nextNewLine(op) : dueLines(op).find(l => !seen.has(l.id)) || learnedLines(op).find(l => !seen.has(l.id)) || learnedLines(op)[0]);
-  if (mode !== 'play' && !line) return showToast(mode === 'learn' ? 'You have learned every line.' : 'Learn a line first.');
+    || (mode === 'learn' ? nextNewLine(op) || op.lines[0] : dueLines(op).find(l => !seen.has(l.id)) || learnedLines(op).find(l => !seen.has(l.id)) || learnedLines(op)[0]);
+  if (mode !== 'play' && !line) return showToast('Learn a line first.');
   const stopped = state.isAnalyzing && state.pgn;
   if (stopped) saveCurrentGameToLibrary();
   if (state.friend) leaveFriendGame();
@@ -125,7 +131,6 @@ async function startTraining(id, mode, lineId, seen = new Set()) {
   Object.assign(state, {
     trainer: {
       op, mode, line, seen, moves: [], fens: [new Chess().fen()],
-      known: new Set(learnedLines(op).flatMap(l => l.spots)), // Learn shows no arrow where a learned line has been before
       missed: new Map(), hint: null, note: null, busy: false, done: null, timer: null, level: trainerLevel(), replies: {}, last: op.lastReplies || {}
     },
     isAnalyzing: false, retryMode: false, playReviewMode: false, playReviewDone: false, drillId: null, vaultSeen: null,
@@ -168,8 +173,8 @@ function trainerWant(t) {
 }
 const trainerWhy = t => t.op.why[positionId(trainerFen(t))] || '';
 const goodMove = t => (t.op.good[positionId(trainerFen(t))] || '').split(' ')[0]; // the other good move that is played most
-// Learn shows each new move with an arrow
-const trainerShows = t => t.mode === 'learn' && !t.known.has(positionId(trainerFen(t)));
+// Learn shows every move with an arrow, also those that a learned line has in common with this one
+const trainerShows = t => t.mode === 'learn';
 
 // tried: a move that is still being judged, shown on the board meanwhile
 function showTraining(tried) {
@@ -346,13 +351,13 @@ async function finishTraining() {
     if (first) { progress.lines[line.id] = { box: 0, due: Date.now() }; saveTrainerProgress(op.id, progress); }
     const n = learnedLines(op).length;
     t.done = { head: `${line.name}: done`, text: `Now try it from memory. You have learned ${n} of ${lines(op.lines.length)}.${first && n === PLAY_UNLOCKS_AT ? ' Play is now open.' : ''}`,
-      buttons: [['Practice it', start('practice', line.id), true], ...(nextNewLine(op) ? [['Next line', start('learn')]] : []), close] };
+      buttons: [['Practice it', start('practice', line.id), true], ...(nextNewLine(op) ? [['Next line', start('learn', nextNewLine(op, line).id)]] : []), close] };
   } else if (t.mode === 'practice') {
     const misses = t.missed.size, { due } = gradeLine(op, line, !misses), days = Math.max(1, Math.round((due - Date.now()) / DAY));
     const more = dueLines(op).some(l => !t.seen.has(l.id)), canPlay = learnedLines(op).length >= PLAY_UNLOCKS_AT;
     t.done = { head: misses ? `${line.name}: ${misses} to work on` : `${line.name}: no mistakes`,
       text: misses ? `${missedText(t)} Practice it again while it is fresh.` : `This line comes back in ${days === 1 ? '1 day' : days + ' days'}.`,
-      buttons: [...(misses ? [['Again', again, true]] : []), ...(more ? [['Next line', start('practice'), !misses]] : nextNewLine(op) ? [['Learn next', start('learn'), !misses]] : []), ...(canPlay ? [['Play', start('play')]] : []), close] };
+      buttons: [...(misses ? [['Again', again, true]] : []), ...(more ? [['Next line', start('practice'), !misses]] : nextNewLine(op) ? [['Learn next', start('learn', nextNewLine(op, line).id), !misses]] : []), ...(canPlay ? [['Play', start('play')]] : []), close] };
   } else {
     op.lastReplies = { ...t.last, ...t.replies };
     const mine = t.moves.filter(m => m.color === op.side).length, right = mine - t.missed.size, progress = trainerProgress(op.id);
@@ -427,7 +432,7 @@ function renderTrainerPanel() {
   document.getElementById('coachHeadline').textContent = head;
   document.getElementById('coachText').textContent = text;
   const chip = document.getElementById('coachEvalChip'), total = t.line ? t.line.spots.length : playLength(t.op);
-  chip.textContent = t.done ? '' : `Move ${Math.min(mine + (trainerMyTurn(t) ? 1 : 0), total)} of ${total}`;
+  chip.textContent = t.done ? '' : `${{ learn: 'Learn', practice: 'Practice', play: 'Play' }[t.mode]}: move ${Math.min(mine + (trainerMyTurn(t) ? 1 : 0), total)} of ${total}`;
   chip.dataset.cls = '';
   friendButtons(document.getElementById('friendActions'), buttons);
   document.getElementById('coachActionRow').classList.add('hidden');
@@ -472,12 +477,12 @@ async function renderTrainerCard() {
   $('trainerBar').style.width = `${100 * known / op.lines.length}%`;
   const next = due ? 'practice' : fresh ? 'learn' : 'play', open = known >= PLAY_UNLOCKS_AT;
   const set = (id, mode, label, on) => { const b = $(id); b.textContent = label; b.disabled = !on; b.classList.toggle('primary', next === mode); };
-  set('btnTrainLearn', 'learn', 'Learn', fresh > 0);
+  set('btnTrainLearn', 'learn', 'Learn', true);
   set('btnTrainPractice', 'practice', due ? `Practice (${due})` : 'Practice', known > 0);
   set('btnTrainPlay', 'play', 'Play', open);
   const more = PLAY_UNLOCKS_AT - known;
   $('trainerLocked').textContent = open ? '' : `Learn ${more} ${known ? 'more ' : ''}line${more === 1 ? '' : 's'} to open Play.`;
-  $('trainerLineCount').textContent = `All ${op.lines.length} lines`;
+  $('trainerLineCount').textContent = `Choose a line to learn (${op.lines.length})`;
   const list = $('trainerLines');
   list.innerHTML = '';
   op.lines.forEach(line => {
@@ -488,7 +493,16 @@ async function renderTrainerCard() {
     b.children[0].textContent = line.name;
     b.children[1].textContent = !has ? 'New' : days <= 0 ? 'Due now' : days === 1 ? 'Due in 1 day' : `Due in ${days} days`;
     b.children[2].textContent = lineStart(op, line);
-    b.addEventListener('click', () => startTraining(op.id, has ? 'practice' : 'learn', line.id));
+    b.addEventListener('click', () => startTraining(op.id, 'learn', line.id));
+    if (has) {
+      const practice = document.createElement('button');
+      practice.type = 'button';
+      practice.className = 'btn line-practice';
+      practice.textContent = 'Practice';
+      practice.setAttribute('aria-label', `Practice ${line.name}`);
+      practice.addEventListener('click', () => startTraining(op.id, 'practice', line.id));
+      row.append(practice);
+    }
     list.append(row);
   });
 }

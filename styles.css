@@ -644,6 +644,7 @@ body:not([data-tab=stats]) #tab-stats { display: none; }
 .trainer-buttons .btn { flex: 1 1 0; white-space: nowrap; }
 .trainer-buttons .btn:disabled { opacity: .4; }
 #trainerCard .picker { flex: none; }
+#trainerLines .line-practice { align-self: center; flex: none; }
 #trainerLocked:empty { display: none; }
 #trainerCard details { margin-top: -6px; }
 .friend-buttons { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px; }
