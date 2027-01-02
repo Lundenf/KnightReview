@@ -36,8 +36,8 @@
     });
   </script>
   <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
-  <link rel="stylesheet" href="styles.css?v=4.46" />
-  <script src="themes.js?v=4.46"></script>
+  <link rel="stylesheet" href="styles.css?v=4.47" />
+  <script src="themes.js?v=4.47"></script>
 </head>
 <body data-tab="review" data-list="moves">
 
@@ -219,8 +219,9 @@
           <button type="button" id="btnStartPlayReview" class="btn primary">Start</button>
         </div>
         <div class="card" id="trainerCard">
-          <h2>Openings</h2>
-          <div><strong>Open Sicilian</strong><div class="dim" id="trainerInfo">Loading...</div></div>
+          <h2 class="row-between">Openings <span class="dim" id="trainerDue"></span></h2>
+          <span class="picker"><select id="trainerPick" aria-label="Opening"></select></span>
+          <div class="dim" id="trainerInfo">Loading...</div>
           <div class="share"><i id="trainerBar" style="width:0"></i></div>
           <div class="field-row trainer-buttons">
             <button type="button" id="btnTrainLearn" class="btn" disabled>Learn</button>
@@ -445,18 +446,18 @@
 
   <div id="toast" role="status"></div>
 
-  <script src="chess.js?v=4.46"></script>
-  <script src="friend-game.js?v=4.46"></script>
-  <script src="motion.js?v=4.46"></script>
-  <script src="draw.js?v=4.46"></script>
-  <script src="full-engine.js?v=4.46"></script>
-  <script src="app.js?v=4.46"></script>
-  <script src="engine.js?v=4.46"></script>
-  <script src="extras.js?v=4.46"></script>
-  <script src="losses.js?v=4.46"></script>
-  <script src="trainer.js?v=4.46"></script>
-  <script src="friend.js?v=4.46"></script>
-  <script src="friend-online.js?v=4.46"></script>
-  <script src="friend-over.js?v=4.46"></script>
+  <script src="chess.js?v=4.47"></script>
+  <script src="friend-game.js?v=4.47"></script>
+  <script src="motion.js?v=4.47"></script>
+  <script src="draw.js?v=4.47"></script>
+  <script src="full-engine.js?v=4.47"></script>
+  <script src="app.js?v=4.47"></script>
+  <script src="engine.js?v=4.47"></script>
+  <script src="extras.js?v=4.47"></script>
+  <script src="losses.js?v=4.47"></script>
+  <script src="trainer.js?v=4.47"></script>
+  <script src="friend.js?v=4.47"></script>
+  <script src="friend-online.js?v=4.47"></script>
+  <script src="friend-over.js?v=4.47"></script>
 </body>
 </html>
