@@ -36,8 +36,8 @@
     });
   </script>
   <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
-  <link rel="stylesheet" href="styles.css?v=4.44" />
-  <script src="themes.js?v=4.44"></script>
+  <link rel="stylesheet" href="styles.css?v=4.45" />
+  <script src="themes.js?v=4.45"></script>
 </head>
 <body data-tab="review" data-list="moves">
 
@@ -387,6 +387,16 @@
         <input type="range" id="sfDepthSlider" min="8" max="20" step="1" value="16" />
         <div class="dim">Lower is faster and saves battery. Higher grades more accurately.</div>
       </div>
+      <div id="fullEngineSetting" class="hidden">
+        <div class="row-between setting">Engine
+          <div class="pills">
+            <button type="button" class="pill" data-engine="lite">Lite</button>
+            <button type="button" class="pill" data-engine="full">Full</button>
+          </div>
+        </div>
+        <div class="dim" id="fullEngineStatus"></div>
+        <button type="button" id="btnFullEngine" class="btn hidden">Delete download</button>
+      </div>
       <div id="engineSpeedSetting" class="hidden">
         <div class="row-between setting">Review speed
           <div class="pills" id="engineSpeedButtons">
@@ -423,16 +433,17 @@
 
   <div id="toast" role="status"></div>
 
-  <script src="chess.js?v=4.44"></script>
-  <script src="friend-game.js?v=4.44"></script>
-  <script src="motion.js?v=4.44"></script>
-  <script src="draw.js?v=4.44"></script>
-  <script src="app.js?v=4.44"></script>
-  <script src="engine.js?v=4.44"></script>
-  <script src="extras.js?v=4.44"></script>
-  <script src="losses.js?v=4.44"></script>
-  <script src="friend.js?v=4.44"></script>
-  <script src="friend-online.js?v=4.44"></script>
-  <script src="friend-over.js?v=4.44"></script>
+  <script src="chess.js?v=4.45"></script>
+  <script src="friend-game.js?v=4.45"></script>
+  <script src="motion.js?v=4.45"></script>
+  <script src="draw.js?v=4.45"></script>
+  <script src="full-engine.js?v=4.45"></script>
+  <script src="app.js?v=4.45"></script>
+  <script src="engine.js?v=4.45"></script>
+  <script src="extras.js?v=4.45"></script>
+  <script src="losses.js?v=4.45"></script>
+  <script src="friend.js?v=4.45"></script>
+  <script src="friend-online.js?v=4.45"></script>
+  <script src="friend-over.js?v=4.45"></script>
 </body>
 </html>

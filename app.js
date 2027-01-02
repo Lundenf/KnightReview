@@ -1,4 +1,4 @@
-const APP_VERSION = '4.44';
+const APP_VERSION = '4.45';
     // =========================================================================
     // 2. CLASSIFICATION METADATA & MINI OPENING BOOK
     // =========================================================================
@@ -254,6 +254,7 @@ const APP_VERSION = '4.44';
         numLines: 1,
         animateMoves: true, // pieces glide (see motion.js)
         coachBox: 'side', // or 'clock' (see placeCoach)
+        engine: 'lite', // or 'full', on computers that have downloaded it (see full-engine.js)
         engineSpeed: 'fast', // or 'normal', 'max'; used on computers only (see engineCopies)
         muted: false
       },
@@ -1246,6 +1247,7 @@ const APP_VERSION = '4.44';
       document.querySelectorAll('#coachBoxButtons [data-coach-box]').forEach(btn => {
         btn.classList.toggle('active', btn.dataset.coachBox === (s.coachBox === 'clock' ? 'clock' : 'side'));
       });
+      fullEngine.render();
       placeCoach();
       renderEngineLines();
     }
