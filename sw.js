@@ -3,7 +3,7 @@
 // stored always works offline. The page then loads it (see watchForUpdates in extras.js).
 //
 // For a new version, change VERSION here, APP_VERSION in app.js, and every ?v= in index.html and theme-maker.html.
-const VERSION = '4.46';
+const VERSION = '4.47';
 const CACHE_NAME = 'knightreview-' + VERSION;
 const OUTSIDE = 'knightreview-outside'; // fonts, the graph library and opening names, kept across versions
 // The full Stockfish, kept across versions too. Only full-engine.js fills it, on computers, when the user asks.
@@ -49,6 +49,15 @@ const APP_SHELL = [
   './losses.js',
   './trainer.js',
   './opening-open-sicilian.json',
+  './opening-london.json',
+  './opening-italian.json',
+  './opening-e4-others.json',
+  './opening-dragon.json',
+  './opening-najdorf.json',
+  './opening-sveshnikov.json',
+  './opening-anti-sicilian.json',
+  './opening-qgd.json',
+  './opening-qgd-flank.json',
   './friend-game.js',
   './friend.js',
   './friend-online.js',

@@ -643,6 +643,8 @@ body:not([data-tab=stats]) #tab-stats { display: none; }
 @media (orientation: portrait) and (min-height: 741px) and (max-width: 410px) { .coach .friend-actions { flex-wrap: nowrap; } .coach .friend-actions .btn { flex: 0 1 auto; padding-inline: clamp(6px, 2.4vw, 10px); } }
 .trainer-buttons .btn { flex: 1 1 0; white-space: nowrap; }
 .trainer-buttons .btn:disabled { opacity: .4; }
+#trainerCard .picker { flex: none; }
+#trainerLines .line-practice { align-self: center; flex: none; }
 #trainerLocked:empty { display: none; }
 #trainerCard details { margin-top: -6px; }
 .friend-buttons { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px; }
