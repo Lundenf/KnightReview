@@ -1,4 +1,4 @@
-const APP_VERSION = '4.45';
+const APP_VERSION = '4.46';
     // =========================================================================
     // 2. CLASSIFICATION METADATA & MINI OPENING BOOK
     // =========================================================================
@@ -259,6 +259,7 @@ const APP_VERSION = '4.45';
         muted: false
       },
       friend: null,    // the game with a friend being played right now (see friend.js)
+      trainer: null,   // the opening being trained right now (see trainer.js)
       vaultSeen: null, // ids of the Mistake Vault puzzles opened in this practice run
       playReviewMode: false,
       playReviewQueue: [],
@@ -300,7 +301,7 @@ const APP_VERSION = '4.45';
       document.getElementById('main').scrollTop = 0;
       document.querySelector('.col-side').scrollTop = 0;
       if (tab === 'stats' || tab === 'practice') renderStats();
-      if (tab === 'practice') renderMistakeVault();
+      if (tab === 'practice') { renderMistakeVault(); renderTrainerCard(); }
       if (tab === 'stats') { renderWinRate(); renderLosses(); }
       if (tab === 'games') { renderFriendCard(); refreshChessGames(); }
       renderCharts();
@@ -475,6 +476,7 @@ const APP_VERSION = '4.45';
       state.blackAccuracy = null;
 
       if (state.friend) leaveFriendGame();
+      if (state.trainer) leaveTraining();
       state.gameMeta = {
         mySide: headers.ReviewSide || '',
         white: metaOverride.white || headers.White || 'White',
@@ -671,6 +673,7 @@ const APP_VERSION = '4.45';
       if (!inExplore && ((state.retryFeedback === 'hint' && state.showBestArrow) || state.solvedBestFen) && moveInfo && moveInfo.bestMove) {
         drawArrow(arrowEl, moveInfo.bestMove.from, moveInfo.bestMove.to, 'var(--cool)');
       }
+      if (state.trainer) drawTrainerArrow(arrowEl);
       syncHintButtons();
       redrawDrawings(fen);
       animateBoard(fen);
@@ -764,6 +767,7 @@ const APP_VERSION = '4.45';
         document.getElementById(pos + 'Captured').innerHTML = p.cap;
       });
       if (state.friend) renderFriendClocks();
+      if (state.trainer) ['top', 'bottom'].forEach(pos => { document.getElementById(pos + 'AccuracyBadge').textContent = ''; });
 
       document.getElementById('openingNameLabel').textContent = state.gameMeta.opening;
       document.getElementById('gameResultBadge').textContent = state.gameMeta.result === '*' ? '' : state.gameMeta.result;
@@ -1292,6 +1296,7 @@ const APP_VERSION = '4.45';
 
     function renderCoachPanel() {
       if (state.friend) return renderFriendPanel();
+      if (state.trainer) return renderTrainerPanel();
       let quality = '', grade = '';
       let headline = state.moves.length ? 'Ready to review' : 'No game loaded';
       let text = state.moves.length
@@ -1888,7 +1893,7 @@ const APP_VERSION = '4.45';
     }
 
     function toggleAutoPlay() {
-      if (state.friend) return;
+      if (state.friend || state.trainer) return;
       if (state.autoPlayTimer) {
         stopAutoPlay();
         return;
@@ -1924,6 +1929,7 @@ const APP_VERSION = '4.45';
 
     function startPlayReview() {
       if (state.friend) return showToast('Finish your game first, then review it.');
+      if (state.trainer) closeTraining();
       if (state.isAnalyzing) return showToast('Wait for the review to finish first.');
       stopAutoPlay();
       const mistakes = getMistakePlies();
@@ -2105,6 +2111,7 @@ const APP_VERSION = '4.45';
       // Free Explore / Analysis Board mode whenever NOT in Retry / Play the Review
       if (!state.retryMode) {
         if (state.friend && !friendCanMove()) return;
+        if (state.trainer && !trainerCanMove()) return;
         const curFen = getCurrentExploreFen();
         const chess = new Chess(curFen);
         const sel = state.explore.selectedSq;
@@ -2136,6 +2143,7 @@ const APP_VERSION = '4.45';
             return;
           }
           if (state.friend) return playFriendMove({ from: sel, to: sqName, promotion: promo });
+          if (state.trainer) return playTrainingMove({ from: sel, to: sqName, promotion: promo });
           stopAutoPlay();
           if (!state.explore.active) {
             state.explore.active = true;
@@ -2496,6 +2504,7 @@ const APP_VERSION = '4.45';
       if (ev.button && ev.button !== 0) return;
       if (!piece || piece.color !== turnColor) return;
       if (state.friend && !friendIsLive()) return;
+      if (state.trainer && !trainerCanMove()) return;
       const pointerId = ev.pointerId, pressed = ev.currentTarget, listening = new AbortController();
       const cleanup = () => {
         listening.abort();
@@ -2572,6 +2581,7 @@ const APP_VERSION = '4.45';
 
     function toggleHintArrow() {
       if (state.friend) return; // no engine help while two people play
+      if (state.trainer) return trainerHint();
       state.showBestArrow = !state.showBestArrow;
       if (state.retryMode) {
         state.retryFeedback = state.showBestArrow ? 'hint' : null;
@@ -2587,7 +2597,7 @@ const APP_VERSION = '4.45';
       document.querySelectorAll('.tabs [data-tab]').forEach(btn => btn.addEventListener('click', () => setTab(btn.dataset.tab)));
       document.querySelectorAll('[data-list-view]').forEach(btn => btn.addEventListener('click', () => setListView(btn.dataset.listView)));
       document.getElementById('btnShowDetails').addEventListener('click', () => {
-        document.getElementById(state.friend ? 'moves' : 'graph').scrollIntoView({ block: 'start' });
+        document.getElementById(state.friend || state.trainer ? 'moves' : 'graph').scrollIntoView({ block: 'start' });
       });
 
       document.getElementById('btnOpenGames').addEventListener('click', () => setTab('games'));

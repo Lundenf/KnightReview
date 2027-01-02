@@ -641,6 +641,10 @@ body:not([data-tab=stats]) #tab-stats { display: none; }
 .coach .friend-actions .btn { padding-inline: clamp(8px, 1.1vw, 16px); }
 @media (orientation: portrait) { .coach .friend-actions .btn { padding-inline: 14px; } }
 @media (orientation: portrait) and (min-height: 741px) and (max-width: 410px) { .coach .friend-actions { flex-wrap: nowrap; } .coach .friend-actions .btn { flex: 0 1 auto; padding-inline: clamp(6px, 2.4vw, 10px); } }
+.trainer-buttons .btn { flex: 1 1 0; white-space: nowrap; }
+.trainer-buttons .btn:disabled { opacity: .4; }
+#trainerLocked:empty { display: none; }
+#trainerCard details { margin-top: -6px; }
 .friend-buttons { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px; }
 .friend-names { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
 .friend-names input { margin-top: 6px; }
@@ -656,7 +660,19 @@ body:not([data-tab=stats]) #tab-stats { display: none; }
 #friendSetup .modal > div > h2 { margin-bottom: 8px; }
 html.playing { --bar: 0px; --graph-h: 0px; --graph-max: 0px; }
 @media (orientation: landscape) and (min-width: 600px) { .playing .col-board { justify-content: center; } }
-.playing :is(.eval-bar, .graph, .solo, .action-slot, #activeEngineBadge, #coachLines, #coachMotifs, #coachBadge, #coachEvalChip, #coachActionRow, #btnOpenGames, [data-action=hint], [data-list-view=key]) { display: none !important; }
+.playing :is(.eval-bar, .graph, .solo, .action-slot, #activeEngineBadge, #coachLines, #coachMotifs, #coachBadge, #coachActionRow, #btnOpenGames, [data-action=hint], [data-list-view=key]) { display: none !important; }
+.playing:not(.training) #coachEvalChip { display: none; }
+@media (orientation: portrait) and (min-height: 741px) and (max-width: 559px) {
+  :root:where(.training) { --coach-h: 166px; } /* three lines of text. :where lets a scene set its own height */
+  .training .coach .friend-actions { flex-wrap: nowrap; } .training .coach .friend-actions .btn { padding-inline: 11px; white-space: nowrap; }
+}
+@media (orientation: portrait) and (min-height: 741px) and (min-width: 560px) { /* the buttons stand beside the text, two by two at the end of a run */
+  .training .coach { display: grid; grid-template-columns: minmax(0, 1fr) auto; grid-template-rows: auto 1fr; column-gap: 16px; }
+  .training .coach #coachText { grid-area: 2 / 1; }
+  .training .coach .coach-head { grid-area: 1 / 1; }
+  .training .coach .friend-actions { grid-area: 1 / 2 / 3 / 3; align-self: center; flex-wrap: nowrap; }
+  .training .coach .friend-actions:has(.primary) { display: grid; grid-template-columns: 1fr 1fr; }
+}
 .playing.live #btnNext { background: none; color: var(--dim); } /* nothing to step forward to */
 @media (orientation: portrait) and (min-height: 741px) and (min-width: 560px) { .playing .moves { margin-top: 30px; } } /* starts below the fold, not half in view */
 .playing .friend-actions { display: flex; }
